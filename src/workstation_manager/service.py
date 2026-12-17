@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import document as doc
-from .adapters import Adapter, Change, PackageState, Request
+from .adapters import Adapter, Change, PackageState, Request, Unreachable
 from .adapters.apt import AptAdapter
 from .adapters.flatpak import FlatpakAdapter
 from .catalog import Catalog, Selected, Selection, load_catalog, ordered, resolve
@@ -28,6 +28,7 @@ class Operation:
     package: str
     version: str
     component: str
+    source: str = "bundled"  # catalog file of a custom component
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Plan:
     operations: list[Operation] = field(default_factory=list)
     changes: list[Change] = field(default_factory=list)  # includes transitive dependencies
     satisfied: list[Operation] = field(default_factory=list)
+    adopt: list[Operation] = field(default_factory=list)  # satisfied, not yet recorded: apply records them
     deferred: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     digest: str = ""
@@ -51,6 +53,9 @@ class Plan:
 
     def to_dict(self) -> dict[str, Any]:
         return {**asdict(self), "plan_id": self.plan_id, "blocked": self.blocked}
+
+
+EXPERIMENTAL = {"flatpak"}  # install methods outside the supported feature matrix (docs/decisions/0022)
 
 
 class Service:
@@ -143,6 +148,8 @@ class Service:
             cid, method, package = item.component.id, item.install.method, item.install.package
             state = states[method, package]
             adapter = self.adapters[method]
+            if state.note:
+                selection.findings.append(Finding("package_note", f"{cid}: {state.note}", "warning"))
             if state.status == "installed":
                 if not all(satisfies(self.runner, state.version, c) for c in item.constraints):
                     selection.findings.append(Finding(
@@ -151,7 +158,13 @@ class Service:
             elif reason := adapter.unavailable_reason():
                 selection.findings.append(Finding("adapter_unavailable", f"{cid}: {reason}", "warning"))
             else:
-                candidate = adapter.candidate(package)
+                try:
+                    candidate = adapter.candidate(package)
+                except Unreachable as exc:
+                    selection.findings.append(Finding(
+                        "source_unreachable", f"{cid}: cannot check availability: {exc}", "warning"
+                    ))
+                    candidate = ""
                 if candidate is None:
                     selection.findings.append(Finding("dependency_missing", f"{cid}: {package} is not available"))
                 elif not all(satisfies(self.runner, candidate, c) for c in item.constraints):
@@ -170,6 +183,13 @@ class Service:
                 "installed": state.version,
                 "source": self.catalog.sources.get(cid, "bundled"),
             })
+        for method in sorted({i.install.method for i in selection.items}):
+            if warning := self.adapters[method].freshness_warning():
+                selection.findings.append(Finding("package_lists_stale", warning, "warning"))
+        if any(i.install.method in EXPERIMENTAL for i in selection.items):
+            selection.findings.append(Finding(
+                "experimental", "Flatpak support is experimental: not yet verified against real Flatpak", "warning"
+            ))
         return selection, rows
 
     def export_document(self, name: str, resolution: bool = True) -> doc.Profile:
@@ -205,16 +225,21 @@ class Service:
         for item in selection.items:
             method, package = item.install.method, item.install.package
             cid, state, adapter = item.component.id, states[method, package], self.adapters[method]
+            source = self.catalog.sources.get(cid, "bundled")
             meets = state.status == "installed" and all(
                 satisfies(self.runner, state.version, c) for c in item.constraints
             )
             if meets:
-                plan.satisfied.append(Operation("keep", method, package, state.version, cid))
+                plan.satisfied.append(Operation("keep", method, package, state.version, cid, source))
                 continue
             if reason := adapter.unavailable_reason():
                 plan.deferred.append(f"{cid}: {reason}")
                 continue
-            version = adapter.candidate(package)
+            try:
+                version = adapter.candidate(package)
+            except Unreachable as exc:
+                plan.deferred.append(f"{cid}: cannot reach the {method} source: {exc}")
+                continue
             if version is None:  # preview already covers missing packages
                 plan.findings.append(Finding("dependency_missing", f"{cid}: {package} is not available"))
                 continue
@@ -225,12 +250,14 @@ class Service:
             if state.status == "partial":
                 message = f"{package} is half-configured; fix it with dpkg first"
                 plan.findings.append(Finding("partial_install", message))
-            plan.operations.append(Operation(action, method, package, version, cid))
+            plan.operations.append(Operation(action, method, package, version, cid, source))
         if not plan.blocked:
             for kind, adapter in self.adapters.items():
                 requests = [Request(o.package, o.version) for o in plan.operations if o.method == kind]
                 if requests:
                     plan.changes += adapter.simulate(requests, recommends)
+        managed = self.store.managed()
+        plan.adopt = [o for o in plan.satisfied if (o.method, o.package) not in managed]
         for change in plan.changes:
             if change.action == "remove":
                 plan.findings.append(Finding("would_remove", f"APT would remove {change.package}"))
@@ -243,7 +270,7 @@ class Service:
         }
         plan.digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
         if not plan.blocked:
-            self.store.save_plan(plan.plan_id, name, {"digest": plan.digest})
+            self.store.save_plan(plan.plan_id, name, {"digest": plan.digest, "catalog": self.catalog.fingerprint})
         return plan
 
     def load_plan(self, plan_id: str) -> Plan:
@@ -252,6 +279,13 @@ class Service:
         if saved is None:
             raise WorkstationError("plan_unknown", f"no plan {plan_id!r}; run 'workstation plan' first")
         profile, body = saved
+        if body.get("catalog", self.catalog.fingerprint) != self.catalog.fingerprint:
+            raise WorkstationError(
+                "catalog_changed",
+                "the catalog differs from the one this plan was made with (a catalog file changed, or --catalog "
+                "options differ); run 'workstation plan' again with the catalog you want",
+                EXIT_BLOCKED,
+            )
         plan = self.build_plan(profile)
         if plan.blocked or plan.digest != body["digest"]:
             raise WorkstationError("plan_stale", "the system or profile changed; create a new plan", EXIT_BLOCKED)
@@ -416,7 +450,7 @@ class Service:
         if audit := self.runner.run(["dpkg", "--audit"]).out.strip():
             findings.append(Finding("dpkg_audit", audit))
         if reason := self.adapters["flatpak"].unavailable_reason():
-            findings.append(Finding("flatpak", reason, "warning"))
+            findings.append(Finding("flatpak", f"{reason} (Flatpak support is experimental)", "warning"))
         if not any(c.supports(self.platform) for c in self.catalog.components.values()):
             findings.append(Finding("platform_untested", "no catalog entry lists this distribution release"))
         return findings

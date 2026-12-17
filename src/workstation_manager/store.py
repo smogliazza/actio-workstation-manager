@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .errors import EXIT_EXECUTION, WorkstationError
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY, document TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS managed(component TEXT, method TEXT, package TEXT, ownership TEXT, version TEXT,
@@ -34,11 +36,18 @@ def default_home() -> Path:
 class Store:
     def __init__(self, home: Path) -> None:
         self.home = home
-        home.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = home / "state.db"
-        os.close(os.open(self.path, os.O_CREAT, 0o600))
-        with self._db() as db:
-            db.executescript(_SCHEMA)
+        try:
+            home.mkdir(mode=0o700, parents=True, exist_ok=True)
+            os.close(os.open(self.path, os.O_CREAT, 0o600))
+            with self._db() as db:
+                db.executescript(_SCHEMA)
+        except (OSError, sqlite3.Error) as exc:
+            raise WorkstationError(
+                "store_unavailable",
+                f"cannot use the data directory {home}: {exc}. Check its permissions or set WORKSTATION_HOME.",
+                EXIT_EXECUTION,
+            ) from exc
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:

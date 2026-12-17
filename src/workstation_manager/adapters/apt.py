@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import time
+from pathlib import Path
 from typing import IO
 
 from ..errors import EXIT_BLOCKED, WorkstationError
@@ -13,6 +15,8 @@ _INST = re.compile(r"^Inst (\S+) (?:\[([^\]]*)\] )?\((\S+)")
 _REMV = re.compile(r"^(?:Remv|Purg) (\S+)(?: \[([^\]]*)\])?")
 _ELEVATE = ["sudo", "--", "/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get"]
 _OPTIONS = ["-y", "-o", "DPkg::Lock::Timeout=60"]
+LISTS = Path("/var/lib/apt/lists")
+STALE_DAYS = 7
 
 
 def parse_simulation(output: str) -> list[Change]:
@@ -29,11 +33,27 @@ def parse_simulation(output: str) -> list[Change]:
 class AptAdapter:
     method = "apt"
 
-    def __init__(self, runner: Runner) -> None:
+    def __init__(self, runner: Runner, lists_dir: Path = LISTS) -> None:
         self.runner = runner
+        self.lists_dir = lists_dir
 
     def unavailable_reason(self) -> str | None:
         return None
+
+    def freshness_warning(self) -> str | None:
+        try:
+            newest = max(
+                (e.stat().st_mtime for e in self.lists_dir.iterdir() if e.is_file() and e.name != "lock"),
+                default=None,
+            )
+        except OSError:
+            return None
+        if newest is None:
+            return "APT has no package lists; run 'sudo apt update', then plan again"
+        days = int((time.time() - newest) // 86400)
+        if days < STALE_DAYS:
+            return None
+        return f"APT package lists are {days} days old; run 'sudo apt update', then plan again"
 
     def inspect(self, packages: list[str]) -> dict[str, PackageState]:
         states = {p: PackageState("missing") for p in packages}
@@ -50,7 +70,9 @@ class AptAdapter:
             current = status[1:2]
             if current == "i":
                 states[name] = PackageState("installed", version)
-            elif current in ("U", "F", "H", "W", "t"):
+            elif current in ("W", "t"):  # configured; only trigger processing is outstanding
+                states[name] = PackageState("installed", version, "dpkg triggers are pending")
+            elif current in ("U", "F", "H"):
                 states[name] = PackageState("partial", version)
         return states
 
