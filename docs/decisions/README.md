@@ -1,0 +1,33 @@
+# Architecture decision records
+
+One file per decision: context, decision, consequences. Numbers are never reused; superseded records stay and are marked.
+New decision: copy the format of the latest file, use the next number, and add it to this table.
+
+| # | Decision | Status | Date |
+|---|---|---|---|
+| [0001](0001-profile-import-export-in-mvp.md) | Profile import/export is part of the MVP | Accepted | 2026-12-16 |
+| [0002](0002-separate-document-domain-database-models.md) | Document, domain and database models are separate | Accepted | 2026-12-16 |
+| [0003](0003-intent-plus-informational-snapshot.md) | Profiles record intent plus an optional informational snapshot | Accepted | 2026-12-16 |
+| [0004](0004-no-separate-recipe-entity.md) | No separate Recipe entity yet | Accepted | 2026-12-16 |
+| [0005](0005-profiles-reference-catalog-ids-only.md) | Profiles reference catalog ids only | Accepted | 2026-12-16 |
+| [0006](0006-constraints-on-upstream-versions.md) | Version constraints use upstream versions; no downgrades | Accepted | 2026-12-16 |
+| [0007](0007-unknown-fields-rejected.md) | Unknown fields are rejected; integer schema version | Accepted | 2026-12-16 |
+| [0008](0008-apt-via-sudo.md) | APT through sudo for execution | Accepted | 2026-12-16 |
+| [0009](0009-no-fastapi-prefer-stdio-ipc.md) | No FastAPI until needed; prefer stdio IPC for a GUI | Superseded by [0014](0014-stdlib-loopback-web-gui.md) for now | 2026-12-16 |
+| [0010](0010-json-follows-yaml.md) | JSON support follows YAML | Superseded by [0015](0015-json-included.md) | 2026-12-16 |
+| [0011](0011-apache-2-license.md) | Apache-2.0 license | Rejected | 2026-12-16 |
+| [0012](0012-build-without-phase-gates.md) | Build all milestones without phase gates | Superseded by [0019](0019-milestone-gates.md) | 2026-12-17 |
+| [0013](0013-argparse-cli.md) | argparse instead of Typer and Rich | Accepted | 2026-12-17 |
+| [0014](0014-stdlib-loopback-web-gui.md) | Interim GUI is a standard-library loopback web page | Accepted | 2026-12-17 |
+| [0015](0015-json-included.md) | JSON profiles included now | Accepted | 2026-12-17 |
+| [0016](0016-flatpak-adapter-user-scope.md) | Flatpak adapter, user scope, Flathub configured by the user | Accepted | 2026-12-17 |
+| [0017](0017-single-bundled-catalog-file.md) | Single bundled catalog file | Accepted | 2026-12-17 |
+| [0018](0018-mit-license.md) | MIT license | Accepted | 2026-12-17 |
+| [0019](0019-milestone-gates.md) | Milestone gates on the road to 1.0 | Accepted | 2026-12-17 |
+| [0020](0020-branch-and-pull-request-delivery.md) | Delivery through local branches and pull requests; ZIP snapshots deprecated | Accepted | 2026-12-17 |
+| [0021](0021-documentation-layout.md) | Documentation layout and one file per decision | Accepted | 2026-12-17 |
+| [0022](0022-flatpak-experimental.md) | Flatpak is experimental until verified end to end | Accepted | 2026-12-17 |
+| [0023](0023-unique-list-entries-in-profiles.md) | Profile parser rejects duplicate list entries | Accepted | 2026-12-17 |
+
+Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
+0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

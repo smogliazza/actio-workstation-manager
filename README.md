@@ -1,8 +1,13 @@
 # Workstation Manager (working name)
 
-Declarative Linux workstation provisioning with portable profiles. Version 0.1.0, for **Ubuntu 26.04** (amd64).
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Declarative Linux workstation provisioning with portable profiles. Version 0.1.0 (alpha), for **Ubuntu 26.04** (amd64).
+See [docs/project/current-status.md](docs/project/current-status.md) for what is verified and what is not.
 
 ## Install
+From a clone of this repository (not yet tested on a clean machine):
+
     sudo apt install pipx
     pipx install .
 
@@ -36,14 +41,23 @@ Run it as your user. It asks for sudo only to execute APT operations.
 
 Open the printed link. It listens on loopback only and cannot apply changes.
 
-## Flatpak applications
+## Flatpak applications (experimental)
+Flatpak support has not been verified against real Flatpak yet and is outside the supported feature matrix.
 VS Code, DBeaver, Postman and Bruno are Flatpaks. Apply once to install Flatpak, add the remote
 (`workstation doctor` prints the command), then plan again.
 
 ## Custom catalog
-Put `*.yaml` files in `~/.local/share/workstation-manager/catalog/` or pass `--catalog DIR`. See docs/CATALOG_SPEC.md.
+Put `*.yaml` files in `~/.local/share/workstation-manager/catalog/` or pass `--catalog DIR`. See [docs/specs/catalog.md](docs/specs/catalog.md).
+
+## Documentation
+Start at [docs/README.md](docs/README.md): status and roadmap, design, the profile and catalog formats, and
+[decision records](docs/decisions/README.md).
 
 ## Development
     pip install -e '.[dev]' && pytest && ruff check . && mypy
 
-`tests/e2e/run.sh` installs packages; use a disposable VM.
+`tests/e2e/run.sh` installs packages; use a disposable VM. See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+## License
+[MIT](LICENSE) © 2026 Santiago Efrain Mogliazza Pereira. Third-party software keeps its own terms:
+see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

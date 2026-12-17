@@ -1,0 +1,7 @@
+# Source distribution contents beyond the package itself (the wheel is unaffected).
+include LICENSE README.md CHANGELOG.md VERSION
+graft docs
+graft schemas
+graft examples
+graft tests
+global-exclude __pycache__ *.py[cod]
