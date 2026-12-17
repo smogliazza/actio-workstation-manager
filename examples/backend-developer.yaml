@@ -1,0 +1,21 @@
+schema_version: 1
+kind: profile
+metadata:
+  name: Backend Developer
+  description: Command-line and build tools.
+target:
+  distributions:
+    - id: ubuntu
+      releases: ["26.04"]
+  architectures: [amd64]
+stacks:
+  - id: cli-essentials
+    version: 1
+    include: [htop]
+    exclude: [tree]
+components:
+  - id: build-essential
+    version: any
+    method: apt
+preferences:
+  install_recommends: false

@@ -1,0 +1,37 @@
+# Security model
+
+Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
+
+## Trust
+
+| Input | Trust | Control |
+|---|---|---|
+| Imported profile | Untrusted | Strict parsing; ids only; no commands, URLs, repositories or package names acted on |
+| Resolution snapshot | Untrusted | Display and comparison only |
+| Bundled catalog | Trusted through code review | Schema validation, restricted fields |
+| Local custom catalog | Trusted by explicit user choice | Same schema; source shown in plan |
+| APT sources and packages | Trusted as the OS already trusts them | Maintainer scripts run as root; the plan says so |
+
+A hostile profile can still ask for unwanted but legitimate catalog software, so the full plan and confirmation are mandatory.
+
+## Privilege
+- The application runs as the user and refuses to run as root.
+- Only the APT execute step elevates, through `sudo` with an argument list. Ubuntu 26.04 uses `sudo-rs` by default, so test against it.
+- Unattended `--yes` is out of the MVP.
+- A narrower polkit helper is reconsidered with the GUI.
+
+## Argument safety
+Package names come from the catalog, match the pattern in CATALOG_SPEC, and are confirmed to exist exactly before use (APT otherwise may treat input as a glob or regex). `+`/`-` suffixes can change an install into a removal; `--no-remove` is the second barrier.
+
+## Secrets and privacy
+See PORTABILITY_SPEC section 7. Logs are local, mode 0600, and do not dump the environment. No telemetry.
+
+## Not defended against
+A compromised user account, APT source or machine administrator.
+
+## Web interface
+Binds 127.0.0.1, checks the Host header, requires a random per-run token on every API call, sends a restrictive CSP,
+renders data only as text, and has no endpoint that changes the system. It can create and import profiles.
+
+## Flatpak
+Installs per user from a Flathub remote the user configured. Plans cannot list the runtimes Flatpak adds.

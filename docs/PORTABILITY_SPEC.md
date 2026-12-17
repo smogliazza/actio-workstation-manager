@@ -1,0 +1,102 @@
+# Configuration portability specification (format v1)
+
+Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise. Schema: `schemas/profile-v1.schema.json`. Example: `examples/backend-developer.yaml`.
+
+## 1. Document
+
+| Key | Required | Meaning |
+|---|---|---|
+| `schema_version` | yes | Integer, currently 1 |
+| `kind` | yes | `profile` |
+| `metadata` | yes | name, optional description |
+| `target` | yes | distributions + releases, architectures |
+| `stacks` | no | id, definition version, include / exclude |
+| `components` | no | id, version constraint, install method, parameters |
+| `preferences` | no | Closed list; v1: `install_recommends` |
+| `resolution` | no | Snapshot from the exporting machine |
+
+At least one stack or component is required. `method` is `apt` or `flatpak`; Flatpak accepts only `any` as a version.
+`parameters` must be empty in v1.
+
+**Intent and snapshot are separate.** Everything outside `resolution` is what the user wants. `resolution` records resolved components, versions and dependencies for comparison. It never supplies package names, commands or dependencies to the engine.
+
+Dependencies and component definitions come from the local catalog. A profile cannot add them.
+
+## 2. Component selection
+- Effective set = stack required + recommended - `exclude` + `include` (optional members) + `components`, then dependency closure.
+- Excluding a required member is an error. Excluding a component another selection depends on is an error.
+- One component may have constraints from several places; all must hold.
+
+## 3. Version constraints
+`any`, or comma-separated clauses with `=`, `>=`, `<=`, `>`, `<`, for example `">=2.40,<3"`.
+- Compared against the **upstream** part of the Debian version (epoch and Debian revision removed), so constraints stay meaningful across releases.
+- Ordering uses `dpkg --compare-versions` (`>` and `<` map to `gt` and `lt`). No custom comparator, and no PEP 440.
+- `resolution` stores full Debian versions.
+
+## 4. YAML restrictions
+Safe loading alone is not enough. The loader must:
+- reject files over 256 KiB or not UTF-8;
+- reject anchors, aliases, custom tags, duplicate keys and multiple documents;
+- require strings to be strings. Unquoted `3.10` loads as the number 3.1 and `no` as false; reject them instead of coercing;
+- reject unknown fields at every level.
+
+## 5. Schema versioning
+- The version is checked before full validation.
+- Newer than supported: stop with `unsupported_schema_version` and advise upgrading.
+- Older: explicit, tested migration in memory; the user's file is never rewritten.
+- Because unknown fields are rejected, **any** added field needs a new version.
+
+## 6. Import pipeline
+
+| Stage | Failure |
+|---|---|
+| 1 Read and parse | `parse_error`, `limit_exceeded` |
+| 2 Version gate | `unsupported_schema_version` |
+| 3 Schema validation | `schema_invalid` |
+| 4 Platform compatibility | `platform_incompatible` |
+| 5 Catalog resolution | `component_unknown`, `method_unsupported` |
+| 6 Dependencies and versions | `dependency_missing`, `dependency_cycle`, `conflict`, `version_unavailable` |
+| 7 Preview | |
+| 8 Save to local store | name collision needs `--name` or `--replace` |
+
+`profile validate` runs 1-3 and works on any machine. `profile inspect` runs 1-7 and changes nothing. `profile import` adds stage 8 and still changes nothing on the system.
+
+Stages 4-6 report all findings together. A profile with errors there may be saved, but **cannot be planned**. There is no silent partial apply.
+
+Warnings: stack definition version differs locally (members added or removed are listed); installed version differs from the snapshot; APT package lists are stale.
+
+Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
+
+## 7. Export
+- Built field by field from an allowlist, never by dumping database rows or the environment.
+- Never includes host name, user name, paths, IDs, history, environment variables or credentials.
+- Parameters marked sensitive are never written.
+- Name and description are free text: scan for likely secrets and emails, show the text, and ask before writing. Detection is heuristic and cannot guarantee absence.
+- Warn that the snapshot reveals installed versions; `--no-resolution` omits it.
+- Re-read and validate the output before moving it into place atomically (mode 0600). Do not overwrite without `--force`.
+- Stable key and list order, so files diff cleanly in Git.
+
+## 8. CLI
+```
+workstation profile validate FILE
+workstation profile inspect FILE
+workstation profile import FILE [--name N] [--replace]
+workstation profile export NAME -o FILE [--no-resolution]
+workstation plan NAME
+workstation apply PLAN_ID
+```
+
+## 9. JSON, capture and drift
+**JSON:** same document models and schema; reject duplicate keys.
+
+**Capture:** inspect, classify, user selects, review, write a profile. Classes: installed by us, detected and in the catalog but unmanaged, unrecognized (listed, not exportable), system configuration (not captured until modelled). `apt-mark showmanual` is only a candidate source and includes base-system packages. Nothing is preselected except components already in managed state.
+
+**Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees). Unmanaged software is not drift. Read-only, always.
+
+## 10. MVP acceptance criteria
+1. Export, import into an empty store, export again: intent sections are identical.
+2. A profile exported on one clean Ubuntu 26.04 VM plans and applies on another; a second plan is empty.
+3. Each failure code above has a test.
+4. Hostile fixtures (tags, aliases, duplicate keys, oversize, unknown fields, `git-` as an id) are rejected.
+5. `validate`, `inspect`, `import`, `plan` run without root and leave the dpkg database unchanged.
+6. A canary secret placed in the environment and database never appears in an export.

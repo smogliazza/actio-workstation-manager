@@ -1,0 +1,263 @@
+"""Command line interface."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from . import document as doc
+from .catalog import Component, Stack
+from .errors import EXIT_BLOCKED, EXIT_INPUT, Finding, WorkstationError, has_errors
+from .service import Plan, Service
+
+
+def _emit(args: argparse.Namespace, data: Any, lines: Sequence[str]) -> None:
+    print(json.dumps(data, indent=2) if args.json else "\n".join(lines))
+
+
+def _findings(findings: list[Finding]) -> list[str]:
+    return [f"{f.severity.upper()} [{f.code}] {f.message}" for f in findings]
+
+
+def _confirm(question: str) -> None:
+    try:
+        answer = input(f"{question} Type 'yes' to continue: ")
+    except EOFError:
+        answer = ""
+    if answer.strip() != "yes":
+        raise WorkstationError("aborted", "nothing was changed", EXIT_BLOCKED)
+
+
+def _plan_lines(plan: Plan) -> list[str]:
+    lines = [f"Plan for {plan.profile}"]
+    requested = {(o.method, o.package) for o in plan.operations}
+    for change in plan.changes:
+        extra = "" if (change.method, change.package) in requested else "  (dependency)"
+        lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
+    if not plan.changes and not plan.blocked:
+        lines.append("  nothing to change")
+    lines += [f"  deferred: {d}" for d in plan.deferred]
+    lines += _findings(plan.findings)
+    if plan.blocked:
+        lines.append("Plan is blocked.")
+    else:
+        if any(c.method == "apt" for c in plan.changes):
+            lines.append("APT packages run their maintainer scripts as root.")
+        lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
+    return lines
+
+
+def _report(args: argparse.Namespace, service: Service, profile: doc.Profile) -> int:
+    selection, rows = service.preview(profile)
+    data = {"components": rows, "findings": [asdict(f) for f in selection.findings]}
+    lines = [f"Profile: {profile.metadata.name}"]
+    if profile.metadata.description:
+        lines.append(profile.metadata.description)
+    lines += [f"  {r['component']:20} {r['method']:7} {r['status']:9} {r['installed']}" for r in rows]
+    lines += _findings(selection.findings)
+    _emit(args, data, lines)
+    return EXIT_BLOCKED if has_errors(selection.findings) else 0
+
+
+def _profile(args: argparse.Namespace, service: Service) -> int:
+    action = args.action
+    if action == "validate":
+        profile = doc.read_profile(args.file)
+        _emit(args, {"valid": True, "name": profile.metadata.name}, [f"valid: {profile.metadata.name}"])
+    elif action == "inspect":
+        return _report(args, service, doc.read_profile(args.file))
+    elif action == "import":
+        profile = doc.read_profile(args.file)
+        code = _report(args, service, profile)
+        name = service.save_profile(profile, args.name, args.replace)
+        print(f"Saved as {name!r}. The system was not changed.", file=sys.stderr)
+        return code
+    elif action == "export":
+        profile = service.export_document(args.name, not args.no_resolution)
+        if flagged := doc.sensitive_findings(profile):
+            print(
+                f"WARNING: name/description may contain: {', '.join(flagged)}\n"
+                f"  name: {profile.metadata.name}\n  description: {profile.metadata.description}",
+                file=sys.stderr,
+            )
+            _confirm("Export anyway?")
+        if profile.resolution:
+            print("Note: the file includes installed versions (--no-resolution omits them).", file=sys.stderr)
+        doc.write_profile(profile, args.output, args.force)
+        print(f"Exported to {args.output}")
+    elif action == "create":
+        name = service.create_profile(args.name, args.stack, args.component, args.include, args.replace)
+        print(f"Saved {name!r}. Next: workstation plan {name!r}")
+    elif action == "list":
+        names = service.store.profile_names()
+        _emit(args, names, names or ["no saved profiles"])
+    elif action == "show":
+        print(doc.dump_profile(service.get_profile(args.name), "json" if args.json else "yaml"), end="")
+    elif action == "delete":
+        service.get_profile(args.name)
+        service.store.delete_profile(args.name)
+        print("Profile deleted. No software was removed.")
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    if args.command == "profile" and args.action == "validate":
+        return _profile(args, None)  # type: ignore[arg-type]  # works without a Debian system
+    service = Service(catalog_dirs=args.catalog)
+    command = args.command
+    if command == "profile":
+        return _profile(args, service)
+    if command == "init":
+        name = service.create_profile(args.name, ["cli-essentials"], [], replace=False)
+        print(f"Created starter profile {name!r}. Next: workstation plan {name!r}")
+    elif command == "catalog":
+        catalog = service.catalog
+        if args.show:
+            item: Component | Stack | None = catalog.components.get(args.show) or catalog.stacks.get(args.show)
+            if item is None:
+                raise WorkstationError("component_unknown", f"not in the catalog: {args.show}")
+            print(json.dumps(item.model_dump(mode="json"), indent=2))
+        else:
+            data = {"stacks": sorted(catalog.stacks), "components": sorted(catalog.components)}
+            lines = ["Stacks:"] + [f"  {s.id:22} {s.name}" for s in catalog.stacks.values()]
+            lines += ["Components:"] + [
+                f"  {c.id:22} {c.category:17} {c.name}"
+                for c in sorted(catalog.components.values(), key=lambda c: (c.category, c.id))
+            ]
+            _emit(args, data, lines)
+    elif command == "plan":
+        plan = service.build_plan(args.name)
+        _emit(args, plan.to_dict(), _plan_lines(plan))
+        return EXIT_BLOCKED if plan.blocked else 0
+    elif command == "apply":
+        plan = service.load_plan(args.plan_id)
+        print("\n".join(_plan_lines(plan)))
+        if plan.operations:
+            _confirm("Apply these changes?")
+        service.apply(args.plan_id)
+        print("Done.")
+        for pending in plan.deferred:
+            print(f"Still pending: {pending}")
+    elif command == "remove":
+        changes = service.removal(args.component)
+        for change in changes:
+            print(f"  remove {change.method} {change.package}")
+        _confirm("Remove? Configuration and data are kept.")
+        service.remove(args.component)
+        print("Removed.")
+    elif command == "inspect":
+        env = service.inspect()
+        lines = [
+            f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]
+        ]
+        lines.append(f"{len(env['unrecognized'])} other explicitly installed packages are not in the catalog")
+        if args.all:
+            lines += [f"  {u}" for u in env["unrecognized"]]
+        _emit(args, env, lines)
+    elif command == "capture":
+        include = args.include
+        if not include:
+            present = [c for c in service.inspect()["components"] if c["status"] == "installed"]
+            for number, item in enumerate(present, 1):
+                print(f"{number:3}. {item['component']:22} {item['ownership']}")
+            try:
+                reply = input("Numbers to include (space separated, empty cancels): ")
+                include = [present[int(n) - 1]["component"] for n in reply.split() if int(n) > 0]
+            except (ValueError, IndexError, EOFError) as exc:
+                raise WorkstationError("nothing_selected", "invalid selection; nothing saved") from exc
+        name = service.capture(args.name, include, args.replace)
+        print(f"Saved {name!r} with {len(include)} components. Review: workstation profile show {name!r}")
+    elif command == "diff":
+        findings = service.diff(args.name)
+        _emit(args, [asdict(f) for f in findings], _findings(findings) or ["no drift"])
+        return EXIT_BLOCKED if findings else 0
+    elif command == "doctor":
+        findings = service.doctor()
+        _emit(args, [asdict(f) for f in findings], _findings(findings) or ["no problems found"])
+        return EXIT_BLOCKED if has_errors(findings) else 0
+    elif command == "history":
+        rows = service.store.history()
+        _emit(args, rows, [f"{r['at']} {r['action']:7} {r['detail']} {r['outcome']}" for r in rows] or ["empty"])
+    elif command == "gui":
+        from .web import serve
+
+        serve(service, args.port)
+    return 0
+
+
+def _ids(value: str) -> list[str]:
+    return [v for v in value.split(",") if v]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="workstation", description="Declarative Linux workstation provisioning")
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument("--catalog", type=Path, action="append", default=[], help="extra local catalog directory")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser("init", help="create a starter profile")
+    init.add_argument("name", nargs="?", default="my-workstation")
+    sub.add_parser("catalog", help="browse the catalog").add_argument("show", nargs="?")
+
+    profiles = sub.add_parser("profile", help="manage, import and export profiles")
+    actions = profiles.add_subparsers(dest="action", required=True)
+    for name in ("validate", "inspect", "import"):
+        p = actions.add_parser(name)
+        p.add_argument("file", type=Path)
+        if name == "import":
+            p.add_argument("--name")
+            p.add_argument("--replace", action="store_true")
+    export = actions.add_parser("export")
+    export.add_argument("name")
+    export.add_argument("-o", "--output", type=Path, required=True, help=".yaml or .json")
+    export.add_argument("--no-resolution", action="store_true")
+    export.add_argument("--force", action="store_true")
+    create = actions.add_parser("create")
+    create.add_argument("name")
+    create.add_argument("--stack", action="append", default=[])
+    create.add_argument("--component", action="append", default=[])
+    create.add_argument("--include", action="append", default=[], help="optional stack member")
+    create.add_argument("--replace", action="store_true")
+    actions.add_parser("list")
+    actions.add_parser("show").add_argument("name")
+    actions.add_parser("delete").add_argument("name")
+
+    sub.add_parser("plan", help="show what would change").add_argument("name")
+    sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
+    sub.add_parser("remove", help="remove a component we installed").add_argument("component")
+    sub.add_parser("inspect", help="inspect this machine").add_argument("--all", action="store_true")
+    capture = sub.add_parser("capture", help="create a profile from installed software")
+    capture.add_argument("name")
+    capture.add_argument("--include", type=_ids, default=[], help="comma-separated component ids")
+    capture.add_argument("--replace", action="store_true")
+    sub.add_parser("diff", help="report drift (read-only)").add_argument("name")
+    sub.add_parser("doctor", help="check the environment")
+    sub.add_parser("history", help="operation history")
+    sub.add_parser("gui", help="local web interface").add_argument("--port", type=int, default=8765)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        print("error [running_as_root]: run as your user; sudo is requested only when needed", file=sys.stderr)
+        return EXIT_INPUT
+    try:
+        return _run(args)
+    except WorkstationError as exc:
+        if args.json:
+            print(json.dumps({"error": exc.code, "message": exc.message}))
+        else:
+            print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
+        return exc.exit_code
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130

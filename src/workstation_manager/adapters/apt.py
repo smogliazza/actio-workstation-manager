@@ -1,0 +1,97 @@
+"""APT adapter. Inspection is unprivileged; only install and remove use sudo."""
+
+from __future__ import annotations
+
+import re
+from typing import IO
+
+from ..errors import EXIT_BLOCKED, WorkstationError
+from ..system import Runner
+from . import Change, PackageState, Request
+
+_INST = re.compile(r"^Inst (\S+) (?:\[([^\]]*)\] )?\((\S+)")
+_REMV = re.compile(r"^(?:Remv|Purg) (\S+)(?: \[([^\]]*)\])?")
+_ELEVATE = ["sudo", "--", "/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get"]
+_OPTIONS = ["-y", "-o", "DPkg::Lock::Timeout=60"]
+
+
+def parse_simulation(output: str) -> list[Change]:
+    changes = []
+    for line in output.splitlines():
+        if match := _INST.match(line):
+            name, old, new = match.groups()
+            changes.append(Change("upgrade" if old else "install", name, new, "apt"))
+        elif match := _REMV.match(line):
+            changes.append(Change("remove", match[1], match[2] or "", "apt"))
+    return changes
+
+
+class AptAdapter:
+    method = "apt"
+
+    def __init__(self, runner: Runner) -> None:
+        self.runner = runner
+
+    def unavailable_reason(self) -> str | None:
+        return None
+
+    def inspect(self, packages: list[str]) -> dict[str, PackageState]:
+        states = {p: PackageState("missing") for p in packages}
+        if not packages:
+            return states
+        fmt = "${Package}\t${db:Status-Abbrev}\t${Version}\n"
+        # dpkg-query exits non-zero when any name is unknown but still reports the others.
+        out = self.runner.run(["dpkg-query", "-W", f"-f={fmt}", *packages]).out
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) != 3 or parts[0] not in states:
+                continue
+            name, status, version = parts
+            current = status[1:2]
+            if current == "i":
+                states[name] = PackageState("installed", version)
+            elif current in ("U", "F", "H", "W", "t"):
+                states[name] = PackageState("partial", version)
+        return states
+
+    def candidate(self, package: str) -> str | None:
+        out = self.runner.run(["apt-cache", "policy", package]).out
+        lines = out.splitlines()
+        if not lines or lines[0] != f"{package}:":  # exact match only
+            return None
+        for line in lines:
+            key, _, value = line.strip().partition(": ")
+            if key == "Candidate" and value != "(none)":
+                return value
+        return None
+
+    def _targets(self, requests: list[Request]) -> list[str]:
+        return [f"{r.package}={r.version}" for r in requests]
+
+    def _recommends(self, recommends: bool) -> str:
+        return "--install-recommends" if recommends else "--no-install-recommends"
+
+    def _simulate(self, args: list[str]) -> list[Change]:
+        result = self.runner.run(["apt-get", "--simulate", *args])
+        changes = parse_simulation(result.out)
+        if result.code != 0:
+            raise WorkstationError("apt_blocked", result.out.strip()[-1500:], EXIT_BLOCKED)
+        return changes
+
+    def simulate(self, requests: list[Request], recommends: bool) -> list[Change]:
+        args = ["install", "--no-remove", self._recommends(recommends), *self._targets(requests)]
+        return self._simulate(args)
+
+    def install(self, requests: list[Request], recommends: bool, log: IO[str]) -> int:
+        argv = [*_ELEVATE, "install", *_OPTIONS, "--no-remove", self._recommends(recommends)]
+        return self.runner.stream([*argv, *self._targets(requests)], log)
+
+    def simulate_remove(self, package: str) -> list[Change]:
+        return self._simulate(["remove", package])
+
+    def remove(self, package: str, log: IO[str]) -> int:
+        return self.runner.stream([*_ELEVATE, "remove", *_OPTIONS, package], log)
+
+    def manual_packages(self) -> list[str]:
+        result = self.runner.run(["apt-mark", "showmanual"])
+        return result.out.split() if result.code == 0 else []

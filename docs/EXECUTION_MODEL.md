@@ -1,0 +1,33 @@
+# Execution model
+
+Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
+
+`load → validate → resolve → inspect → compare → simulate → plan → approve → recheck → execute → verify → record → report`
+
+## Planning
+- The plan lists requested packages **and** every transitive change from `apt-get --simulate`.
+- MVP never removes or downgrades. A simulation that would do either blocks the plan.
+- An installed version that fails a constraint is upgraded only if the candidate satisfies it; the upgrade is shown explicitly. Otherwise `version_unavailable`.
+- Installed and satisfying: no operation (idempotency).
+- Simulation takes no locks, and as non-root may not see all APT configuration, so it is rechecked before execution.
+- Package lists are not refreshed implicitly. Refreshing is a separate, confirmed step followed by a new plan.
+
+## Approval and execution
+- The user approves a specific plan digest.
+- Before executing, re-inspect and re-simulate. Any difference aborts with `plan_stale`.
+- Operations pin the planned `package=version`.
+- `apt-get install --no-remove` as an argument list, never a shell string. `--no-install-recommends` unless the profile says otherwise.
+- One lock prevents concurrent runs.
+
+## Failure
+- Stop at the first failed transaction.
+- Re-inspect and record what actually changed; run `dpkg --audit` to detect partial configuration.
+- No automatic rollback. Print the failing command, log location and state.
+- Ownership is recorded from the pre-execution inspection, so preexisting packages are never claimed.
+
+## Errors and exit codes
+Errors carry a stable code, message and context; `--json` emits them. Exit: 0 ok, 1 execution failed, 2 invalid input, 3 blocked plan.
+
+## Deferred and removal
+A component whose mechanism is not ready (Flatpak or its remote missing) is listed as deferred; the rest of the plan applies.
+`remove` works only for components installed by Workstation Manager, refuses if anything else would change, and keeps configuration files.

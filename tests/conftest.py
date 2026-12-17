@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+from typing import IO
+
+import pytest
+
+from workstation_manager.service import Service
+from workstation_manager.system import Platform, Result
+
+UBUNTU = Platform("ubuntu", "26.04", "amd64")
+
+
+class FakeSystem:
+    """Simulates dpkg/apt closely enough to exercise planning and execution."""
+
+    def __init__(self) -> None:
+        self.installed: dict[str, str] = {}
+        self.available = {p: "1.0-1" for p in ("git", "curl", "jq", "tree", "unzip", "htop", "php-cli", "composer")}
+        self.removes: list[str] = []
+        self.fail = False
+        self.streamed: list[list[str]] = []
+
+    def run(self, argv):
+        cmd = argv[0]
+        if cmd == "dpkg" and argv[1] == "--compare-versions":
+            return Result(subprocess.run(list(argv), check=False).returncode, "")
+        if cmd == "dpkg":
+            return Result(0, "")
+        if cmd == "dpkg-query":
+            lines = [f"{p}\tii \t{self.installed[p]}" for p in argv[3:] if p in self.installed]
+            return Result(0, "\n".join(lines))
+        if cmd == "apt-cache":
+            name = argv[2]
+            if name not in self.available:
+                return Result(0, "")
+            return Result(0, f"{name}:\n  Installed: (none)\n  Candidate: {self.available[name]}\n")
+        if cmd == "apt-get":
+            if "remove" in argv:
+                return Result(0, "\n".join(f"Remv {p} [1.0]" for p in [argv[-1], *self.removes]))
+            targets = [a.split("=") for a in argv if "=" in a]
+            lines = [f"Inst {n} ({v} Ubuntu [amd64])" for n, v in targets]
+            lines += [f"Remv {p} [1.0]" for p in self.removes]
+            return Result(0, "\n".join(lines))
+        if cmd == "apt-mark":
+            return Result(0, "git\nsecret-internal-tool\n")
+        if cmd == "flatpak":
+            return Result(127, "not found")
+        return Result(0, "")
+
+    def stream(self, argv, log: IO[str]) -> int:
+        self.streamed.append(list(argv))
+        if self.fail:
+            return 100
+        if "remove" in argv:
+            self.installed.pop(argv[-1], None)
+        else:
+            self.installed.update(dict(a.split("=") for a in argv[5:] if "=" in a and "::" not in a))
+        return 0
+
+
+@pytest.fixture
+def system() -> FakeSystem:
+    return FakeSystem()
+
+
+@pytest.fixture
+def service(tmp_path: Path, system: FakeSystem) -> Service:
+    return Service(tmp_path / "home", system, UBUNTU)
