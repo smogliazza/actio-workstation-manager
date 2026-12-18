@@ -28,6 +28,12 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0021](0021-documentation-layout.md) | Documentation layout and one file per decision | Accepted | 2026-12-17 |
 | [0022](0022-flatpak-experimental.md) | Flatpak is experimental until verified end to end | Accepted | 2026-12-17 |
 | [0023](0023-unique-list-entries-in-profiles.md) | Profile parser rejects duplicate list entries | Accepted | 2026-12-17 |
+| [0024](0024-domain-layer-and-use-case-modules.md) | Typed domain layer and one module per use case | Accepted | 2026-12-18 |
+| [0025](0025-capability-based-adapter-contract.md) | Capability-based adapter contract with shared contract tests | Accepted | 2026-12-18 |
+| [0026](0026-versioned-database-migrations.md) | Versioned SQLite migrations | Accepted | 2026-12-18 |
+| [0027](0027-profile-migration-framework.md) | In-memory profile migrations | Accepted | 2026-12-18 |
+| [0028](0028-catalog-schema-v2-provenance.md) | Catalog schema v2 with provenance | Accepted | 2026-12-18 |
+| [0029](0029-apt-conffile-policy.md) | APT keeps locally modified configuration files | Accepted | 2026-12-18 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

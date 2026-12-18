@@ -25,6 +25,8 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 ## Failure
 - Stop at the first failed transaction.
 - Re-inspect and record what actually changed; run `dpkg --audit` to detect partial configuration.
+- Every run is recorded in the history when it starts (`running`), with one row per operation (action, versions
+  before and after, outcome), and is marked `success` or `failed` at the end. A run left `running` was interrupted.
 - No automatic rollback. Print the failing command, log location and state.
 - Ownership is recorded from the pre-execution inspection, so preexisting packages are never claimed.
 

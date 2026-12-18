@@ -191,7 +191,7 @@ def _run(args: argparse.Namespace) -> int:
         return EXIT_BLOCKED if has_errors(findings) else 0
     elif command == "history":
         rows = service.store.history()
-        _emit(args, rows, [f"{r['at']} {r['action']:7} {r['detail']} {r['outcome']}" for r in rows] or ["empty"])
+        _emit(args, rows, _history(rows) or ["empty"])
     elif command == "gui":
         from .web import serve
 
@@ -250,6 +250,20 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("history", help="operation history")
     sub.add_parser("gui", help="local web interface").add_argument("--port", type=int, default=8765)
     return parser
+
+
+def _history(rows: list[dict[str, Any]]) -> list[str]:
+    lines = []
+    for r in rows:
+        lines.append(f"{r['at']} {r['action']:7} {r['detail']} {r['outcome']}")
+        for o in r["operations"]:
+            versions = (
+                o["version_after"]
+                if o["action"] == "adopt"
+                else f"{o['version_before'] or '-'} -> {o['version_after'] or '-'}"
+            )
+            lines.append(f"    {o['action']:8} {o['method']:8} {o['package']} {versions}  {o['outcome']}")
+    return lines
 
 
 def _fail(args: argparse.Namespace, exc: WorkstationError) -> int:

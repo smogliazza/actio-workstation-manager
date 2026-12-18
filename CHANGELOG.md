@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - unreleased (in progress)
+- feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction
+  per step; before migrating, a copy is saved as `state.db.bak-v<old version>` (mode 0600). A database written by a
+  newer release is refused and left untouched (`store_too_new`); a failed step rolls back
+  (`store_migration_failed`). 0.1.x databases are migrated in place (decision 0026).
+- feat(history): each run records its operations (adopt, install, upgrade, remove) with versions before and after
+  and the outcome; `workstation history` lists them under each run, and `--json history` adds `run` and
+  `operations` keys. A run that is interrupted stays `running`; methods that never ran after a failure are
+  `not_run`.
+
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).
 - docs: documentation moved under `docs/` (`design/`, `specs/`, `project/`, `decisions/`); community files moved to

@@ -111,6 +111,9 @@ def test_plan_apply_remove(run, system):
     assert code == 0 and "Removed." in out and "git" not in system.installed
     code, out, _ = run("--json", "history")
     assert [h["outcome"] for h in json.loads(out)] == ["success", "success"]
+    code, out, _ = run("history")
+    assert code == 0 and "    install  apt      git - -> 1.0-1  success" in out
+    assert "    remove   apt      git 1.0-1 -> -  success" in out
 
 
 def test_blocked_plan_exit_code(run):

@@ -39,7 +39,7 @@ The target shape above is not yet reflected one-to-one in modules. Current mappi
 | engine | `service.py` (planning, execution, capture, drift, doctor, all in one class) |
 | adapters | `adapters/apt.py`, `adapters/flatpak.py` (experimental), contract in `adapters/__init__.py` |
 | platform | `system.py` (process runner, platform detection, Debian versions) |
-| persistence | `store.py` (SQLite; stores profiles as format-v1 JSON) |
+| persistence | `store.py` (SQLite, versioned with `PRAGMA user_version` and migrated with a backup, decision 0026; stores profiles as format-v1 documents; history with per-operation rows) |
 | services / interfaces | `service.py`, `cli.py`, `web.py`, `data/` (catalog and page) |
 
 Python >= 3.13; runtime dependencies pydantic and PyYAML. Splitting `service.py` and introducing typed domain objects
