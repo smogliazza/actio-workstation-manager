@@ -60,8 +60,12 @@ def test_failure_claims_nothing(service, system):
 
 @pytest.mark.parametrize(
     ("component", "code"),
-    [("{id: nope}", "component_unknown"), ("{id: git, version: '>=9'}", "version_unavailable"),
-     ("{id: git, method: flatpak}", "method_unsupported"), ("{id: wget}", "dependency_missing")],
+    [
+        ("{id: nope}", "component_unknown"),
+        ("{id: git, version: '>=9'}", "version_unavailable"),
+        ("{id: git, method: flatpak}", "method_unsupported"),
+        ("{id: wget}", "dependency_missing"),
+    ],
 )
 def test_import_findings_block_planning(service, component, code):
     text = f"""schema_version: 1
@@ -138,5 +142,52 @@ def test_unsafe_custom_catalog_is_rejected(tmp_path):
 def test_parsing_helpers():
     out = "Inst a [1] (2 x [amd64])\nRemv b [3]\nInst c (4 x [amd64])\nConf c (4)"
     assert [(c.action, c.package, c.version) for c in parse_simulation(out)] == [
-        ("upgrade", "a", "2"), ("remove", "b", "3"), ("install", "c", "4")]
+        ("upgrade", "a", "2"),
+        ("remove", "b", "3"),
+        ("install", "c", "4"),
+    ]
     assert upstream_version("1:2.53.0-1ubuntu1.2") == "2.53.0"
+
+
+def test_catalog_cycle_is_reported(tmp_path):
+    entry = (
+        "- {{id: {i}, name: n, category: x, platforms: [{{distribution: ubuntu, releases: ['26.04']}}], "
+        "install: [{{method: apt, package: pkg-{i}}}], dependencies: [{d}]}}\n"
+    )
+    (tmp_path / "c.yaml").write_text(
+        "schema_version: 1\ncomponents:\n" + entry.format(i="aa", d="bb") + entry.format(i="bb", d="aa")
+    )
+    with pytest.raises(WorkstationError) as caught:
+        load_catalog([tmp_path])
+    assert caught.value.code == "dependency_cycle" and "aa -> bb -> aa" in caught.value.message
+
+
+def test_conflicting_components_block_the_plan(service):
+    make(service, components=["mariadb-server", "mysql-server"])
+    plan = service.build_plan("p")
+    assert plan.blocked and any(f.code == "conflict" and "mariadb-server" in f.message for f in plan.findings)
+
+
+def test_excluding_a_required_member_is_a_conflict(service):
+    text = """schema_version: 1
+kind: profile
+metadata: {name: p}
+target: {distributions: [{id: ubuntu, releases: ["26.04"]}], architectures: [amd64]}
+stacks: [{id: cli-essentials, version: 1, exclude: [git]}]
+"""
+    service.save_profile(doc.parse_profile(text.encode()))
+    assert "conflict" in codes(service.build_plan("p").findings)
+
+
+def test_secrets_in_local_state_never_reach_an_export(service, system, tmp_path):
+    canary = "CANARY-db-7f3a"
+    system.installed["git"] = "1.0-1"
+    make(service)
+    service.store.log("apply", canary, canary)
+    service.store.save_plan("abc", "p", {"digest": canary})
+    service.store.record("git", "apt", "git", "preexisting", canary)
+    for fmt in ("yaml", "json"):
+        target = tmp_path / f"p.{fmt}"
+        doc.write_profile(service.export_document("p"), target)
+        text = target.read_text()
+        assert canary not in text and str(service.home) not in text

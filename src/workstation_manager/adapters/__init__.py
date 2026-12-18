@@ -6,10 +6,15 @@ from dataclasses import dataclass
 from typing import IO, Protocol
 
 
+class Unreachable(Exception):
+    """The mechanism's source could not be queried (for example, no network). Not the same as "not available"."""
+
+
 @dataclass(frozen=True)
 class PackageState:
     status: str  # "installed" | "missing" | "partial"
     version: str = ""
+    note: str = ""  # something worth a warning, for example pending dpkg triggers
 
 
 @dataclass(frozen=True)
@@ -36,7 +41,11 @@ class Adapter(Protocol):
         ...
 
     def candidate(self, package: str) -> str | None:
-        """Installable version, "" if unversioned, None if not available."""
+        """Installable version, "" if unversioned, None if not available. Raises Unreachable."""
+        ...
+
+    def freshness_warning(self) -> str | None:
+        """Why package information may be outdated, or None."""
         ...
 
     def simulate(self, requests: list[Request], recommends: bool) -> list[Change]: ...

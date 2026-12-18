@@ -1,20 +1,45 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "workstation-manager"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Declarative Linux workstation provisioning with portable profiles"
 readme = "README.md"
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Santiago Efrain Mogliazza Pereira" }]
+keywords = ["linux", "ubuntu", "provisioning", "workstation", "apt", "declarative"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Installation/Setup",
+    "Topic :: System :: Systems Administration",
+    "Typing :: Typed",
+]
 dependencies = ["pydantic>=2.10,<3", "PyYAML>=6,<7"]
+
+[project.urls]
+Homepage = "https://github.com/smogliazza/actio-workstation-manager"
+Issues = "https://github.com/smogliazza/actio-workstation-manager/issues"
+Changelog = "https://github.com/smogliazza/actio-workstation-manager/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "jsonschema>=4"]
 
 [project.scripts]
 workstation = "workstation_manager.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "workstation_manager.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

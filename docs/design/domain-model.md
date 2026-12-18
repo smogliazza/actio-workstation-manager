@@ -1,6 +1,6 @@
 # Domain model
 
-Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
+Status: implemented in 0.1.0 unless [current status](../project/current-status.md) says otherwise
 
 | Concept | Definition | Key fields / relations |
 |---|---|---|
@@ -15,7 +15,7 @@ Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
 | Operation | One typed planned action | kind, adapter, package, version |
 | Execution plan | Ordered operations | profile, catalog and state digests; plan digest |
 | Execution result | Outcome per operation | success, failed, skipped |
-| Profile document | Portable file | Versioned; see PORTABILITY_SPEC |
+| Profile document | Portable file | Versioned; see [portability spec](../specs/portability.md) |
 | Resolution snapshot | What the source machine had resolved | Informational only |
 | Drift report | Desired versus actual | Read-only findings |
 

@@ -1,6 +1,6 @@
 # Execution model
 
-Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
+Status: implemented in 0.1.0 unless [current status](../project/current-status.md) says otherwise
 
 `load → validate → resolve → inspect → compare → simulate → plan → approve → recheck → execute → verify → record → report`
 
@@ -14,7 +14,10 @@ Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
 
 ## Approval and execution
 - The user approves a specific plan digest.
-- Before executing, re-inspect and re-simulate. Any difference aborts with `plan_stale`.
+- Before executing, re-inspect and re-simulate. Any difference aborts with `plan_stale`. A plan made with a
+  different catalog (changed file or different `--catalog` options) aborts earlier with `catalog_changed`.
+- Components that are already installed but not yet recorded are listed in the plan as adopted; `apply` records
+  them as preexisting (never removed) and asks for confirmation even when nothing is installed.
 - Operations pin the planned `package=version`.
 - `apt-get install --no-remove` as an argument list, never a shell string. `--no-install-recommends` unless the profile says otherwise.
 - One lock prevents concurrent runs.

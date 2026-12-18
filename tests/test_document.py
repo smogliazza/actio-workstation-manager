@@ -68,3 +68,36 @@ def test_export_does_not_overwrite(tmp_path):
 def test_sensitive_text_is_flagged():
     text = EXAMPLE.replace("Command-line and build tools.", "'password: hunter2, me@example.org'")
     assert {"password or secret", "email address"} <= set(doc.sensitive_findings(doc.parse_profile(text.encode())))
+
+
+SCHEMA = json.loads((ROOT / "schemas" / "profile-v1.schema.json").read_text())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        EXAMPLE.replace("architectures: [amd64]", "architectures: [amd64, amd64]"),
+        EXAMPLE.replace("include: [htop]", "include: [htop, htop]"),
+        EXAMPLE.replace("exclude: [tree]", "exclude: [tree, tree]"),
+        EXAMPLE + "resolution: {components: [{id: git, installed_version: '1', depends_on: [a, a]}]}\n",
+        EXAMPLE + "run: rm -rf /\n",
+        EXAMPLE.replace("schema_version: 1", "schema_version: 2"),
+        EXAMPLE.replace("schema_version: 1", 'schema_version: "1"'),
+        EXAMPLE.replace("id: build-essential", "id: git-"),
+        EXAMPLE.replace("version: any", "version: 3.10"),
+        EXAMPLE.replace("version: any", "version: '1; reboot'"),
+        "- just\n- a list\n",
+    ],
+)
+def test_parser_and_published_schema_agree_on_rejection(text):
+    # Documents that YAML can load must be rejected by both validators (docs/decisions/0023).
+    with pytest.raises(WorkstationError):
+        doc.parse_profile(text.encode())
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(yaml.safe_load(text), SCHEMA)
+
+
+def test_parser_and_published_schema_agree_on_acceptance():
+    for fmt in ("yaml", "json"):
+        dumped = doc.dump_profile(doc.parse_profile(EXAMPLE.encode()), fmt)
+        jsonschema.validate(yaml.safe_load(dumped), SCHEMA)

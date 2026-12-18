@@ -1,14 +1,19 @@
-"""Flatpak adapter (per-user installs from an already configured Flathub remote)."""
+"""Flatpak adapter (experimental): per-user installs from an already configured Flathub remote.
+
+Not yet verified against real Flatpak; see docs/decisions/0022-flatpak-experimental.md.
+"""
 
 from __future__ import annotations
 
 from typing import IO
 
 from ..system import Runner
-from . import Change, PackageState, Request
+from . import Change, PackageState, Request, Unreachable
 
 REMOTE = "flathub"
 SETUP = "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+# Phrases flatpak prints when a ref does not exist, as opposed to when the remote cannot be reached.
+_NOT_FOUND = ("no such ref", "nothing matches", "not found")
 
 
 class FlatpakAdapter:
@@ -17,15 +22,25 @@ class FlatpakAdapter:
     def __init__(self, runner: Runner) -> None:
         self.runner = runner
 
+    def _remotes(self, scope: str) -> list[str] | None:
+        result = self.runner.run(["flatpak", "remotes", scope, "--columns=name"])
+        return result.out.split() if result.code == 0 else None
+
     def unavailable_reason(self) -> str | None:
-        result = self.runner.run(["flatpak", "remotes", "--user", "--columns=name"])
-        if result.code != 0:
+        if self.runner.run(["flatpak", "--version"]).code != 0:
             return "Flatpak is not installed yet; apply, then plan again"
-        if REMOTE not in result.out.split():
-            return f"the Flathub remote is not configured; run: {SETUP}"
+        user = self._remotes("--user")
+        if user is not None and REMOTE in user:
+            return None
+        if REMOTE in (self._remotes("--system") or []):
+            return f"Flathub is configured system-wide, but applications are installed per user; run: {SETUP}"
+        return f"the Flathub remote is not configured for your user; run: {SETUP}"
+
+    def freshness_warning(self) -> str | None:
         return None
 
     def _installed(self) -> dict[str, str]:
+        # Both scopes: an application already installed system-wide counts as present (and is never ours).
         result = self.runner.run(["flatpak", "list", "--app", "--columns=application,version"])
         if result.code != 0:
             return {}
@@ -37,13 +52,15 @@ class FlatpakAdapter:
 
     def inspect(self, packages: list[str]) -> dict[str, PackageState]:
         apps = self._installed()
-        return {
-            p: PackageState("installed", apps[p]) if p in apps else PackageState("missing") for p in packages
-        }
+        return {p: PackageState("installed", apps[p]) if p in apps else PackageState("missing") for p in packages}
 
     def candidate(self, package: str) -> str | None:
         result = self.runner.run(["flatpak", "remote-info", "--user", REMOTE, package])
-        return "" if result.code == 0 else None
+        if result.code == 0:
+            return ""
+        if any(phrase in result.out.lower() for phrase in _NOT_FOUND):
+            return None
+        raise Unreachable(result.out.strip().splitlines()[-1] if result.out.strip() else f"exit {result.code}")
 
     def simulate(self, requests: list[Request], recommends: bool) -> list[Change]:
         # Flatpak has no dry run: runtimes it pulls in are not listed.

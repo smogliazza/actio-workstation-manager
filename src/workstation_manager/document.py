@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -29,9 +30,17 @@ def _printable(text: str) -> str:
     return text
 
 
+def _unique[T](items: list[T]) -> list[T]:
+    """Reject repeated entries, as the published JSON Schema does (uniqueItems)."""
+    if len(items) != len(set(items)):
+        raise ValueError("entries must be unique")
+    return items
+
+
 Id = Annotated[str, Field(pattern=ID_PATTERN)]
 Constraint = Annotated[str, Field(pattern=CONSTRAINT_PATTERN, max_length=128)]
 Text = Annotated[str, AfterValidator(_printable)]
+IdList = Annotated[list[Id], AfterValidator(_unique)]
 
 
 class Model(BaseModel):
@@ -50,14 +59,14 @@ class Distribution(Model):
 
 class Target(Model):
     distributions: Annotated[list[Distribution], Field(min_length=1)]
-    architectures: Annotated[list[Literal["amd64", "arm64"]], Field(min_length=1)]
+    architectures: Annotated[list[Literal["amd64", "arm64"]], Field(min_length=1), AfterValidator(_unique)]
 
 
 class StackRef(Model):
     id: Id
     version: Annotated[int, Field(ge=1)]
-    include: list[Id] = []
-    exclude: list[Id] = []
+    include: IdList = []
+    exclude: IdList = []
 
 
 class ComponentRef(Model):
@@ -74,7 +83,7 @@ class Preferences(Model):
 class ResolvedComponent(Model):
     id: Id
     installed_version: Annotated[Text, Field(max_length=128)]
-    depends_on: list[Id] = []
+    depends_on: IdList = []
 
 
 class Resolution(Model):
@@ -213,6 +222,38 @@ def sensitive_findings(profile: Profile) -> list[str]:
     return [label for label, pattern in _SENSITIVE.items() if re.search(pattern, text)]
 
 
+# os.link fails with these on file systems without hard links (vfat, exFAT, some FUSE mounts).
+_NO_HARD_LINKS = {errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV}
+
+
+def _publish(temp: str, path: Path, force: bool) -> None:
+    """Move the finished temporary file into place without ever exposing a partial file."""
+    if force:
+        os.replace(temp, path)
+        return
+    try:
+        os.link(temp, path)  # fails atomically if the target exists
+    except OSError as exc:
+        if exc.errno not in _NO_HARD_LINKS:
+            raise
+        # No hard links: reserve the name exclusively (fails if it exists), then replace it atomically.
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
+        os.replace(temp, path)
+
+
+def _sync_directory(directory: Path) -> None:
+    try:
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass  # some file systems cannot sync directories; the data itself was synced
+    finally:
+        os.close(fd)
+
+
 def write_profile(profile: Profile, path: Path, force: bool = False) -> None:
     fmt = format_of(path)
     content = dump_profile(profile, fmt)
@@ -222,10 +263,10 @@ def write_profile(profile: Profile, path: Path, force: bool = False) -> None:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(content)
-            if force:
-                os.replace(temp, path)
-            else:
-                os.link(temp, path)  # fails atomically if the target exists
+                handle.flush()
+                os.fsync(handle.fileno())
+            _publish(temp, path, force)
+            _sync_directory(path.parent)
         finally:
             if os.path.exists(temp):
                 os.unlink(temp)

@@ -21,6 +21,7 @@ class FakeSystem:
         self.removes: list[str] = []
         self.fail = False
         self.streamed: list[list[str]] = []
+        self.abbrev: dict[str, str] = {}  # dpkg Status-Abbrev per package; default "ii "
 
     def run(self, argv):
         cmd = argv[0]
@@ -29,9 +30,9 @@ class FakeSystem:
         if cmd == "dpkg":
             return Result(0, "")
         if cmd == "dpkg-query":
-            lines = [f"{p}\tii \t{self.installed[p]}" for p in argv[3:] if p in self.installed]
+            lines = [f"{p}\t{self.abbrev.get(p, 'ii ')}\t{self.installed[p]}" for p in argv[3:] if p in self.installed]
             return Result(0, "\n".join(lines))
-        if cmd == "apt-cache":
+        if cmd == "apt-cache" and argv[1] == "policy":
             name = argv[2]
             if name not in self.available:
                 return Result(0, "")
@@ -67,4 +68,6 @@ def system() -> FakeSystem:
 
 @pytest.fixture
 def service(tmp_path: Path, system: FakeSystem) -> Service:
-    return Service(tmp_path / "home", system, UBUNTU)
+    created = Service(tmp_path / "home", system, UBUNTU)
+    created.adapters["apt"].lists_dir = tmp_path / "no-apt-lists"  # type: ignore[attr-defined]  # host-independent
+    return created

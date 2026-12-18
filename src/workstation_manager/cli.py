@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -14,7 +15,7 @@ from typing import Any
 from . import __version__
 from . import document as doc
 from .catalog import Component, Stack
-from .errors import EXIT_BLOCKED, EXIT_INPUT, Finding, WorkstationError, has_errors
+from .errors import EXIT_BLOCKED, EXIT_EXECUTION, EXIT_INPUT, Finding, WorkstationError, has_errors
 from .service import Plan, Service
 
 
@@ -35,14 +36,22 @@ def _confirm(question: str) -> None:
         raise WorkstationError("aborted", "nothing was changed", EXIT_BLOCKED)
 
 
+def _custom(source: str) -> str:
+    return "" if source == "bundled" else f"  (custom catalog: {source})"
+
+
 def _plan_lines(plan: Plan) -> list[str]:
     lines = [f"Plan for {plan.profile}"]
-    requested = {(o.method, o.package) for o in plan.operations}
+    requested = {(o.method, o.package): o for o in plan.operations}
     for change in plan.changes:
-        extra = "" if (change.method, change.package) in requested else "  (dependency)"
+        op = requested.get((change.method, change.package))
+        extra = "  (dependency)" if op is None else "" if op.source == "bundled" else f"  (custom catalog: {op.source})"
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
-        lines.append("  nothing to change")
+        lines.append("  nothing to install")
+    if plan.adopt:
+        lines.append("Already installed; apply records these as preexisting (never removed by Workstation Manager):")
+        lines += [f"  {o.component} {o.version}" + _custom(o.source) for o in plan.adopt]
     lines += [f"  deferred: {d}" for d in plan.deferred]
     lines += _findings(plan.findings)
     if plan.blocked:
@@ -139,8 +148,8 @@ def _run(args: argparse.Namespace) -> int:
     elif command == "apply":
         plan = service.load_plan(args.plan_id)
         print("\n".join(_plan_lines(plan)))
-        if plan.operations:
-            _confirm("Apply these changes?")
+        if plan.operations or plan.adopt:
+            _confirm("Apply this plan?")
         service.apply(args.plan_id)
         print("Done.")
         for pending in plan.deferred:
@@ -154,9 +163,7 @@ def _run(args: argparse.Namespace) -> int:
         print("Removed.")
     elif command == "inspect":
         env = service.inspect()
-        lines = [
-            f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]
-        ]
+        lines = [f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]]
         lines.append(f"{len(env['unrecognized'])} other explicitly installed packages are not in the catalog")
         if args.all:
             lines += [f"  {u}" for u in env["unrecognized"]]
@@ -245,6 +252,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _fail(args: argparse.Namespace, exc: WorkstationError) -> int:
+    if args.json:
+        print(json.dumps({"error": exc.code, "message": exc.message}))
+    else:
+        print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
+    return exc.exit_code
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if hasattr(os, "geteuid") and os.geteuid() == 0:
@@ -253,11 +268,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return _run(args)
     except WorkstationError as exc:
-        if args.json:
-            print(json.dumps({"error": exc.code, "message": exc.message}))
-        else:
-            print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
-        return exc.exit_code
+        return _fail(args, exc)
+    except (OSError, sqlite3.Error) as exc:
+        # Environment problems (permissions, full disk, locked database) are reported, not dumped as tracebacks.
+        return _fail(args, WorkstationError("system_error", f"{type(exc).__name__}: {exc}", EXIT_EXECUTION))
     except KeyboardInterrupt:
         print("interrupted", file=sys.stderr)
         return 130

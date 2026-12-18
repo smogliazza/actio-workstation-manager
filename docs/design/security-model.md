@@ -1,6 +1,6 @@
 # Security model
 
-Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
+Status: implemented in 0.1.0 unless [current status](../project/current-status.md) says otherwise
 
 ## Trust
 
@@ -9,7 +9,7 @@ Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise
 | Imported profile | Untrusted | Strict parsing; ids only; no commands, URLs, repositories or package names acted on |
 | Resolution snapshot | Untrusted | Display and comparison only |
 | Bundled catalog | Trusted through code review | Schema validation, restricted fields |
-| Local custom catalog | Trusted by explicit user choice | Same schema; source shown in plan |
+| Local custom catalog | Trusted by explicit user choice | Same schema; cannot redefine a bundled package; source file shown in previews and plans |
 | APT sources and packages | Trusted as the OS already trusts them | Maintainer scripts run as root; the plan says so |
 
 A hostile profile can still ask for unwanted but legitimate catalog software, so the full plan and confirmation are mandatory.
@@ -21,10 +21,10 @@ A hostile profile can still ask for unwanted but legitimate catalog software, so
 - A narrower polkit helper is reconsidered with the GUI.
 
 ## Argument safety
-Package names come from the catalog, match the pattern in CATALOG_SPEC, and are confirmed to exist exactly before use (APT otherwise may treat input as a glob or regex). `+`/`-` suffixes can change an install into a removal; `--no-remove` is the second barrier.
+Package names come from the catalog, match the pattern in the [catalog spec](../specs/catalog.md), and are confirmed to exist exactly before use (APT otherwise may treat input as a glob or regex). `+`/`-` suffixes can change an install into a removal; `--no-remove` is the second barrier.
 
 ## Secrets and privacy
-See PORTABILITY_SPEC section 7. Logs are local, mode 0600, and do not dump the environment. No telemetry.
+See [portability spec](../specs/portability.md) section 7. Logs are local, mode 0600, and do not dump the environment. No telemetry.
 
 ## Not defended against
 A compromised user account, APT source or machine administrator.
@@ -33,5 +33,7 @@ A compromised user account, APT source or machine administrator.
 Binds 127.0.0.1, checks the Host header, requires a random per-run token on every API call, sends a restrictive CSP,
 renders data only as text, and has no endpoint that changes the system. It can create and import profiles.
 
-## Flatpak
+## Flatpak (experimental)
 Installs per user from a Flathub remote the user configured. Plans cannot list the runtimes Flatpak adds.
+Not verified against real Flatpak and not part of the supported feature matrix
+([0022](../decisions/0022-flatpak-experimental.md)).

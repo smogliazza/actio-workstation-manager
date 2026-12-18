@@ -31,9 +31,7 @@ class SystemRunner:
     def run(self, argv: Sequence[str]) -> Result:
         env = {**os.environ, "LC_ALL": "C"}
         try:
-            done = subprocess.run(
-                list(argv), capture_output=True, text=True, errors="replace", env=env, check=False
-            )
+            done = subprocess.run(list(argv), capture_output=True, text=True, errors="replace", env=env, check=False)
         except FileNotFoundError:
             return Result(127, f"command not found: {argv[0]}")
         return Result(done.returncode, done.stdout if done.returncode == 0 else done.stdout + done.stderr)

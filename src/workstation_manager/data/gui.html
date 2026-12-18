@@ -97,13 +97,21 @@ const views = {
     view.append(el("div", { className: "row" }, select,
       button("Plan", async () => {
         const plan = await api("plan", { name: select.value });
+        const requested = new Map(plan.operations.map(o => [o.method + ":" + o.package, o]));
+        const origin = c => {
+          const op = requested.get(c.method + ":" + c.package);
+          return op ? op.source : "(dependency)";
+        };
         out.replaceChildren(
-          table(["Action", "Method", "Package", "Version"],
-            plan.changes.map(c => [c.action, c.method, c.package, c.version])),
+          table(["Action", "Method", "Package", "Version", "Catalog"],
+            plan.changes.map(c => [c.action, c.method, c.package, c.version, origin(c)])),
+          el("div", {}, ...(plan.adopt.length ? [el("p", {},
+            "Already installed; apply records these as preexisting: " +
+            plan.adopt.map(o => o.component).join(", "))] : [])),
           el("div", {}, ...plan.deferred.map(d => el("div", { className: "warning" }, "Deferred: " + d))),
           findings(plan.findings),
           el("p", {}, plan.blocked ? "Plan is blocked."
-            : plan.changes.length ? `To apply, run in a terminal: workstation apply ${plan.plan_id}`
+            : plan.changes.length || plan.adopt.length ? `To apply, run in a terminal: workstation apply ${plan.plan_id}`
             : "Nothing to change."));
       }),
       button("Check drift", async () => {

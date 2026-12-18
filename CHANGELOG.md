@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
+- docs: 1.0 continuation audit and implementation plan (`docs/project/`).
+- docs: documentation moved under `docs/` (`design/`, `specs/`, `project/`, `decisions/`); community files moved to
+  `.github/`; decisions split into one record per file, with new records 0018–0023.
+- chore: MIT license metadata in `pyproject.toml`; copyright holder set to Santiago Efrain Mogliazza Pereira;
+  `docs/THIRD_PARTY.md`; CONTRIBUTING states the inbound = outbound license policy.
+- build: version read from `workstation_manager.__version__`; sdist now includes tests, docs, schemas and examples.
+- docs: Flatpak marked experimental.
+- fix(catalog): reject two components that declare the same package; ownership could be misattributed (B1).
+- fix(export): export works on file systems without hard links, such as vfat USB sticks; data is fsynced (B2).
+- fix(cli): busy GUI port, unusable data directory and other OS/SQLite errors give an error code, not a traceback (B3).
+- fix(profile): a component both included and excluded in a stack is a `conflict`; ineffective excludes warn (B4).
+- fix(plan): components from custom catalogs show their catalog file in plans, in the CLI and the web page (B5).
+- fix(flatpak): an unreachable Flathub defers the component instead of reporting it missing; a system-wide Flathub
+  remote is explained; plans and doctor label Flatpak as experimental (B6).
+- fix(apply): a plan made with a different catalog fails with `catalog_changed` instead of `plan_stale` (B7).
+- feat(plan): warn when APT package lists are older than 7 days, as the portability spec requires (B8).
+- fix(apply): components adopted as preexisting are listed in the plan and need confirmation (B9).
+- fix(apt): packages with pending dpkg triggers count as installed, with a warning, instead of blocking (B10).
+- fix(profile): duplicate `architectures`, `include`, `exclude` and `depends_on` entries are rejected, as the
+  published v1 schema already required; a parity test keeps parser and schema aligned (B11, decision 0023).
+- ci: Python 3.13 and 3.14 matrix; `ruff format --check`; package job that builds, runs `twine check`, validates the
+  examples against the JSON Schema, installs the wheel in a clean venv and runs it; actions pinned by commit SHA;
+  read-only token permissions.
+- style: code formatted once with `ruff format`.
+- test: CLI, web API, adapters, process runner, platform detection, `dependency_cycle`, `conflict` and a database
+  secret canary; 98 tests, 95 % line coverage.
+
 ## 0.1.0 - 2026-12-17
 - First implementation: portable profiles, planning and execution, APT and Flatpak adapters,
   capture, drift, CLI and local web interface.

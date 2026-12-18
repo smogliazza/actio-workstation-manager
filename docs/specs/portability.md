@@ -1,6 +1,6 @@
 # Configuration portability specification (format v1)
 
-Status: implemented in 0.1.0 unless CURRENT_STATUS.md says otherwise. Schema: `schemas/profile-v1.schema.json`. Example: `examples/backend-developer.yaml`.
+Status: implemented in 0.1.0 unless [current status](../project/current-status.md) says otherwise. Schema: [`schemas/profile-v1.schema.json`](../../schemas/profile-v1.schema.json). Example: [`examples/backend-developer.yaml`](../../examples/backend-developer.yaml).
 
 ## 1. Document
 
@@ -63,7 +63,13 @@ Safe loading alone is not enough. The loader must:
 
 Stages 4-6 report all findings together. A profile with errors there may be saved, but **cannot be planned**. There is no silent partial apply.
 
-Warnings: stack definition version differs locally (members added or removed are listed); installed version differs from the snapshot; APT package lists are stale.
+Errors also include `conflict` when one stack both includes and excludes the same component.
+
+Warnings: stack definition version differs locally (`stack_changed`); installed version differs from the snapshot
+(`snapshot_differs`); APT package lists are older than 7 days or missing (`package_lists_stale`); an `exclude` that
+names an optional member or a non-member has no effect (`exclude_ineffective`); a package source could not be
+queried (`source_unreachable`, the component is deferred rather than blocked); a package has pending dpkg triggers
+(`package_note`); the profile uses an experimental install method (`experimental`).
 
 Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
 

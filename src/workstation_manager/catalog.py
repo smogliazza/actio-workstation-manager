@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,9 +41,7 @@ class Component(Model):
     conflicts: list[Id] = []
 
     def supports(self, platform: Platform) -> bool:
-        return any(
-            s.distribution == platform.distribution and platform.release in s.releases for s in self.platforms
-        )
+        return any(s.distribution == platform.distribution and platform.release in s.releases for s in self.platforms)
 
 
 class Stack(Model):
@@ -65,6 +64,7 @@ class Catalog:
     components: dict[str, Component] = field(default_factory=dict)
     stacks: dict[str, Stack] = field(default_factory=dict)
     sources: dict[str, str] = field(default_factory=dict)  # component id -> file, for custom entries
+    fingerprint: str = ""  # digest of every loaded catalog file, in load order
 
 
 def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
@@ -72,9 +72,13 @@ def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
     files = [BUNDLED]
     for directory in extra_dirs or []:
         files += sorted(directory.glob("*.yaml"))
+    owners: dict[tuple[str, str], str] = {}  # (method, package) -> component id
+    digest = hashlib.sha256()
     for path in files:
         try:
-            parsed = CatalogFile.model_validate(load_data(path.read_bytes()))
+            raw = path.read_bytes()
+            digest.update(hashlib.sha256(raw).digest())
+            parsed = CatalogFile.model_validate(load_data(raw))
         except (OSError, ValidationError, WorkstationError) as exc:
             raise WorkstationError("catalog_invalid", f"{path}: {exc}") from exc
         for component in parsed.components:
@@ -83,6 +87,14 @@ def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
             for install in component.install:
                 if not re.fullmatch(_PACKAGE[install.method], install.package):
                     raise WorkstationError("catalog_invalid", f"unsafe package name in {component.id}")
+                # Ownership is recorded per package, so one package must belong to exactly one component.
+                key = (install.method, install.package)
+                if (owner := owners.setdefault(key, component.id)) != component.id:
+                    raise WorkstationError(
+                        "catalog_invalid",
+                        f"{component.id} in {path} declares {install.method} package {install.package}, "
+                        f"already declared by {owner}",
+                    )
             catalog.components[component.id] = component
             if path != BUNDLED:
                 catalog.sources[component.id] = str(path)
@@ -91,6 +103,7 @@ def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
                 raise WorkstationError("catalog_invalid", f"duplicate or invalid stack {stack.id} in {path}")
             catalog.stacks[stack.id] = stack
     _check_references(catalog)
+    catalog.fingerprint = digest.hexdigest()
     return catalog
 
 
@@ -144,10 +157,12 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
     if platform.architecture not in target.architectures or not any(
         d.id == platform.distribution and platform.release in d.releases for d in target.distributions
     ):
-        findings.append(Finding(
-            "platform_incompatible",
-            f"profile does not target {platform.distribution} {platform.release} {platform.architecture}",
-        ))
+        findings.append(
+            Finding(
+                "platform_incompatible",
+                f"profile does not target {platform.distribution} {platform.release} {platform.architecture}",
+            )
+        )
 
     wanted: dict[str, list[str]] = {}
     methods: dict[str, str] = {}
@@ -158,12 +173,25 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
             findings.append(Finding("component_unknown", f"unknown stack: {ref.id}"))
             continue
         if stack.version != ref.version:
-            findings.append(Finding(
-                "stack_changed", f"stack {ref.id}: profile has v{ref.version}, catalog has v{stack.version}", "warning"
-            ))
+            findings.append(
+                Finding(
+                    "stack_changed",
+                    f"stack {ref.id}: profile has v{ref.version}, catalog has v{stack.version}",
+                    "warning",
+                )
+            )
+        for cid in sorted(set(ref.include) & set(ref.exclude)):
+            findings.append(Finding("conflict", f"{cid} is both included and excluded in stack {ref.id}"))
         for cid in ref.exclude:
             if cid in stack.required:
                 findings.append(Finding("conflict", f"{cid} is required by stack {ref.id} and cannot be excluded"))
+            elif cid not in stack.recommended:
+                where = "optional, so it is only installed if included" if cid in stack.optional else "not a member"
+                findings.append(
+                    Finding(
+                        "exclude_ineffective", f"excluding {cid} from stack {ref.id} has no effect: {where}", "warning"
+                    )
+                )
         for cid in ref.include:
             if cid not in stack.optional:
                 findings.append(Finding("component_unknown", f"{cid} is not optional in stack {ref.id}"))
@@ -193,9 +221,9 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
             if other in closure and cid < other:
                 findings.append(Finding("conflict", f"{cid} conflicts with {other}"))
         if not component.supports(platform):
-            findings.append(Finding(
-                "platform_incompatible", f"{cid} is not listed for {platform.distribution} {platform.release}"
-            ))
+            findings.append(
+                Finding("platform_incompatible", f"{cid} is not listed for {platform.distribution} {platform.release}")
+            )
         method = methods.get(cid)
         install = next((i for i in component.install if method in (None, i.method)), None)
         if install is None:

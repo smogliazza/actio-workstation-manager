@@ -125,6 +125,12 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
 
 def serve(service: Service, port: int) -> None:
     token = secrets.token_urlsafe(32)
-    with make_server(service, port, token) as server:
+    try:
+        server = make_server(service, port, token)
+    except OSError as exc:
+        raise WorkstationError(
+            "port_unavailable", f"cannot listen on 127.0.0.1:{port}: {exc.strerror}. Try another --port."
+        ) from exc
+    with server:
         print(f"Open http://127.0.0.1:{server.server_address[1]}/#{token}\nCtrl+C stops it.", flush=True)
         server.serve_forever()
