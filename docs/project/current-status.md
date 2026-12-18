@@ -10,7 +10,8 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Merged (pull requests #1, #2) |
 | VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
 | Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; owner tags `v0.1.1` |
-| 0.2.0-a | Versioned database migrations with backup; per-operation history | Done in branch `feat/0.2.0a-db-migrations` (includes the 0.2.0 plan), **awaiting owner review** |
+| 0.2.0-a | Versioned database migrations with backup; per-operation history | Merged (pull request #3) |
+| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Done in branch `refactor/0.2.0b-domain-services`, **awaiting owner review** |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -19,6 +20,13 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, 0.2.0-b, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
+`pytest` 114 passed on Python 3.13.18 and 3.14.11, the 107 earlier tests unchanged; `ruff check .`,
+`ruff format --check .`, `mypy` clean; coverage 96 %. JSON output of preview, plan (including plan ids), apply
+errors, diff, inspect, export, history and removal compared between `main` (0.2.0-a) and the branch in seven
+fake-system scenarios: identical. The call-count tests fail on `main` and pass on the branch. The wheel contains
+`domain.py` and `services/`, and its CLI runs. Not run on the VM yet.
+
 2026-12-18, 0.2.0-a, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
 `pytest` 107 passed on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .` and `mypy` clean; line
 coverage 96 % (store 98 %). Migration tests start from a database written by the 0.1.1 code
@@ -73,7 +81,9 @@ Reported by 0.1.0, not re-run since:
   to investigate.
 - `remove` of a Flatpak app leaves the shared runtimes it pulled in (flatpak's normal behaviour); reclaim space
   with `flatpak uninstall --user --unused`.
-- Deferred to 0.2.0: B14 dpkg conffile policy, B15 repeated subprocess calls.
+- Fixed in 0.2.0-b: B15 repeated subprocess calls (one observation per use case). Still open: `inspect` runs
+  `flatpak list` twice (state and capture candidates), inside the Flatpak adapter; checkpoint c revisits adapters.
+- Deferred to 0.2.0-c: B14 dpkg conffile policy.
 - A custom catalog cannot redefine a bundled package (consequence of the B1 fix); extending a bundled entry to
   another release requires a change to the bundled catalog.
 - Flatpak (experimental) runtimes are not listed in plans. Constraints compare upstream versions; only the APT
@@ -89,5 +99,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
 ## Next
 - 0.1.1: the owner tags `v0.1.1`, sets the release date in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap
   ([checklist](verification/0.1.1-exit-gate.md) §4).
-- 0.2.0-a: owner reviews branch `feat/0.2.0a-db-migrations` (it also carries the approved plan and decisions
-  0024–0029). Then checkpoint b (domain layer and use-case modules, B15).
+- 0.2.0-b: owner reviews branch `refactor/0.2.0b-domain-services`. Then checkpoint c (capability-based adapter
+  contract, contract tests with outputs recorded on the 26.04 VM, APT conffile policy B14).

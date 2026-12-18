@@ -1,0 +1,174 @@
+"""Import preview, export with resolution, planning and plan recheck."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict
+
+from .. import document as doc
+from ..adapters import Unreachable
+from ..catalog import Selection, resolve
+from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
+from ..errors import EXIT_BLOCKED, WorkstationError
+from .context import Context
+from .inspection import Snapshot, ownership
+from .profiles import get_profile
+
+
+def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) -> tuple[Selection, list[dict[str, str]]]:
+    """Everything an import checks, without changing anything."""
+    snap = snap or Snapshot(ctx)
+    selection = resolve(profile, ctx.catalog, ctx.platform)
+    states = snap.states(selection.items)
+    snapshot = {c.id: c.installed_version for c in profile.resolution.components} if profile.resolution else {}
+    rows = []
+    for item in selection.items:
+        cid, method, package = item.component.id, item.install.method, item.install.package
+        state = states[method, package]
+        if state.note:
+            selection.findings.append(Finding("package_note", f"{cid}: {state.note}", "warning"))
+        if state.status == "installed":
+            if not snap.satisfies(state.version, item.constraints):
+                selection.findings.append(
+                    Finding("version_mismatch", f"{cid} {state.version} does not satisfy the profile", "warning")
+                )
+        elif reason := snap.unavailable(method):
+            selection.findings.append(Finding("adapter_unavailable", f"{cid}: {reason}", "warning"))
+        else:
+            try:
+                candidate = snap.candidate(method, package)
+            except Unreachable as exc:
+                selection.findings.append(
+                    Finding("source_unreachable", f"{cid}: cannot check availability: {exc}", "warning")
+                )
+                candidate = ""
+            if candidate is None:
+                selection.findings.append(Finding("dependency_missing", f"{cid}: {package} is not available"))
+            elif not snap.satisfies(candidate, item.constraints):
+                selection.findings.append(
+                    Finding("version_unavailable", f"{cid}: candidate {candidate} does not satisfy the profile")
+                )
+        if cid in snapshot and state.status == "installed" and snapshot[cid] != state.version:
+            selection.findings.append(
+                Finding("snapshot_differs", f"{cid}: source had {snapshot[cid]}, here {state.version}", "warning")
+            )
+        rows.append(
+            {
+                "component": cid,
+                "method": method,
+                "package": package,
+                "status": state.status,
+                "installed": state.version,
+                "source": ctx.source(cid),
+            }
+        )
+    for method in sorted({i.install.method for i in selection.items}):
+        if warning := ctx.adapters[method].freshness_warning():
+            selection.findings.append(Finding("package_lists_stale", warning, "warning"))
+    if any(i.install.method in EXPERIMENTAL for i in selection.items):
+        selection.findings.append(
+            Finding("experimental", "Flatpak support is experimental: not yet verified against real Flatpak", "warning")
+        )
+    return selection, rows
+
+
+def export_document(ctx: Context, name: str, resolution: bool = True) -> doc.Profile:
+    profile = get_profile(ctx, name)
+    data = profile.model_dump(mode="json", exclude_defaults=True, exclude_none=True)
+    data.pop("resolution", None)
+    if resolution:
+        items = resolve(profile, ctx.catalog, ctx.platform).items
+        states = Snapshot(ctx).states(items)
+        found = [
+            {
+                "id": s.component.id,
+                "installed_version": states[s.install.method, s.install.package].version,
+                "depends_on": list(s.component.dependencies),
+            }
+            for s in items
+            if states[s.install.method, s.install.package].status == "installed"
+        ]
+        if found:
+            data["resolution"] = {"components": found}
+    return doc.parse_profile(json.dumps(data).encode(), "json")
+
+
+def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
+    snap = snap or Snapshot(ctx)
+    profile = get_profile(ctx, name)
+    selection, _ = preview(ctx, profile, snap)
+    recommends = profile.preferences.install_recommends
+    findings = list(selection.findings)
+    if has_errors(findings):
+        return Plan(name, recommends, findings=findings)
+    operations: list[Operation] = []
+    satisfied: list[Operation] = []
+    deferred: list[str] = []
+    states = snap.states(selection.items)
+    for item in selection.items:
+        method, package = item.install.method, item.install.package
+        cid, state, source = item.component.id, states[method, package], ctx.source(item.component.id)
+        if state.status == "installed" and snap.satisfies(state.version, item.constraints):
+            satisfied.append(Operation("keep", method, package, state.version, cid, source))
+            continue
+        if reason := snap.unavailable(method):
+            deferred.append(f"{cid}: {reason}")
+            continue
+        try:
+            version = snap.candidate(method, package)
+        except Unreachable as exc:
+            deferred.append(f"{cid}: cannot reach the {method} source: {exc}")
+            continue
+        if version is None:  # preview already covers missing packages
+            findings.append(Finding("dependency_missing", f"{cid}: {package} is not available"))
+            continue
+        if not snap.satisfies(version, item.constraints):
+            findings.append(Finding("version_unavailable", f"{cid}: {version} does not satisfy the profile"))
+            continue
+        action = "install" if state.status == "missing" else "upgrade"
+        if state.status == "partial":
+            findings.append(Finding("partial_install", f"{package} is half-configured; fix it with dpkg first"))
+        operations.append(Operation(action, method, package, version, cid, source))
+    changes: list[Change] = []
+    if not has_errors(findings):
+        for kind, adapter in ctx.adapters.items():
+            requests = [Request(o.package, o.version) for o in operations if o.method == kind]
+            if requests:
+                changes += adapter.simulate(requests, recommends)
+    owned = ownership(ctx.store)
+    adopt = [o for o in satisfied if (o.method, o.package) not in owned]
+    for change in changes:
+        if change.action == "remove":
+            findings.append(Finding("would_remove", f"APT would remove {change.package}"))
+    body = {
+        "profile": doc.dump_profile(profile, "json"),
+        "operations": [asdict(o) for o in operations],
+        "changes": [asdict(c) for c in changes],
+        "satisfied": [asdict(o) for o in satisfied],
+        "deferred": deferred,
+    }
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+    plan = Plan(name, recommends, operations, changes, satisfied, adopt, deferred, findings, digest)
+    if not plan.blocked:
+        ctx.store.save_plan(plan.plan_id, name, {"digest": plan.digest, "catalog": ctx.catalog.fingerprint})
+    return plan
+
+
+def load_plan(ctx: Context, plan_id: str, snap: Snapshot | None = None) -> Plan:
+    """Rebuild a saved plan and refuse it if anything changed since it was shown."""
+    saved = ctx.store.plan(plan_id)
+    if saved is None:
+        raise WorkstationError("plan_unknown", f"no plan {plan_id!r}; run 'workstation plan' first")
+    profile, body = saved
+    if body.get("catalog", ctx.catalog.fingerprint) != ctx.catalog.fingerprint:
+        raise WorkstationError(
+            "catalog_changed",
+            "the catalog differs from the one this plan was made with (a catalog file changed, or --catalog "
+            "options differ); run 'workstation plan' again with the catalog you want",
+            EXIT_BLOCKED,
+        )
+    plan = build_plan(ctx, profile, snap)
+    if plan.blocked or plan.digest != body["digest"]:
+        raise WorkstationError("plan_stale", "the system or profile changed; create a new plan", EXIT_BLOCKED)
+    return plan

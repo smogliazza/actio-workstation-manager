@@ -9,6 +9,13 @@
   and the outcome; `workstation history` lists them under each run, and `--json history` adds `run` and
   `operations` keys. A run that is interrupted stays `running`; methods that never ran after a failure are
   `not_run`.
+- refactor: typed domain layer (`domain.py`) and one module per use case under `services/`, behind the unchanged
+  `Service` façade (decision 0024). `errors.Finding` and the adapter data types are re-exported from their old
+  places. Plans, previews, exports, history and errors are byte-for-byte identical to 0.2.0-a in a comparison of
+  seven fake-system scenarios.
+- perf: each use case observes the system once (audit finding B15): package states, candidates, mechanism checks
+  and version comparisons are queried once and reused. With the fake system, a four-component plan went from 11
+  commands to 5, `apply` from 13 to 6, `diff` from 2 to 1; mechanisms with no package in the profile are not queried.
 
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).

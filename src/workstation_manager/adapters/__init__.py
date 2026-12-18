@@ -2,33 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import IO, Protocol
+
+from ..domain import Change, PackageState, Request
+
+__all__ = ["Adapter", "Change", "PackageState", "Request", "Unreachable"]
 
 
 class Unreachable(Exception):
     """The mechanism's source could not be queried (for example, no network). Not the same as "not available"."""
-
-
-@dataclass(frozen=True)
-class PackageState:
-    status: str  # "installed" | "missing" | "partial"
-    version: str = ""
-    note: str = ""  # something worth a warning, for example pending dpkg triggers
-
-
-@dataclass(frozen=True)
-class Change:
-    action: str  # "install" | "upgrade" | "remove"
-    package: str
-    version: str
-    method: str
-
-
-@dataclass(frozen=True)
-class Request:
-    package: str
-    version: str  # candidate to pin; "" when the mechanism cannot pin
 
 
 class Adapter(Protocol):

@@ -6,7 +6,8 @@ Status (2026-12-18):
   and the `v0.1.1` tag.
 - **0.2.0**: plan below **APPROVED by the owner on 2026-12-18**, with the recommended answers to the three
   questions (diagnostics report in 0.2.0; license mandatory for new, Flatpak and proprietary entries; keep modified
-  conffiles). Checkpoint **a** done in branch `feat/0.2.0a-db-migrations`, awaiting owner review.
+  conffiles). Checkpoint **a** merged (pull request #3); checkpoint **b** done in branch
+  `refactor/0.2.0b-domain-services`, awaiting owner review.
 
 Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0
 Development Prompt (§11 release train, §12 acceptance criteria).
