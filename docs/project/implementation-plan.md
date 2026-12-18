@@ -1,15 +1,83 @@
 # Implementation plan: 0.1.0 → 1.0
 
-Status: **APPROVED by the owner on 2026-12-17** (answers in the [audit](audits/2026-12-17-1.0-continuation-audit.md) §8).
-0.1.1 checkpoints **a** (branch `chore/0.1.1a-docs-license`) and **b** (branch `fix/0.1.1b-correctness`, stacked on a)
-are committed by the owner; checkpoint **c** (branch `ci/0.1.1c-ci-tests-release`) is done and awaits review.
-What remains for 0.1.1 is the owner's exit gate below.
-Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0 Development Prompt (§11 release train, §12 acceptance criteria).
+Status (2026-12-18):
+- **0.1.1**: approved 2026-12-17 (answers in the [audit](audits/2026-12-17-1.0-continuation-audit.md) §8); code
+  complete; Ubuntu 26.04 VM checks passed; release pending the owner's merge of the last commits, CI confirmation
+  and the `v0.1.1` tag.
+- **0.2.0**: plan below **APPROVED by the owner on 2026-12-18**, with the recommended answers to the three
+  questions (diagnostics report in 0.2.0; license mandatory for new, Flatpak and proprietary entries; keep modified
+  conffiles). Checkpoint **a** done in branch `feat/0.2.0a-db-migrations`, awaiting owner review.
+
+Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0
+Development Prompt (§11 release train, §12 acceptance criteria).
 
 Principles: small milestones, each with an exit gate; preserve working behaviour; no format, CLI or license change
 without approval; every claim of "verified" names the environment (unit, fake system, chroot/container, VM, hardware).
 
-## Next milestone: 0.1.1 — Stabilization
+## Next milestone: 0.2.0 — Engine and catalog contracts
+
+Goal: give the code the internal contracts that 0.3.0 (configuration, mise) and later adapters need, without
+changing what users see. After 0.2.0 the engine has typed domain objects, use cases in separate modules, a
+capability-based adapter contract with a shared test suite, versioned database migrations, a profile-migration
+framework, catalog schema v2 with provenance, and per-operation history.
+
+### Contracts that must not change
+- CLI commands, options, exit codes and the keys of every `--json` output (keys may be **added**, never renamed or
+  removed). The web API keys the page uses.
+- Profile format v1 and its published JSON Schema. Catalog files in format v1 keep loading.
+- An existing 0.1.x state database keeps working: it is migrated in place, after a backup.
+
+### Decisions (accepted with this plan)
+| Record | Decision |
+|---|---|
+| [0024](../decisions/0024-domain-layer-and-use-case-modules.md) | Typed domain layer (frozen dataclasses) and one module per use case behind the existing `Service` façade |
+| [0025](../decisions/0025-capability-based-adapter-contract.md) | Adapters declare capabilities; a shared contract test suite runs against every adapter |
+| [0026](../decisions/0026-versioned-database-migrations.md) | SQLite migrations with `PRAGMA user_version`, backup before migrating, refuse newer databases |
+| [0027](../decisions/0027-profile-migration-framework.md) | In-memory, chained profile migrations on plain data, before validation; files are never rewritten |
+| [0028](../decisions/0028-catalog-schema-v2-provenance.md) | Catalog schema v2 with source, provenance, license, privileges and removal fields; v1 still loads |
+| [0029](../decisions/0029-apt-conffile-policy.md) | Non-interactive APT keeps locally modified configuration files (`--force-confdef --force-confold`) |
+
+### Checkpoints
+
+| Checkpoint | Branch (proposed) | Content | Behaviour change |
+|---|---|---|---|
+| **0.2.0-a** Persistence | `feat/0.2.0a-db-migrations` | Migration runner (`user_version`, ordered steps, one transaction per step, backup `state.db.bak-v<N>` before migrating, refuse a newer database with a clear error); migration 1: `operations` table (run id, component, method, package, action, versions before/after, outcome) and run ids in `history`; hook that migrates stored profiles through 0027 when a format changes (no-op for v1); `history` shows per-operation detail | DB file gains tables; `history` text shows more; `--json history` keys only added |
+| **0.2.0-b** Domain and use cases | `refactor/0.2.0b-domain-services` | `domain.py` with frozen dataclasses (desired item, observed state, ownership record, operation, plan, operation result, finding); `services/` with `planning`, `execution`, `inspection`, `drift`, `diagnostics`; `Service` stays as a thin façade so CLI and web are untouched; one inspection snapshot per use case (fixes B15: no repeated `apt-cache`/`dpkg-query` calls) | None intended; existing tests must pass unchanged apart from imports |
+| **0.2.0-c** Adapter contracts | `feat/0.2.0c-adapter-contract` | Capability flags (exact vs approximate simulation, version pinning, capture source, freshness, scope); the planner reads capabilities instead of special-casing Flatpak; plans say when transitive changes are unknown; shared contract tests parametrized over APT and Flatpak using outputs recorded on the 26.04 VM; APT conffile policy (B14, 0029) | Plans gain an "approximate" note for Flatpak; conffile prompts no longer possible |
+| **0.2.0-d** Formats | `feat/0.2.0d-formats` | Profile migration registry (0027) tested with a test-only synthetic older version; catalog schema v2 (0028), loader for v1 and v2, bundled catalog converted to v2; JSON Schema for catalog v2 generated from the models and checked in CI; `workstation catalog <id>` shows provenance | Catalog output shows more fields |
+| **0.2.0-e** Diagnostics and release | `feat/0.2.0e-diagnostics` | *If approved (question 1):* `workstation doctor --report FILE`: platform, versions, findings, recent runs and operations, tails of the last logs, redacted (home paths, user and host names, e-mail addresses, tokens), mode 0600, atomic, secret-canary test. Docs, CHANGELOG, version 0.2.0 | New option |
+
+Each checkpoint is a separate branch and pull request, stacked on the previous one, with its own report.
+
+### Exit gate for 0.2.0
+- Locally and in CI on Python 3.13 and 3.14: `pytest`, `ruff check`, `ruff format --check`, `mypy`; coverage ≥ 90 %.
+- Contract tests pass for APT and Flatpak; migration tests cover a 0.1.1 database fixture → current and refusal of a
+  newer database; a catalog v1 file still loads; the generated catalog schema is in sync.
+- **Owner, Ubuntu 26.04 VM:** `tests/e2e/run.sh` passes; upgrade path: install the 0.1.1 wheel with pipx, create and
+  apply a profile, upgrade to the 0.2.0 wheel, then `plan`, `diff` and `history` still work and the backup file
+  exists; the conffile scenario (modify a conffile, upgrade the package through a plan) keeps the local file.
+
+### Questions for the owner
+1. **Diagnostics report** (checkpoint e): include `workstation doctor --report FILE` in 0.2.0? Recommended: yes, it
+   reuses the per-operation history from checkpoint a and is needed for 1.0 criterion 12 (secret canary on
+   diagnostics). Alternative: move it to 0.6.0 and close 0.2.0 after checkpoint d.
+2. **License data in catalog v2**: make `license` required for every entry now, or required only for new entries and
+   Flatpak/proprietary ones, with archive packages marked "see the Debian copyright file"? Recommended: the second;
+   checking 52 copyright files by hand adds little for archive packages, while proprietary entries are what users
+   need to see.
+3. **Conffile policy** (0029): keep the administrator's modified configuration files on upgrade (recommended), or
+   take the package maintainer's version?
+
+### Risks
+| Risk | Mitigation |
+|---|---|
+| The refactor changes behaviour silently | Checkpoint b changes no tests except imports; e2e on the VM after b |
+| A migration corrupts a user's database | Backup file before every migration; one transaction per step; migration tests from a real 0.1.1 database |
+| Contract tests only see recorded outputs | Fixtures come from the 26.04 VM; the VM e2e remains part of the gate |
+| Catalog v2 grows the bundled file and review effort | Only fields with a clear consumer; provenance derived where possible (archive component) |
+| Milestone too large for one review | Five checkpoints, each reviewable alone; e can move out (question 1) |
+
+## Completed: 0.1.1 — Stabilization
 
 Goal: fix measured defects, make the license and packaging metadata correct, make CI meaningful, and bring the
 documents back in line with the code. **No new features, no profile-format change, no CLI change.**

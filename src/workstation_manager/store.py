@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,13 +13,34 @@ from typing import Any
 
 from .errors import EXIT_EXECUTION, WorkstationError
 
-_SCHEMA = """
+# Each migration takes the database from version N-1 to N (PRAGMA user_version) inside one transaction.
+# Append new steps; never edit a released one (docs/decisions/0026). A step may migrate stored profiles through
+# the profile migration framework (docs/decisions/0027) when the profile format changes.
+_BASELINE = """
 CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY, document TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS managed(component TEXT, method TEXT, package TEXT, ownership TEXT, version TEXT,
   updated TEXT, PRIMARY KEY(method, package));
 CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, profile TEXT NOT NULL, body TEXT NOT NULL, created TEXT);
 CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY, at TEXT, action TEXT, detail TEXT, outcome TEXT);
 """
+
+_OPERATIONS = """
+CREATE TABLE operations(id INTEGER PRIMARY KEY, run INTEGER NOT NULL REFERENCES history(id), component TEXT NOT NULL,
+  method TEXT NOT NULL, package TEXT NOT NULL, action TEXT NOT NULL, version_before TEXT NOT NULL,
+  version_after TEXT NOT NULL, outcome TEXT NOT NULL);
+CREATE INDEX operations_run ON operations(run);
+"""
+
+
+def _migration_1(db: sqlite3.Connection) -> None:
+    """0.1.x layout (user_version 0, or a new empty file) plus per-operation history."""
+    for statement in (_BASELINE + _OPERATIONS).split(";"):
+        if statement.strip():
+            db.execute(statement)
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1]
+SCHEMA_VERSION = len(MIGRATIONS)
 
 
 def now() -> str:
@@ -40,14 +61,64 @@ class Store:
         try:
             home.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.close(os.open(self.path, os.O_CREAT, 0o600))
-            with self._db() as db:
-                db.executescript(_SCHEMA)
+            self._migrate()
         except (OSError, sqlite3.Error) as exc:
             raise WorkstationError(
                 "store_unavailable",
                 f"cannot use the data directory {home}: {exc}. Check its permissions or set WORKSTATION_HOME.",
                 EXIT_EXECUTION,
             ) from exc
+
+    def _migrate(self) -> None:
+        db = sqlite3.connect(self.path, isolation_level=None)
+        version = 0
+        try:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version > SCHEMA_VERSION:
+                raise WorkstationError(
+                    "store_too_new",
+                    f"{self.path} was written by a newer Workstation Manager (database version {version}, this "
+                    f"version supports {SCHEMA_VERSION}). Nothing was changed. Upgrade Workstation Manager, or "
+                    "restore a backup (state.db.bak-v*) made before the upgrade.",
+                    EXIT_EXECUTION,
+                )
+            if version == SCHEMA_VERSION:
+                return
+            if db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]:
+                self._backup(db, version)
+            while version < SCHEMA_VERSION:
+                db.execute("BEGIN IMMEDIATE")  # serializes concurrent starts; re-read the version under the lock
+                try:
+                    version = db.execute("PRAGMA user_version").fetchone()[0]
+                    if version < SCHEMA_VERSION:
+                        MIGRATIONS[version](db)
+                        version += 1
+                        db.execute(f"PRAGMA user_version = {version}")
+                    db.execute("COMMIT")
+                except BaseException:
+                    db.execute("ROLLBACK")
+                    raise
+        except sqlite3.Error as exc:
+            raise WorkstationError(
+                "store_migration_failed",
+                f"cannot upgrade {self.path} from database version {version}: {exc}. The database was left at "
+                f"version {version}; a copy made before the upgrade is in {self.home} (state.db.bak-v*).",
+                EXIT_EXECUTION,
+            ) from exc
+        finally:
+            db.close()
+
+    def _backup(self, db: sqlite3.Connection, version: int) -> None:
+        """Consistent copy of the database before migrating it, written atomically with mode 0600."""
+        target = self.home / f"state.db.bak-v{version}"
+        partial = target.with_name(target.name + ".partial")
+        os.close(os.open(partial, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600))
+        copy = sqlite3.connect(partial)
+        try:
+            db.backup(copy)
+        finally:
+            copy.close()
+        os.replace(partial, target)
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -102,9 +173,50 @@ class Store:
         rows = self._rows("SELECT profile, body FROM plans WHERE id=?", plan_id)
         return (str(rows[0][0]), json.loads(rows[0][1])) if rows else None
 
-    def log(self, action: str, detail: str, outcome: str) -> None:
-        self._write("INSERT INTO history(at, action, detail, outcome) VALUES(?,?,?,?)", now(), action, detail, outcome)
+    def log(self, action: str, detail: str, outcome: str) -> int:
+        """Record a run that has finished; returns its run id."""
+        with self._db() as db:
+            cursor = db.execute(
+                "INSERT INTO history(at, action, detail, outcome) VALUES(?,?,?,?)", (now(), action, detail, outcome)
+            )
+            return int(cursor.lastrowid or 0)
 
-    def history(self, limit: int = 20) -> list[dict[str, str]]:
-        rows = self._rows("SELECT at, action, detail, outcome FROM history ORDER BY id DESC LIMIT ?", limit)
-        return [dict(zip(("at", "action", "detail", "outcome"), r, strict=True)) for r in rows]
+    def start_run(self, action: str, detail: str) -> int:
+        """Record a run as started; a run left "running" was interrupted before it could finish."""
+        return self.log(action, detail, "running")
+
+    def finish_run(self, run: int, outcome: str) -> None:
+        self._write("UPDATE history SET outcome=? WHERE id=?", outcome, run)
+
+    def record_operation(
+        self, run: int, component: str, method: str, package: str, action: str, before: str, after: str, outcome: str
+    ) -> None:
+        self._write(
+            "INSERT INTO operations(run, component, method, package, action, version_before, version_after, outcome)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            run,
+            component,
+            method,
+            package,
+            action,
+            before,
+            after,
+            outcome,
+        )
+
+    def history(self, limit: int = 20) -> list[dict[str, Any]]:
+        """Most recent runs first, each with its operations in the order they were recorded."""
+        runs = self._rows("SELECT id, at, action, detail, outcome FROM history ORDER BY id DESC LIMIT ?", limit)
+        ops: dict[int, list[dict[str, str]]] = {}
+        keys = ("component", "method", "package", "action", "version_before", "version_after", "outcome")
+        if runs:
+            marks = ",".join("?" * len(runs))
+            for row in self._rows(
+                f"SELECT run, {', '.join(keys)} FROM operations WHERE run IN ({marks}) ORDER BY id",
+                *[r[0] for r in runs],
+            ):
+                ops.setdefault(row[0], []).append(dict(zip(keys, row[1:], strict=True)))
+        return [
+            {"run": r[0], "at": r[1], "action": r[2], "detail": r[3], "outcome": r[4], "operations": ops.get(r[0], [])}
+            for r in runs
+        ]

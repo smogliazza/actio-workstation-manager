@@ -1,0 +1,172 @@
+"""Versioned state database (docs/decisions/0026) and per-operation history."""
+
+from __future__ import annotations
+
+import sqlite3
+import stat
+from pathlib import Path
+
+import pytest
+
+from workstation_manager import store as store_module
+from workstation_manager.errors import WorkstationError
+from workstation_manager.store import SCHEMA_VERSION, Store
+
+FIXTURE = Path(__file__).parent / "fixtures" / "state-0.1.1.sql"
+
+
+def user_version(path: Path) -> int:
+    db = sqlite3.connect(path)
+    try:
+        return int(db.execute("PRAGMA user_version").fetchone()[0])
+    finally:
+        db.close()
+
+
+def old_home(tmp_path: Path) -> Path:
+    """A data directory holding the database 0.1.1 wrote (tests/fixtures/state-0.1.1.sql)."""
+    home = tmp_path / "home"
+    home.mkdir()
+    db = sqlite3.connect(home / "state.db")
+    db.executescript(FIXTURE.read_text())
+    db.close()
+    return home
+
+
+def test_new_database_is_current_without_backup(tmp_path):
+    s = Store(tmp_path / "home")
+    assert user_version(s.path) == SCHEMA_VERSION
+    assert not list(s.home.glob("state.db.bak-*"))
+    assert s.history() == []
+
+
+def test_0_1_1_database_is_migrated_and_keeps_its_data(tmp_path):
+    home = old_home(tmp_path)
+    s = Store(home)
+    assert user_version(s.path) == SCHEMA_VERSION
+    assert s.profile_names() == ["demo"] and "ripgrep" in (s.profile("demo") or "")
+    owners = {k: v["ownership"] for k, v in s.managed().items()}
+    assert owners == {("apt", "ripgrep"): "installed_by_us", ("apt", "jq"): "preexisting"}
+    assert s.plan("b13ef7f116c0") == ("demo", {"profile": "demo", "operations": []})
+    runs = s.history()
+    assert [(r["action"], r["detail"], r["outcome"], r["operations"]) for r in runs] == [
+        ("remove", "fd-find", "success", []),
+        ("apply", "b13ef7f116c0", "success", []),
+    ]
+    backup = home / "state.db.bak-v0"
+    assert user_version(backup) == 0 and stat.S_IMODE(backup.stat().st_mode) == 0o600
+    db = sqlite3.connect(backup)
+    assert db.execute("SELECT count(*) FROM managed").fetchone()[0] == 2
+    db.close()
+    assert not list(home.glob("*.partial"))
+
+
+def test_opening_a_current_database_changes_nothing(tmp_path):
+    home = old_home(tmp_path)
+    Store(home)
+    (home / "state.db.bak-v0").unlink()
+    Store(home)
+    assert not list(home.glob("state.db.bak-*"))
+
+
+def test_newer_database_is_refused_untouched(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    db = sqlite3.connect(home / "state.db")
+    db.executescript("CREATE TABLE future(x); PRAGMA user_version = 99;")
+    db.close()
+    before = (home / "state.db").read_bytes()
+    with pytest.raises(WorkstationError, match="newer Workstation Manager") as caught:
+        Store(home)
+    assert caught.value.code == "store_too_new" and caught.value.exit_code == 1
+    assert (home / "state.db").read_bytes() == before
+    assert not list(home.glob("state.db.bak-*"))
+
+
+def test_failed_migration_rolls_back_and_keeps_the_backup(tmp_path, monkeypatch):
+    def broken(db: sqlite3.Connection) -> None:
+        db.execute("CREATE TABLE half_done(x)")
+        raise sqlite3.OperationalError("simulated failure")
+
+    monkeypatch.setattr(store_module, "MIGRATIONS", [broken])
+    monkeypatch.setattr(store_module, "SCHEMA_VERSION", 1)
+    home = old_home(tmp_path)
+    with pytest.raises(WorkstationError, match="simulated failure") as caught:
+        Store(home)
+    assert caught.value.code == "store_migration_failed"
+    assert user_version(home / "state.db") == 0
+    db = sqlite3.connect(home / "state.db")
+    assert not db.execute("SELECT name FROM sqlite_master WHERE name='half_done'").fetchall()
+    db.close()
+    assert (home / "state.db.bak-v0").exists()
+
+
+def test_operations_are_grouped_under_their_run(tmp_path):
+    s = Store(tmp_path / "home")
+    first = s.start_run("apply", "aaa")
+    s.record_operation(first, "git", "apt", "git", "install", "", "1.0-1", "success")
+    s.finish_run(first, "success")
+    second = s.start_run("remove", "git")
+    s.record_operation(second, "git", "apt", "git", "remove", "1.0-1", "", "success")
+    interrupted = s.start_run("apply", "bbb")
+    runs = s.history()
+    assert [r["run"] for r in runs] == [interrupted, second, first]
+    assert runs[0]["outcome"] == "running" and runs[0]["operations"] == []
+    assert runs[1]["operations"][0]["version_before"] == "1.0-1"
+    assert runs[2]["operations"] == [
+        {
+            "component": "git",
+            "method": "apt",
+            "package": "git",
+            "action": "install",
+            "version_before": "",
+            "version_after": "1.0-1",
+            "outcome": "success",
+        }
+    ]
+    assert len(s.history(limit=1)) == 1
+
+
+def test_apply_and_remove_record_each_operation(service, system):
+    system.installed["curl"] = "0.9-1"
+    service.create_profile("p", [], ["git", "curl"])
+    service.apply(service.build_plan("p").plan_id)
+    service.remove("git")
+    remove, apply = service.store.history()
+    assert (apply["action"], apply["outcome"]) == ("apply", "success")
+    assert [
+        (o["action"], o["package"], o["version_before"], o["version_after"], o["outcome"]) for o in apply["operations"]
+    ] == [
+        ("adopt", "curl", "0.9-1", "0.9-1", "success"),
+        ("install", "git", "", "1.0-1", "success"),
+    ]
+    assert [(o["action"], o["version_before"], o["version_after"], o["outcome"]) for o in remove["operations"]] == [
+        ("remove", "1.0-1", "", "success")
+    ]
+    service.apply(service.build_plan("p").plan_id)  # git again; curl was adopted before, so no new adopt
+    assert [(o["action"], o["package"]) for o in service.store.history()[0]["operations"]] == [("install", "git")]
+
+
+def test_failed_apply_records_failed_operations(service, system):
+    service.create_profile("p", [], ["git"])
+    plan = service.build_plan("p")
+    system.fail = True
+    with pytest.raises(WorkstationError):
+        service.apply(plan.plan_id)
+    run = service.store.history()[0]
+    assert run["outcome"] == "failed"
+    assert [(o["package"], o["outcome"]) for o in run["operations"]] == [("git", "failed")]
+
+
+def test_failed_remove_records_the_failure(service, system):
+    service.create_profile("p", [], ["git"])
+    service.apply(service.build_plan("p").plan_id)
+    system.fail = True
+    with pytest.raises(WorkstationError, match="could not remove git"):
+        service.remove("git")
+    run = service.store.history()[0]
+    assert run["outcome"] == "failed"
+    assert [(o["action"], o["version_after"], o["outcome"]) for o in run["operations"]] == [
+        ("remove", "1.0-1", "failed")
+    ]
+    assert ("apt", "git") in service.store.managed()

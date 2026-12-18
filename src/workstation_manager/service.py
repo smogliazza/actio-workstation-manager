@@ -317,32 +317,62 @@ class Service:
         """Execute a plan the caller has already shown to the user and had approved."""
         with self._locked():
             plan = self.load_plan(plan_id)
-            for op in plan.satisfied:
-                self.store.record(op.component, op.method, op.package, "preexisting", op.version)
-            with self._logfile("apply") as log:
-                for method, adapter in self.adapters.items():
-                    ops = [o for o in plan.operations if o.method == method]
-                    if not ops:
-                        continue
-                    code = adapter.install([Request(o.package, o.version) for o in ops], plan.recommends, log)
-                    after = adapter.inspect([o.package for o in ops])
-                    for op in ops:
-                        state = after[op.package]
-                        if state.status == "installed":
-                            owner = "installed_by_us" if op.action == "install" else "preexisting"
-                            self.store.record(op.component, method, op.package, owner, state.version)
-                    failed = [o.package for o in ops if after[o.package].status != "installed"]
-                    if code != 0 or failed:
-                        self.store.log("apply", plan_id, "failed")
-                        audit = self.runner.run(["dpkg", "--audit"]).out.strip()
-                        raise WorkstationError(
-                            "execution_failed",
-                            f"{method} exited with {code}; not installed: {', '.join(failed) or 'none'}. "
-                            f"Nothing was rolled back. Log: {log.name}" + (f"\n{audit}" if audit else ""),
-                            EXIT_EXECUTION,
-                        )
-            self.store.log("apply", plan_id, "success")
+            run = self.store.start_run("apply", plan_id)
+            try:
+                self._apply(plan, plan_id, run)
+            except BaseException:
+                self.store.finish_run(run, "failed")
+                raise
+            self.store.finish_run(run, "success")
         return plan
+
+    def _apply(self, plan: Plan, plan_id: str, run: int) -> None:
+        adopt = {(o.method, o.package) for o in plan.adopt}
+        for op in plan.satisfied:
+            self.store.record(op.component, op.method, op.package, "preexisting", op.version)
+            if (op.method, op.package) in adopt:
+                self.store.record_operation(
+                    run, op.component, op.method, op.package, "adopt", op.version, op.version, "success"
+                )
+        pending = list(plan.operations)
+        with self._logfile("apply") as log:
+            for method, adapter in self.adapters.items():
+                ops = [o for o in pending if o.method == method]
+                if not ops:
+                    continue
+                before = adapter.inspect([o.package for o in ops])
+                code = adapter.install([Request(o.package, o.version) for o in ops], plan.recommends, log)
+                after = adapter.inspect([o.package for o in ops])
+                for op in ops:
+                    pending.remove(op)
+                    state = after[op.package]
+                    installed = state.status == "installed"
+                    if installed:
+                        owner = "installed_by_us" if op.action == "install" else "preexisting"
+                        self.store.record(op.component, method, op.package, owner, state.version)
+                    self.store.record_operation(
+                        run,
+                        op.component,
+                        method,
+                        op.package,
+                        op.action,
+                        before[op.package].version,
+                        state.version,
+                        "success" if installed else "failed",
+                    )
+                failed = [o.package for o in ops if after[o.package].status != "installed"]
+                if code != 0 or failed:
+                    for op in pending:  # later install methods never ran
+                        self.store.record_operation(
+                            run, op.component, op.method, op.package, op.action, "", "", "not_run"
+                        )
+                    audit = self.runner.run(["dpkg", "--audit"]).out.strip()
+                    raise WorkstationError(
+                        "execution_failed",
+                        f"{method} exited with {code}; not installed: {', '.join(failed) or 'none'}. "
+                        f"Nothing was rolled back. Log: {log.name}" + (f"\n{audit}" if audit else ""),
+                        EXIT_EXECUTION,
+                    )
 
     # -- removal ----------------------------------------------------------
 
@@ -369,14 +399,24 @@ class Service:
             if not self.removal(component):
                 raise WorkstationError("not_removable", f"{component} is not installed")
             row = next(r for r in self.store.managed().values() if r["component"] == component)
-            adapter = self.adapters[row["method"]]
-            with self._logfile("remove") as log:
-                code = adapter.remove(row["package"], log)
-            if code != 0 or adapter.inspect([row["package"]])[row["package"]].status != "missing":
-                self.store.log("remove", component, "failed")
+            adapter, package = self.adapters[row["method"]], row["package"]
+            run = self.store.start_run("remove", component)
+            outcome, after = "failed", row["version"]
+            try:
+                with self._logfile("remove") as log:
+                    code = adapter.remove(package, log)
+                state = adapter.inspect([package])[package]
+                after = state.version if state.status != "missing" else ""
+                if code == 0 and state.status == "missing":
+                    outcome = "success"
+                    self.store.forget(row["method"], package)
+            finally:
+                self.store.record_operation(
+                    run, component, row["method"], package, "remove", row["version"], after, outcome
+                )
+                self.store.finish_run(run, outcome)
+            if outcome != "success":
                 raise WorkstationError("execution_failed", f"could not remove {component}", EXIT_EXECUTION)
-            self.store.forget(row["method"], row["package"])
-            self.store.log("remove", component, "success")
 
     # -- inspection, capture and drift ------------------------------------
 

@@ -1,15 +1,16 @@
 # Current status
 
-**Version 0.1.1** (code complete, not yet released: the exit gate is pending). Updated 2026-12-18.
-The [implementation plan](implementation-plan.md) was approved by the owner on 2026-12-17.
+**Version 0.1.1**, all work merged to `main` (pull requests #1 and #2); the `v0.1.1` tag is pending. Updated 2026-12-18.
+The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
 |---|---|---|
 | 0.1.1-a | License metadata, packaging, documentation reorganization, decision records | Committed by the owner (`chore/0.1.1a-docs-license`) |
 | 0.1.1-b | Correctness fixes B1–B11 with regression tests | Committed by the owner (`fix/0.1.1b-correctness`) |
-| 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Pushed by the owner (`ci/0.1.1c-ci-tests-release`), pull request under review |
+| 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Merged (pull requests #1, #2) |
 | VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
-| Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; CI result on GitHub to be confirmed by the owner; then tag `v0.1.1` |
+| Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; owner tags `v0.1.1` |
+| 0.2.0-a | Versioned database migrations with backup; per-operation history | Done in branch `feat/0.2.0a-db-migrations` (includes the 0.2.0 plan), **awaiting owner review** |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -18,6 +19,11 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, 0.2.0-a, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
+`pytest` 107 passed on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .` and `mypy` clean; line
+coverage 96 % (store 98 %). Migration tests start from a database written by the 0.1.1 code
+(`tests/fixtures/state-0.1.1.sql`). Not yet run on the VM: the upgrade from an installed 0.1.1.
+
 2026-12-18, by the owner, on a Multipass VM (Hyper-V) with Ubuntu 26.04 amd64 server image, Python 3.14.4, APT 3.x,
 flatpak 1.16.6:
 - `python3 -m build` and `pipx install` of the 0.1.1 wheel; `workstation --version` = 0.1.1; `doctor` clean apart
@@ -74,13 +80,14 @@ Reported by 0.1.0, not re-run since:
   candidate is considered; no downgrades. Secret detection in name/description is heuristic.
 
 ## Not implemented
-Typed component configuration, profile and database migrations, remote Git catalogs, catalog provenance metadata,
+Typed component configuration, profile migrations, remote Git catalogs, catalog provenance metadata,
 diagnostic report export, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
 ## Platform facts (checked in documentation on 2026-12-16, not tested)
 Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
 
 ## Next
-Owner confirms the CI run on GitHub, merges the 0.1.1 pull request to `main`, tags `v0.1.1`, sets the release date
-in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap ([checklist](verification/0.1.1-exit-gate.md) §4).
-Then: plan 0.2.0 (engine and catalog contracts) for owner approval.
+- 0.1.1: the owner tags `v0.1.1`, sets the release date in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap
+  ([checklist](verification/0.1.1-exit-gate.md) §4).
+- 0.2.0-a: owner reviews branch `feat/0.2.0a-db-migrations` (it also carries the approved plan and decisions
+  0024–0029). Then checkpoint b (domain layer and use-case modules, B15).
