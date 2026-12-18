@@ -1,0 +1,392 @@
+{
+  "$defs": {
+    "Component": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Category",
+          "type": "string"
+        },
+        "configuration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Configuration"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "conflicts": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "dependencies": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "homepage": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "pattern": "^https://[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Homepage"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "install": {
+          "items": {
+            "$ref": "#/$defs/Install"
+          },
+          "minItems": 1,
+          "title": "Install",
+          "type": "array"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "platforms": {
+          "items": {
+            "$ref": "#/$defs/Support"
+          },
+          "minItems": 1,
+          "title": "Platforms",
+          "type": "array"
+        },
+        "proprietary": {
+          "default": false,
+          "title": "Proprietary",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "platforms",
+        "install"
+      ],
+      "title": "Component",
+      "type": "object"
+    },
+    "Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "enum": [
+            "git-config",
+            "login-shell"
+          ],
+          "title": "Module",
+          "type": "string"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Parameters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "module",
+        "parameters"
+      ],
+      "title": "Configuration",
+      "type": "object"
+    },
+    "Install": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "apt",
+            "flatpak"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "privileges": {
+          "enum": [
+            "root",
+            "user"
+          ],
+          "title": "Privileges",
+          "type": "string"
+        },
+        "removal": {
+          "enum": [
+            "keeps-configuration",
+            "keeps-runtimes-and-data"
+          ],
+          "title": "Removal",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "ubuntu-archive",
+            "flathub"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "dpkg-status",
+            "flatpak-list"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "package",
+        "source",
+        "privileges",
+        "removal",
+        "verification"
+      ],
+      "title": "Install",
+      "type": "object"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "A parameter a component accepts in profiles (decision 0031). It must match what its module accepts.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": {
+                "maxLength": 256,
+                "type": "string"
+              },
+              "maxProperties": 100,
+              "propertyNames": {
+                "maxLength": 256
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "description": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,40}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "user",
+            "system"
+          ],
+          "title": "Scope",
+          "type": "string"
+        },
+        "sensitivity": {
+          "enum": [
+            "public",
+            "personal",
+            "secret"
+          ],
+          "title": "Sensitivity",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "boolean",
+            "string-map"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "values": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "scope",
+        "sensitivity",
+        "description"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
+    "Stack": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "optional": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Optional",
+          "type": "array"
+        },
+        "recommended": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Recommended",
+          "type": "array"
+        },
+        "required": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "name"
+      ],
+      "title": "Stack",
+      "type": "object"
+    },
+    "Support": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Distribution",
+          "type": "string"
+        },
+        "releases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Releases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "distribution",
+        "releases"
+      ],
+      "title": "Support",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/catalog-v3.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Catalog format 3, the one the bundled catalog uses and catalog-v3.schema.json describes.",
+  "properties": {
+    "components": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 3,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stacks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Stack"
+      },
+      "title": "Stacks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "CatalogFile",
+  "type": "object"
+}

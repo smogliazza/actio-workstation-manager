@@ -1,11 +1,11 @@
 # Catalog specification
 
-Status: format 1 implemented in 0.1.0, format 2 in 0.2.0, unless [current status](../project/current-status.md) says otherwise
+Status: format 1 implemented in 0.1.0, format 2 in 0.2.0, format 3 in 0.3.0, unless [current status](../project/current-status.md) says otherwise
 
 The catalog is the only source of package names and install behaviour. Profiles refer to it by id.
 
 ```yaml
-schema_version: 2
+schema_version: 3
 components:
   - id: git
     name: Git
@@ -23,12 +23,23 @@ components:
     # license: MIT            # SPDX expression or LicenseRef-proprietary
     # proprietary: false
     # homepage: https://...
+    configuration:            # format 3, optional (decision 0031)
+      module: git-config      # code that applies the values: git-config | login-shell
+      parameters:
+        - name: default_branch
+          type: string        # string | boolean | string-map
+          scope: user         # user | system; must match the module
+          sensitivity: public # public | personal | secret; at least the module's
+          description: Name of the first branch in new repositories
+          default: main       # suggestion for editors; only values a profile sets are applied
+          # values: [main, trunk]   # optional allowed values, strings only
 stacks:
   - {id: cli-essentials, version: 1, name: CLI essentials, required: [git], recommended: [jq], optional: [htop]}
 ```
 
-Format 2 is described by [`schemas/catalog-v2.schema.json`](../../schemas/catalog-v2.schema.json), generated from the
-models and checked by the tests. Format 1 files (no `source`, `privileges`, `removal`, `verification`, `license`)
+Format 3 is described by [`schemas/catalog-v3.schema.json`](../../schemas/catalog-v3.schema.json), generated from the
+models and checked by the tests. It adds `configuration` to format 2, which still loads (without `configuration`);
+[`catalog-v2.schema.json`](../../schemas/catalog-v2.schema.json) is kept unchanged for reference. Format 1 files (no `source`, `privileges`, `removal`, `verification`, `license`)
 still load: the method's values are filled in, and Flatpak entries get `license: unknown`
 ([0028](../decisions/0028-catalog-schema-v2-provenance.md)).
 
@@ -47,5 +58,13 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 - `license` is required for proprietary entries (`proprietary: true`) and Flatpak entries, and for every new bundled
   entry. Archive entries that predate format 2 may omit it; `workstation catalog <id>` then points to the package's
   Debian copyright file.
-- Component parameters are not supported yet.
+- `configuration` names a module written in Python. A module accepts a fixed set of parameters with a type, a scope,
+  a minimum sensitivity and a value format (configuration.py); a declaration must match it. A catalog cannot add a
+  module, a parameter, a command, a file or a configuration key. Value formats are named in code, never regular
+  expressions from the catalog. Git alias values that start with `!` (shell commands) are rejected.
+
+| Module | Parameters |
+|---|---|
+| `git-config` | `user_name` (personal), `user_email` (personal, e-mail), `default_branch` (Git branch name), `aliases` (map of alias name to Git command) |
+| `login-shell` | `login_shell` (boolean, system scope; at most one component of a profile may set it to true) |
 - Loads the bundled `data/catalog.yaml` and local directories only.

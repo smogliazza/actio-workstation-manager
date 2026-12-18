@@ -77,6 +77,7 @@ def test_actions_through_the_api(url, system):
     assert api("diff", name="w")[1]["findings"][0]["code"] == "missing"
     status, exported = api("export", name="w", format="json", resolution=False)
     assert status == 200 and json.loads(exported["text"])["metadata"]["name"] == "w"
+    assert exported["omitted"] == []
     text = exported["text"].replace('"name": "w"', '"name": "v"')
     status, preview = api("inspect", text=text, format="json")
     assert status == 200 and "saved" not in preview and preview["components"][0]["component"] == "git"

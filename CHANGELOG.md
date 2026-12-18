@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 - unreleased (in progress)
+- feat(profile): profile format 2. Components may carry `parameters` (string, boolean or mapping of strings) and
+  `method: mise`. Format 1 documents import unchanged in meaning (migrated in memory); exports are written in
+  format 2, which 0.2.0 refuses with `unsupported_schema_version`. `schemas/profile-v2.schema.json` is generated from
+  the models (decision 0031).
+- feat(catalog): catalog format 3 adds `configuration`: the module (`git-config`, `login-shell`) and the parameters a
+  component accepts, with type, scope, sensitivity, allowed values and default. Declarations must match what the
+  module accepts; value formats are named in code. Formats 1 and 2 still load. `schemas/catalog-v3.schema.json`.
+- feat(profile): parameter values are checked against the catalog: `parameter_unknown`, `parameter_invalid`
+  (including Git aliases that would run a shell command), `parameter_conflict` (two login shells). Valid parameters
+  are reported as `configuration_pending`: this build does not apply them yet.
+- feat(export): personal values (Git name and e-mail) are left out unless `--include-personal`; secret values and
+  parameters the catalog does not declare are never exported; the CLI and the web page list what was left out.
+  `profile show` masks secret values (decision 0033).
+
 ## 0.2.0 - 2026-12-18
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction
   per step; before migrating, a copy is saved as `state.db.bak-v<old version>` (mode 0600). A database written by a

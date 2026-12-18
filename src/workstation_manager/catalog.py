@@ -10,7 +10,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from .document import ID_PATTERN, Id, Model, Profile, Text, load_data
+from . import configuration as config
+from .document import ID_PATTERN, Id, Model, ParameterName, ParameterValue, Profile, Text, load_data
 from .errors import Finding, WorkstationError
 from .system import Platform
 
@@ -21,7 +22,7 @@ _PACKAGE = {
 BUNDLED = Path(__file__).parent / "data" / "catalog.yaml"
 
 
-CATALOG_VERSION = 2  # format written by the bundled catalog; files in format 1 still load (decision 0028)
+CATALOG_VERSION = 3  # format of the bundled catalog; formats 1 and 2 still load (decisions 0028, 0031)
 
 
 class Support(Model):
@@ -62,6 +63,49 @@ class Install(Model):
         return self
 
 
+class Parameter(Model):
+    """A parameter a component accepts in profiles (decision 0031). It must match what its module accepts."""
+
+    name: ParameterName
+    type: config.ParameterType
+    scope: config.Scope
+    sensitivity: config.Sensitivity  # personal and secret values are left out of exports (decision 0033)
+    description: Annotated[Text, Field(min_length=1, max_length=200)]
+    values: Annotated[list[Annotated[Text, Field(max_length=config.MAX_STRING)]], Field(max_length=50)] = []
+    default: ParameterValue | None = None  # suggestion for editors; only values a profile sets are applied
+
+
+class Configuration(Model):
+    module: Literal["git-config", "login-shell"]
+    parameters: Annotated[list[Parameter], Field(min_length=1, max_length=50)]
+
+    @model_validator(mode="after")
+    def _matches_module(self) -> Configuration:
+        accepted = config.MODULES[self.module]
+        names = [p.name for p in self.parameters]
+        if len(names) != len(set(names)):
+            raise ValueError("duplicate parameter name")
+        for p in self.parameters:
+            accepts = accepted.get(p.name)
+            if accepts is None:
+                raise ValueError(f"module {self.module} has no parameter {p.name}")
+            if (p.type, p.scope) != (accepts.type, accepts.scope):
+                raise ValueError(f"{p.name}: module {self.module} expects type {accepts.type}, scope {accepts.scope}")
+            if config.SENSITIVITY_ORDER[p.sensitivity] < config.SENSITIVITY_ORDER[accepts.sensitivity]:
+                raise ValueError(f"{p.name}: sensitivity must be at least {accepts.sensitivity}")
+            if p.values and p.type != "string":
+                raise ValueError(f"{p.name}: values are only allowed for strings")
+            for value in p.values:
+                if why := config.check_value(accepts, value):
+                    raise ValueError(f"{p.name}: value {value!r}: {why}")
+            if p.default is not None and (why := config.check_value(accepts, p.default, p.values)):
+                raise ValueError(f"{p.name}: default: {why}")
+        return self
+
+    def parameter(self, name: str) -> Parameter | None:
+        return next((p for p in self.parameters if p.name == name), None)
+
+
 class Component(Model):
     id: Id
     name: Text
@@ -75,6 +119,7 @@ class Component(Model):
     license: Annotated[Text, Field(max_length=128)] | None = None
     proprietary: bool = False
     homepage: Annotated[str, Field(pattern=r"^https://[^\s]+$", max_length=256)] | None = None
+    configuration: Configuration | None = None  # format 3
 
     @model_validator(mode="after")
     def _license_where_required(self) -> Component:
@@ -102,9 +147,9 @@ class Stack(Model):
 
 
 class CatalogFile(Model):
-    """Catalog format 2, the one the bundled catalog uses and catalog-v2.schema.json describes."""
+    """Catalog format 3, the one the bundled catalog uses and catalog-v3.schema.json describes."""
 
-    schema_version: Literal[2]
+    schema_version: Literal[3]
     components: list[Component] = []
     stacks: list[Stack] = []
 
@@ -133,6 +178,12 @@ class _CatalogFileV1(Model):
 def _parse_catalog(raw: bytes) -> CatalogFile:
     data = load_data(raw)
     version = data.get("schema_version") if isinstance(data, dict) else None
+    if version == 2:
+        # Format 3 only added `configuration`; a format 2 file may not use it.
+        components = data.get("components")
+        if isinstance(components, list) and any(isinstance(c, dict) and "configuration" in c for c in components):
+            raise WorkstationError("catalog_invalid", "configuration needs catalog format 3")
+        return CatalogFile.model_validate({**data, "schema_version": 3})
     if version != 1:
         return CatalogFile.model_validate(data)
     old = _CatalogFileV1.model_validate(data)
@@ -144,16 +195,16 @@ def _parse_catalog(raw: bytes) -> CatalogFile:
         if any(i.method == "flatpak" for i in fields["install"]):
             fields["license"] = "unknown"  # format 1 had no license field
         components.append(Component(**fields))
-    return CatalogFile(schema_version=2, components=components, stacks=list(old.stacks))
+    return CatalogFile(schema_version=3, components=components, stacks=list(old.stacks))
 
 
 def catalog_schema() -> dict[str, Any]:
-    """JSON Schema of catalog format 2, as published in schemas/catalog-v2.schema.json."""
+    """JSON Schema of catalog format 3, as published in schemas/catalog-v3.schema.json."""
     schema = CatalogFile.model_json_schema()
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/catalog-v2.schema.json",
-        "title": "Workstation Manager catalog, format 2",
+        "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/catalog-v3.schema.json",
+        "title": "Workstation Manager catalog, format 3",
         **schema,
     }
 
@@ -242,6 +293,57 @@ class Selected:
     component: Component
     install: Install
     constraints: tuple[str, ...]
+    parameters: dict[str, ParameterValue] = field(default_factory=dict)  # validated values from the profile
+
+
+def check_parameters(profile: Profile, catalog: Catalog) -> list[Finding]:
+    """Check every parameter value against the catalog's declaration and its module (decision 0031)."""
+    findings: list[Finding] = []
+    exclusive: dict[tuple[str, str], list[str]] = {}
+    for item in profile.components:
+        component = catalog.components.get(item.id)
+        if component is None or not item.parameters:
+            continue
+        configuration = component.configuration
+        for name, value in item.parameters.items():
+            spec = configuration.parameter(name) if configuration else None
+            if configuration is None or spec is None:
+                findings.append(Finding("parameter_unknown", f"{item.id} has no parameter {name}"))
+                continue
+            accepts = config.MODULES[configuration.module][name]
+            if why := config.check_value(accepts, value, spec.values):
+                findings.append(Finding("parameter_invalid", f"{item.id}.{name}: {why}"))
+            elif accepts.exclusive and value is True:
+                exclusive.setdefault((configuration.module, name), []).append(item.id)
+    for (_, name), owners in sorted(exclusive.items()):
+        if len(owners) > 1:
+            findings.append(Finding("parameter_conflict", f"only one component may set {name}: {', '.join(owners)}"))
+    return findings
+
+
+def export_parameters(
+    profile: Profile, catalog: Catalog, include_personal: bool
+) -> tuple[dict[str, dict[str, ParameterValue]], list[str]]:
+    """Parameter values an export may carry, per component, and the `component.parameter` names left out.
+
+    Secret values are never exported; personal ones only with `include_personal` (decision 0033). A parameter the
+    catalog does not declare has no known sensitivity, so it is left out as well.
+    """
+    kept: dict[str, dict[str, ParameterValue]] = {}
+    omitted: list[str] = []
+    for item in profile.components:
+        component = catalog.components.get(item.id)
+        configuration = component.configuration if component else None
+        for name, value in item.parameters.items():
+            spec = configuration.parameter(name) if configuration else None
+            allowed = spec is not None and (
+                spec.sensitivity == "public" or (spec.sensitivity == "personal" and include_personal)
+            )
+            if allowed:
+                kept.setdefault(item.id, {})[name] = value
+            else:
+                omitted.append(f"{item.id}.{name}")
+    return kept, omitted
 
 
 @dataclass
@@ -251,7 +353,17 @@ class Selection:
 
 
 def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection:
-    findings: list[Finding] = []
+    findings: list[Finding] = check_parameters(profile, catalog)
+    parameters = {item.id: dict(item.parameters) for item in profile.components if item.parameters}
+    if parameters:
+        findings.append(
+            Finding(
+                "configuration_pending",
+                "parameters are checked but not applied by this version yet: "
+                + ", ".join(f"{cid}.{name}" for cid, values in sorted(parameters.items()) for name in values),
+                "warning",
+            )
+        )
     target = profile.target
     if platform.architecture not in target.architectures or not any(
         d.id == platform.distribution and platform.release in d.releases for d in target.distributions
@@ -331,5 +443,5 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
         constraints = wanted.get(cid, [])
         if install.method == "flatpak" and constraints:
             findings.append(Finding("version_unavailable", f"{cid}: version constraints are not supported for Flatpak"))
-        items.append(Selected(component, install, tuple(constraints)))
+        items.append(Selected(component, install, tuple(constraints), parameters.get(cid, {})))
     return Selection(items, findings)

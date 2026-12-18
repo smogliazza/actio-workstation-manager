@@ -67,6 +67,9 @@ class Service:
     def get_profile(self, name: str) -> doc.Profile:
         return profiles.get_profile(self.context, name)
 
+    def shown_profile(self, name: str) -> doc.Profile:
+        return profiles.shown_profile(self.context, name)
+
     def save_profile(self, profile: doc.Profile, name: str | None = None, replace: bool = False) -> str:
         return profiles.save_profile(self.context, profile, name, replace)
 
@@ -86,6 +89,11 @@ class Service:
 
     def export_document(self, name: str, resolution: bool = True) -> doc.Profile:
         return planning.export_document(self.context, name, resolution)
+
+    def export_with_omissions(
+        self, name: str, resolution: bool = True, include_personal: bool = False
+    ) -> tuple[doc.Profile, list[str]]:
+        return planning.export_with_omissions(self.context, name, resolution, include_personal)
 
     def build_plan(self, name: str) -> Plan:
         return planning.build_plan(self.context, name)

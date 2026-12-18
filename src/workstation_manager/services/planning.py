@@ -8,7 +8,7 @@ from dataclasses import asdict
 
 from .. import document as doc
 from ..adapters import Unreachable
-from ..catalog import Selection, resolve
+from ..catalog import Selection, export_parameters, resolve
 from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
 from ..errors import EXIT_BLOCKED, WorkstationError
 from .context import Context
@@ -76,9 +76,21 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
 
 
 def export_document(ctx: Context, name: str, resolution: bool = True) -> doc.Profile:
+    return export_with_omissions(ctx, name, resolution)[0]
+
+
+def export_with_omissions(
+    ctx: Context, name: str, resolution: bool = True, include_personal: bool = False
+) -> tuple[doc.Profile, list[str]]:
+    """The document to export and the `component.parameter` values left out of it (decision 0033)."""
     profile = get_profile(ctx, name)
     data = profile.model_dump(mode="json", exclude_defaults=True, exclude_none=True)
     data.pop("resolution", None)
+    kept, omitted = export_parameters(profile, ctx.catalog, include_personal)
+    for item in data.get("components", []):
+        item.pop("parameters", None)
+        if values := kept.get(item["id"]):
+            item["parameters"] = values
     if resolution:
         items = resolve(profile, ctx.catalog, ctx.platform).items
         states = Snapshot(ctx).states(items)
@@ -93,7 +105,7 @@ def export_document(ctx: Context, name: str, resolution: bool = True) -> doc.Pro
         ]
         if found:
             data["resolution"] = {"components": found}
-    return doc.parse_profile(json.dumps(data).encode(), "json")
+    return doc.parse_profile(json.dumps(data).encode(), "json"), omitted
 
 
 def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:

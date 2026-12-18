@@ -1,4 +1,4 @@
-"""The public profile format (schema version 1): models, strict parsing and export."""
+"""The public profile format (schema version 2): models, strict parsing and export."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .errors import WorkstationError
 from .files import atomic_write
 from .migrations import migrate_profile
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # format 1 documents are migrated in memory (migrations.py)
 MAX_BYTES = 256 * 1024
 MAX_DEPTH = 20
 ID_PATTERN = r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
@@ -39,7 +39,11 @@ def _unique[T](items: list[T]) -> list[T]:
 Id = Annotated[str, Field(pattern=ID_PATTERN)]
 Constraint = Annotated[str, Field(pattern=CONSTRAINT_PATTERN, max_length=128)]
 Text = Annotated[str, AfterValidator(_printable)]
-IdList = Annotated[list[Id], AfterValidator(_unique)]
+IdList = Annotated[list[Id], AfterValidator(_unique), Field(json_schema_extra={"uniqueItems": True})]
+ParameterName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")]
+_Short = Annotated[Text, Field(max_length=256)]
+# The shape of a value; whether it is acceptable depends on the catalog's declaration (configuration.py).
+ParameterValue = _Short | bool | Annotated[dict[_Short, _Short], Field(max_length=100)]
 
 
 class Model(BaseModel):
@@ -58,7 +62,11 @@ class Distribution(Model):
 
 class Target(Model):
     distributions: Annotated[list[Distribution], Field(min_length=1)]
-    architectures: Annotated[list[Literal["amd64", "arm64"]], Field(min_length=1), AfterValidator(_unique)]
+    architectures: Annotated[
+        list[Literal["amd64", "arm64"]],
+        Field(min_length=1, json_schema_extra={"uniqueItems": True}),
+        AfterValidator(_unique),
+    ]
 
 
 class StackRef(Model):
@@ -71,8 +79,8 @@ class StackRef(Model):
 class ComponentRef(Model):
     id: Id
     version: Constraint = "any"
-    method: Literal["apt", "flatpak"] | None = None
-    parameters: Annotated[dict[str, str], Field(max_length=0)] = {}
+    method: Literal["apt", "flatpak", "mise"] | None = None
+    parameters: Annotated[dict[ParameterName, ParameterValue], Field(max_length=50)] = {}
 
 
 class Preferences(Model):
@@ -90,7 +98,20 @@ class Resolution(Model):
 
 
 class Profile(Model):
-    schema_version: Literal[1]
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+        frozen=True,
+        # "select at least one stack or component", as _selection checks
+        json_schema_extra={
+            "anyOf": [
+                {"required": ["stacks"], "properties": {"stacks": {"minItems": 1}}},
+                {"required": ["components"], "properties": {"components": {"minItems": 1}}},
+            ]
+        },
+    )
+
+    schema_version: Literal[2]
     kind: Literal["profile"]
     metadata: Metadata
     target: Target
@@ -229,3 +250,13 @@ def write_profile(profile: Profile, path: Path, force: bool = False) -> None:
         raise WorkstationError("file_exists", f"{path} exists; use --force to overwrite") from exc
     except OSError as exc:
         raise WorkstationError("export_failed", str(exc)) from exc
+
+
+def profile_schema() -> dict[str, Any]:
+    """JSON Schema of profile format 2, as published in schemas/profile-v2.schema.json."""
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/profile-v2.schema.json",
+        "title": "Workstation Manager profile, format 2",
+        **Profile.model_json_schema(),
+    }

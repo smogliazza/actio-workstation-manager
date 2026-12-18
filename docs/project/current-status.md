@@ -17,6 +17,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Merged (pull request #4) |
 | 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Merged (pull requests #4, #5) |
 | 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-18: CI on GitHub (pull request and `main`), VM e2e, upgrade, fixtures, report |
+| 0.3.0-a | Profile format 2, catalog format 3, parameter validation, export sensitivity | Pushed: `feat/0.3.0a-parameters-format` |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
