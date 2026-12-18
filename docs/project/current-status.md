@@ -16,7 +16,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
 | 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Pushed: `feat/0.2.0e-diagnostics` |
-| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM: e2e, fixtures and report done 2026-12-18; **pending**: `upgrade.sh` result, CI |
+| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM checks **passed** 2026-12-18 (e2e, upgrade, fixtures, report); **pending**: CI on the pull request |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -38,8 +38,11 @@ sudo-rs 0.2.13, Flatpak 1.16.6):
   the store written by 0.1.1 the day before was migrated (database version 1); old runs have no operation rows.
 - Licenses of the four Flathub entries checked against Flathub's appstream metadata: VS Code, Postman and Bruno
   `LicenseRef-proprietary`, DBeaver Community `Apache-2.0` (the catalog said MIT for Bruno; corrected).
-- `upgrade.sh`: the first run stopped before doing anything (all its candidate packages were installed); fixed in
-  `ef095ad`, result pending.
+- `tests/e2e/upgrade.sh`: **UPGRADE PASSED**. 0.1.1 (commit `bfb5b5f`) applied a profile (ripgrep); 0.2.0 then
+  migrated the database with a `state.db.bak-v0` backup, refused the 0.1.1 plan with `catalog_changed`, planned
+  nothing, reported no drift, removed ripgrep (ownership recorded by 0.1.1) with a history operation row, and wrote a
+  report without the user or host name. (The first run had stopped early: all its candidates were installed; fixed
+  in `ef095ad`.)
 
 2026-12-18, 0.2.0 checkpoints c–e, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target
 platform): `pytest` 161 passed and 1 skipped on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .`,
