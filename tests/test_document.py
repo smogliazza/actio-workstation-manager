@@ -16,7 +16,7 @@ EXAMPLE = (ROOT / "examples" / "backend-developer.yaml").read_text()
     ("text", "code"),
     [
         (EXAMPLE + "run: rm -rf /\n", "schema_invalid"),
-        (EXAMPLE.replace("schema_version: 1", "schema_version: 2"), "unsupported_schema_version"),
+        (EXAMPLE.replace("schema_version: 1", "schema_version: 3"), "unsupported_schema_version"),
         (EXAMPLE.replace("schema_version: 1", 'schema_version: "1"'), "schema_invalid"),
         (EXAMPLE.replace("name: Backend Developer", "name: a\n  name: b"), "parse_error"),
         (EXAMPLE.replace("name: Backend Developer", "name: &x a\n  description: *x"), "parse_error"),
@@ -70,7 +70,8 @@ def test_sensitive_text_is_flagged():
     assert {"password or secret", "email address"} <= set(doc.sensitive_findings(doc.parse_profile(text.encode())))
 
 
-SCHEMA = json.loads((ROOT / "schemas" / "profile-v1.schema.json").read_text())
+SCHEMA = json.loads((ROOT / "schemas" / "profile-v1.schema.json").read_text())  # format 1, frozen
+SCHEMA_V2 = json.loads((ROOT / "schemas" / "profile-v2.schema.json").read_text())
 
 
 @pytest.mark.parametrize(
@@ -81,7 +82,7 @@ SCHEMA = json.loads((ROOT / "schemas" / "profile-v1.schema.json").read_text())
         EXAMPLE.replace("exclude: [tree]", "exclude: [tree, tree]"),
         EXAMPLE + "resolution: {components: [{id: git, installed_version: '1', depends_on: [a, a]}]}\n",
         EXAMPLE + "run: rm -rf /\n",
-        EXAMPLE.replace("schema_version: 1", "schema_version: 2"),
+        EXAMPLE.replace("schema_version: 1", "schema_version: 3"),
         EXAMPLE.replace("schema_version: 1", 'schema_version: "1"'),
         EXAMPLE.replace("id: build-essential", "id: git-"),
         EXAMPLE.replace("version: any", "version: 3.10"),
@@ -95,9 +96,16 @@ def test_parser_and_published_schema_agree_on_rejection(text):
         doc.parse_profile(text.encode())
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(yaml.safe_load(text), SCHEMA)
+    v2 = text.replace("schema_version: 1\n", "schema_version: 2\n")
+    with pytest.raises(WorkstationError):
+        doc.parse_profile(v2.encode())
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(yaml.safe_load(v2), SCHEMA_V2)
 
 
 def test_parser_and_published_schema_agree_on_acceptance():
     for fmt in ("yaml", "json"):
-        dumped = doc.dump_profile(doc.parse_profile(EXAMPLE.encode()), fmt)
-        jsonschema.validate(yaml.safe_load(dumped), SCHEMA)
+        jsonschema.validate(yaml.safe_load(EXAMPLE), SCHEMA)  # the v1 example, as written
+        dumped = doc.dump_profile(doc.parse_profile(EXAMPLE.encode()), fmt)  # migrated to v2
+        assert yaml.safe_load(dumped)["schema_version"] == 2
+        jsonschema.validate(yaml.safe_load(dumped), SCHEMA_V2)

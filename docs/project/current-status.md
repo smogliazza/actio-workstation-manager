@@ -1,7 +1,7 @@
 # Current status
 
 **Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
-Ubuntu 26.04 VM). 0.1.1 was released the same day. The [0.3.0 plan](implementation-plan.md) is proposed, awaiting approval. Updated 2026-12-18.
+Ubuntu 26.04 VM). 0.1.1 was released the same day. The [0.3.0 plan](implementation-plan.md) was approved on 2026-12-18; work in progress. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -17,6 +17,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Merged (pull request #4) |
 | 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Merged (pull requests #4, #5) |
 | 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-18: CI on GitHub (pull request and `main`), VM e2e, upgrade, fixtures, report |
+| 0.3.0-a | Profile format 2, catalog format 3, parameter validation, export sensitivity | Pushed: `feat/0.3.0a-parameters-format` |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -133,5 +134,5 @@ dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
 - Owner: merge `chore/0.2.0-release`, then tag `v0.2.0` on that merge and `v0.1.1` on `a14ff98`.
-- Owner: review the 0.3.0 plan and decisions 0031–0034 (branch `docs/0.3.0-plan`) and answer its five questions.
-- Claude: no 0.3.0 code before the owner approves the plan (decision 0019).
+- Owner: answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); run `apt-cache policy mise` on the VM.
+- Claude: 0.3.0 checkpoints a–e, stacked branches, then the test guide for the owner.

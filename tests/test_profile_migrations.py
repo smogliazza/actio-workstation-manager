@@ -1,4 +1,8 @@
-"""Profile migrations in memory (docs/decisions/0027), exercised with a format version 0 that exists only here."""
+"""Profile migrations in memory (docs/decisions/0027).
+
+The framework is exercised with a format version 0 that exists only here; the real v1 -> v2 step is tested in
+test_parameters.py.
+"""
 
 from __future__ import annotations
 
@@ -26,14 +30,14 @@ def v0_to_v1(data: dict) -> dict:
 
 @pytest.fixture
 def with_v0(monkeypatch):
-    monkeypatch.setattr(migrations, "PROFILE_STEPS", {0: v0_to_v1})
+    monkeypatch.setattr(migrations, "PROFILE_STEPS", {**migrations.PROFILE_STEPS, 0: v0_to_v1})
 
 
 def test_older_document_is_migrated_in_memory(with_v0, tmp_path):
     path = tmp_path / "legacy.yaml"
     path.write_bytes(V0)
     profile = doc.read_profile(path)
-    assert profile.schema_version == 1 and profile.metadata.name == "legacy"
+    assert profile.schema_version == 2 and profile.metadata.name == "legacy"
     assert [c.id for c in profile.components] == ["git", "jq"]
     assert path.read_bytes() == V0  # the user's file is never rewritten
 
@@ -61,7 +65,7 @@ def test_chained_steps_run_in_order():
 
 @pytest.mark.parametrize(
     ("version", "message"),
-    [(0, "no migration exists to version 1"), (2, "upgrade Workstation Manager"), (-3, "no migration exists")],
+    [(0, "no migration exists to version 2"), (3, "upgrade Workstation Manager"), (-3, "no migration exists")],
 )
 def test_unsupported_versions_are_refused(version, message):
     with pytest.raises(WorkstationError, match=message) as caught:
@@ -75,7 +79,8 @@ def test_a_step_must_produce_the_next_version():
 
 
 def test_migrated_document_is_still_validated_strictly(monkeypatch):
-    monkeypatch.setattr(migrations, "PROFILE_STEPS", {0: lambda d: {**d, "schema_version": 1, "surprise": True}})
+    steps = {**migrations.PROFILE_STEPS, 0: lambda d: {**d, "schema_version": 1, "surprise": True}}
+    monkeypatch.setattr(migrations, "PROFILE_STEPS", steps)
     with pytest.raises(WorkstationError) as caught:
         doc.parse_profile(b"schema_version: 0\nkind: profile\nmetadata: {name: x}\n")
     assert caught.value.code == "schema_invalid"

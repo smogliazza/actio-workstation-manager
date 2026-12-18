@@ -26,7 +26,7 @@ def test_validate_needs_no_debian_system(monkeypatch, capsys):
 
 def test_invalid_file_is_an_input_error_in_json(tmp_path, run):
     bad = tmp_path / "bad.yaml"
-    bad.write_text("schema_version: 2\n")
+    bad.write_text("schema_version: 3\n")
     code, out, _ = run("--json", "profile", "validate", str(bad))
     assert code == 2 and json.loads(out)["error"] == "unsupported_schema_version"
 

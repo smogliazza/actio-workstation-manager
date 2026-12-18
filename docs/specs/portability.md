@@ -1,12 +1,15 @@
-# Configuration portability specification (format v1)
+# Configuration portability specification (format v2)
 
-Status: implemented in 0.1.0 unless [current status](../project/current-status.md) says otherwise. Schema: [`schemas/profile-v1.schema.json`](../../schemas/profile-v1.schema.json). Example: [`examples/backend-developer.yaml`](../../examples/backend-developer.yaml).
+Status: format 1 implemented in 0.1.0, format 2 in 0.3.0 (parameters are checked and exported; applying them arrives
+later in 0.3.0), unless [current status](../project/current-status.md) says otherwise. Schema:
+[`schemas/profile-v2.schema.json`](../../schemas/profile-v2.schema.json), generated from the models;
+[`profile-v1.schema.json`](../../schemas/profile-v1.schema.json) describes format 1. Example: [`examples/backend-developer.yaml`](../../examples/backend-developer.yaml).
 
 ## 1. Document
 
 | Key | Required | Meaning |
 |---|---|---|
-| `schema_version` | yes | Integer, currently 1 |
+| `schema_version` | yes | Integer, currently 2; format 1 documents still import |
 | `kind` | yes | `profile` |
 | `metadata` | yes | name, optional description |
 | `target` | yes | distributions + releases, architectures |
@@ -15,8 +18,21 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 | `preferences` | no | Closed list; v1: `install_recommends` |
 | `resolution` | no | Snapshot from the exporting machine |
 
-At least one stack or component is required. `method` is `apt` or `flatpak`; Flatpak accepts only `any` as a version.
-`parameters` must be empty in v1.
+At least one stack or component is required. `method` is `apt`, `flatpak` or `mise` (format 2; reported as
+`method_unsupported` until the mise adapter exists); Flatpak accepts only `any` as a version.
+
+**Parameters** (format 2, [0031](../decisions/0031-typed-component-parameters.md)): a mapping of parameter name
+(`^[a-z][a-z0-9_]{0,40}$`) to a value: a string (up to 256 characters), `true`/`false`, or a mapping of strings (up
+to 100 entries). The catalog declares which parameters a component accepts, their type, allowed values and
+sensitivity; a profile only supplies values. In format 1, `parameters` must be empty.
+
+```yaml
+components:
+  - id: git
+    parameters:
+      default_branch: main
+      aliases: {st: status, co: checkout}
+```
 
 **Intent and snapshot are separate.** Everything outside `resolution` is what the user wants. `resolution` records resolved components, versions and dependencies for comparison. It never supplies package names, commands or dependencies to the engine.
 
@@ -43,7 +59,8 @@ Safe loading alone is not enough. The loader must:
 ## 5. Schema versioning
 - The version is checked before full validation.
 - Newer than supported: stop with `unsupported_schema_version` and advise upgrading.
-- Older: explicit, tested migration in memory; the user's file is never rewritten.
+- Older: explicit, tested migration in memory; the user's file is never rewritten. Format 1 → 2 changes nothing
+  in meaning (format 1 had no parameters and no `mise`); format 1 rules still apply to format 1 input.
 - Because unknown fields are rejected, **any** added field needs a new version.
 
 ## 6. Import pipeline
@@ -54,7 +71,7 @@ Safe loading alone is not enough. The loader must:
 | 2 Version gate | `unsupported_schema_version` |
 | 3 Schema validation | `schema_invalid` |
 | 4 Platform compatibility | `platform_incompatible` |
-| 5 Catalog resolution | `component_unknown`, `method_unsupported` |
+| 5 Catalog resolution | `component_unknown`, `method_unsupported`, `parameter_unknown`, `parameter_invalid`, `parameter_conflict` |
 | 6 Dependencies and versions | `dependency_missing`, `dependency_cycle`, `conflict`, `version_unavailable` |
 | 7 Preview | |
 | 8 Save to local store | name collision needs `--name` or `--replace` |
@@ -69,14 +86,18 @@ Warnings: stack definition version differs locally (`stack_changed`); installed 
 (`snapshot_differs`); APT package lists are older than 7 days or missing (`package_lists_stale`); an `exclude` that
 names an optional member or a non-member has no effect (`exclude_ineffective`); a package source could not be
 queried (`source_unreachable`, the component is deferred rather than blocked); a package has pending dpkg triggers
-(`package_note`); the profile uses an experimental install method (`experimental`).
+(`package_note`); the profile uses an experimental install method (`experimental`); parameters are checked but not
+yet applied by this build (`configuration_pending`, until 0.3.0-b).
 
 Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
 
 ## 7. Export
 - Built field by field from an allowlist, never by dumping database rows or the environment.
 - Never includes host name, user name, paths, IDs, history, environment variables or credentials.
-- Parameters marked sensitive are never written.
+- Parameter values are exported by sensitivity ([0033](../decisions/0033-sensitive-parameter-handling.md)): `public`
+  values are written; `personal` values (Git name and e-mail) only with `--include-personal`; `secret` values and
+  parameters the local catalog does not declare never. The export lists what it left out, and whoever imports the
+  file adds their own values. `profile show` replaces secret values with `<secret>`.
 - Name and description are free text: scan for likely secrets and emails, show the text, and ask before writing. Detection is heuristic and cannot guarantee absence.
 - Warn that the snapshot reveals installed versions; `--no-resolution` omits it.
 - Re-read and validate the output before moving it into place atomically (mode 0600). Do not overwrite without `--force`.
@@ -87,7 +108,7 @@ Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmat
 workstation profile validate FILE
 workstation profile inspect FILE
 workstation profile import FILE [--name N] [--replace]
-workstation profile export NAME -o FILE [--no-resolution]
+workstation profile export NAME -o FILE [--no-resolution] [--include-personal]
 workstation plan NAME
 workstation apply PLAN_ID
 ```

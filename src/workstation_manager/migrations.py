@@ -17,8 +17,23 @@ from .errors import WorkstationError
 Document = dict[str, Any]
 Step = Callable[[Document], Document]
 
-# version N -> step that produces version N+1. Format 1 is the first public format, so there is no step yet.
-PROFILE_STEPS: dict[int, Step] = {}
+
+def _v1_to_v2(data: Document) -> Document:
+    """Format 2 allows component parameters and the mise method (decision 0031); a v1 document means the same.
+
+    Format 1 required empty parameters and allowed only apt and flatpak, so those rules are kept for v1 input.
+    """
+    for item in data.get("components") or []:
+        if isinstance(item, dict):
+            if item.get("parameters"):
+                raise WorkstationError("schema_invalid", "parameters need schema_version 2")
+            if item.get("method") not in (None, "apt", "flatpak"):
+                raise WorkstationError("schema_invalid", f"method {item.get('method')!r} needs schema_version 2")
+    return {**data, "schema_version": 2}
+
+
+# version N -> step that produces version N+1.
+PROFILE_STEPS: dict[int, Step] = {1: _v1_to_v2}
 
 
 def migrate_profile(data: Document, current: int, steps: dict[int, Step] | None = None) -> tuple[Document, list[int]]:

@@ -88,7 +88,7 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
         print(f"Saved as {name!r}. The system was not changed.", file=sys.stderr)
         return code
     elif action == "export":
-        profile = service.export_document(args.name, not args.no_resolution)
+        profile, omitted = service.export_with_omissions(args.name, not args.no_resolution, args.include_personal)
         if flagged := doc.sensitive_findings(profile):
             print(
                 f"WARNING: name/description may contain: {', '.join(flagged)}\n"
@@ -100,6 +100,12 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
             print("Note: the file includes installed versions (--no-resolution omits them).", file=sys.stderr)
         doc.write_profile(profile, args.output, args.force)
         print(f"Exported to {args.output}")
+        if omitted:
+            print(
+                f"Left out of the file (personal or secret): {', '.join(omitted)}.\n"
+                "Whoever imports it adds their own values; --include-personal keeps personal ones.",
+                file=sys.stderr,
+            )
     elif action == "create":
         name = service.create_profile(args.name, args.stack, args.component, args.include, args.replace)
         print(f"Saved {name!r}. Next: workstation plan {name!r}")
@@ -107,7 +113,7 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
         names = service.store.profile_names()
         _emit(args, names, names or ["no saved profiles"])
     elif action == "show":
-        print(doc.dump_profile(service.get_profile(args.name), "json" if args.json else "yaml"), end="")
+        print(doc.dump_profile(service.shown_profile(args.name), "json" if args.json else "yaml"), end="")
     elif action == "delete":
         service.get_profile(args.name)
         service.store.delete_profile(args.name)
@@ -235,6 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("name")
     export.add_argument("-o", "--output", type=Path, required=True, help=".yaml or .json")
     export.add_argument("--no-resolution", action="store_true")
+    export.add_argument(
+        "--include-personal", action="store_true", help="also export personal values such as the Git name and e-mail"
+    )
     export.add_argument("--force", action="store_true")
     create = actions.add_parser("create")
     create.add_argument("name")

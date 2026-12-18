@@ -58,8 +58,14 @@ def handle(service: Service, action: str, body: dict[str, Any]) -> dict[str, Any
         return result
     if action == "export":
         fmt = "json" if body.get("format") == "json" else "yaml"
-        profile = service.export_document(name, bool(body.get("resolution", True)))
-        return {"text": doc.dump_profile(profile, fmt), "sensitive": doc.sensitive_findings(profile)}
+        profile, omitted = service.export_with_omissions(
+            name, bool(body.get("resolution", True)), body.get("include_personal") is True
+        )
+        return {
+            "text": doc.dump_profile(profile, fmt),
+            "sensitive": doc.sensitive_findings(profile),
+            "omitted": omitted,
+        }
     if action == "plan":
         return service.build_plan(name).to_dict()
     if action == "diff":

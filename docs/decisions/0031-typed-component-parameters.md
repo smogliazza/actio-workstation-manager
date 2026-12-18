@@ -1,6 +1,6 @@
 # 0031. Typed component parameters declared by the catalog
 
-- Status: Proposed (0.3.0 plan, 2026-12-18)
+- Status: Accepted (owner approved the 0.3.0 plan, 2026-12-18)
 - Date: 2026-12-18
 
 ## Context

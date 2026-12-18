@@ -17,6 +17,20 @@ def get_profile(ctx: Context, name: str) -> doc.Profile:
     return doc.parse_profile(stored.encode(), "json")
 
 
+def shown_profile(ctx: Context, name: str) -> doc.Profile:
+    """A saved profile for display: secret parameter values are replaced by "<secret>" (decision 0033)."""
+    profile = get_profile(ctx, name)
+    data = profile.model_dump(mode="json", exclude_defaults=True, exclude_none=True)
+    for item in data.get("components", []):
+        component = ctx.catalog.components.get(item["id"])
+        configuration = component.configuration if component else None
+        for key in item.get("parameters", {}):
+            spec = configuration.parameter(key) if configuration else None
+            if spec is not None and spec.sensitivity == "secret":
+                item["parameters"][key] = "<secret>"
+    return doc.parse_profile(json.dumps(data).encode(), "json")
+
+
 def save_profile(ctx: Context, profile: doc.Profile, name: str | None = None, replace: bool = False) -> str:
     final = name or profile.metadata.name
     # Validate a --name override with the same rules as the document itself.
@@ -47,7 +61,7 @@ def create_profile(
     if stray := [i for i in include if i not in optional]:
         raise WorkstationError("component_unknown", f"not optional in these stacks: {', '.join(stray)}")
     data: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": doc.SCHEMA_VERSION,
         "kind": "profile",
         "metadata": {"name": name},
         "target": {

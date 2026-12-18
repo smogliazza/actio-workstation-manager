@@ -1,0 +1,340 @@
+{
+  "$defs": {
+    "ComponentRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "apt",
+                "flatpak",
+                "mise"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "parameters": {
+          "default": {},
+          "maxProperties": 50,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,40}$": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "additionalProperties": {
+                    "maxLength": 256,
+                    "type": "string"
+                  },
+                  "maxProperties": 100,
+                  "propertyNames": {
+                    "maxLength": 256
+                  },
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "version": {
+          "default": "any",
+          "maxLength": 128,
+          "pattern": "^(any|(>=|<=|=|>|<)[0-9][A-Za-z0-9.+~-]*(,(>=|<=|=|>|<)[0-9][A-Za-z0-9.+~-]*)*)$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ComponentRef",
+      "type": "object"
+    },
+    "Distribution": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "releases": {
+          "items": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Releases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "releases"
+      ],
+      "title": "Distribution",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "Preferences": {
+      "additionalProperties": false,
+      "properties": {
+        "install_recommends": {
+          "default": false,
+          "title": "Install Recommends",
+          "type": "boolean"
+        }
+      },
+      "title": "Preferences",
+      "type": "object"
+    },
+    "Resolution": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ResolvedComponent"
+          },
+          "maxItems": 1000,
+          "title": "Components",
+          "type": "array"
+        }
+      },
+      "required": [
+        "components"
+      ],
+      "title": "Resolution",
+      "type": "object"
+    },
+    "ResolvedComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "depends_on": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "installed_version": {
+          "maxLength": 128,
+          "title": "Installed Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "installed_version"
+      ],
+      "title": "ResolvedComponent",
+      "type": "object"
+    },
+    "StackRef": {
+      "additionalProperties": false,
+      "properties": {
+        "exclude": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Exclude",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Include",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "StackRef",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "architectures": {
+          "items": {
+            "enum": [
+              "amd64",
+              "arm64"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Architectures",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "distributions": {
+          "items": {
+            "$ref": "#/$defs/Distribution"
+          },
+          "minItems": 1,
+          "title": "Distributions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "distributions",
+        "architectures"
+      ],
+      "title": "Target",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/profile-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "properties": {
+        "stacks": {
+          "minItems": 1
+        }
+      },
+      "required": [
+        "stacks"
+      ]
+    },
+    {
+      "properties": {
+        "components": {
+          "minItems": 1
+        }
+      },
+      "required": [
+        "components"
+      ]
+    }
+  ],
+  "properties": {
+    "components": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ComponentRef"
+      },
+      "maxItems": 500,
+      "title": "Components",
+      "type": "array"
+    },
+    "kind": {
+      "const": "profile",
+      "title": "Kind",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "preferences": {
+      "$ref": "#/$defs/Preferences",
+      "default": {
+        "install_recommends": false
+      }
+    },
+    "resolution": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Resolution"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stacks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StackRef"
+      },
+      "maxItems": 100,
+      "title": "Stacks",
+      "type": "array"
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "metadata",
+    "target"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

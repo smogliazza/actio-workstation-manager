@@ -52,12 +52,16 @@ jobs:
         run: |
           python - <<'EOF'
           import json, pathlib, jsonschema, yaml
-          schema = json.loads(pathlib.Path("schemas/profile-v1.schema.json").read_text())
-          jsonschema.Draft202012Validator.check_schema(schema)
+          schemas = {
+              v: json.loads(pathlib.Path(f"schemas/profile-v{v}.schema.json").read_text()) for v in (1, 2)
+          }
+          for schema in schemas.values():
+              jsonschema.Draft202012Validator.check_schema(schema)
           for path in sorted(pathlib.Path("examples").glob("*.yaml")):
-              jsonschema.validate(yaml.safe_load(path.read_text()), schema)
+              data = yaml.safe_load(path.read_text())
+              jsonschema.validate(data, schemas[data["schema_version"]])
               print("valid:", path)
-          catalog = json.loads(pathlib.Path("schemas/catalog-v2.schema.json").read_text())
+          catalog = json.loads(pathlib.Path("schemas/catalog-v3.schema.json").read_text())
           jsonschema.Draft202012Validator.check_schema(catalog)
           bundled = pathlib.Path("src/workstation_manager/data/catalog.yaml")
           jsonschema.validate(yaml.safe_load(bundled.read_text()), catalog)

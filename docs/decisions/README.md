@@ -35,10 +35,10 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0028](0028-catalog-schema-v2-provenance.md) | Catalog schema v2 with provenance | Accepted | 2026-12-18 |
 | [0029](0029-apt-conffile-policy.md) | APT keeps locally modified configuration files | Accepted | 2026-12-18 |
 | [0030](0030-claude-commits-and-pushes-checkpoint-branches.md) | Claude commits and pushes checkpoint branches; the owner merges | Accepted | 2026-12-18 |
-| [0031](0031-typed-component-parameters.md) | Typed component parameters declared by the catalog | Proposed | 2026-12-18 |
-| [0032](0032-configuration-ownership-and-restore.md) | Configuration ownership and restore | Proposed | 2026-12-18 |
-| [0033](0033-sensitive-parameter-handling.md) | Sensitive parameter values | Proposed | 2026-12-18 |
-| [0034](0034-mise-adapter.md) | mise adapter for language runtimes (experimental) | Proposed | 2026-12-18 |
+| [0031](0031-typed-component-parameters.md) | Typed component parameters declared by the catalog | Accepted | 2026-12-18 |
+| [0032](0032-configuration-ownership-and-restore.md) | Configuration ownership and restore | Accepted | 2026-12-18 |
+| [0033](0033-sensitive-parameter-handling.md) | Sensitive parameter values | Accepted | 2026-12-18 |
+| [0034](0034-mise-adapter.md) | mise adapter for language runtimes (experimental) | Accepted | 2026-12-18 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

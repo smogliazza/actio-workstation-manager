@@ -1,6 +1,6 @@
 # 0032. Configuration ownership and restore
 
-- Status: Proposed (0.3.0 plan, 2026-12-18)
+- Status: Accepted (owner approved the 0.3.0 plan, 2026-12-18)
 - Date: 2026-12-18
 
 ## Context

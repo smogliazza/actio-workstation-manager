@@ -1,4 +1,4 @@
-"""Catalog format 2 with provenance (docs/decisions/0028); format 1 files keep loading."""
+"""Catalog formats 2 and 3 (docs/decisions/0028, 0031); format 1 and 2 files keep loading."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from workstation_manager.catalog import BUNDLED, catalog_schema, load_catalog
 from workstation_manager.errors import WorkstationError
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLISHED = ROOT / "schemas" / "catalog-v2.schema.json"
+PUBLISHED = ROOT / "schemas" / "catalog-v3.schema.json"
 REGENERATE = (
     'python -c "import json, pathlib; from workstation_manager.catalog import catalog_schema; '
-    "pathlib.Path('schemas/catalog-v2.schema.json').write_text(json.dumps(catalog_schema(), indent=2, "
+    "pathlib.Path('schemas/catalog-v3.schema.json').write_text(json.dumps(catalog_schema(), indent=2, "
     "sort_keys=True) + '\\n')\""
 )
 
@@ -59,9 +59,9 @@ def test_published_schema_is_generated_from_the_models():
     assert json.loads(PUBLISHED.read_text()) == catalog_schema(), f"regenerate it with: {REGENERATE}"
 
 
-def test_bundled_catalog_is_format_2_and_matches_the_schema():
+def test_bundled_catalog_is_format_3_and_matches_the_schema():
     data = yaml.safe_load(BUNDLED.read_text())
-    assert data["schema_version"] == 2
+    assert data["schema_version"] == 3
     jsonschema.Draft202012Validator.check_schema(catalog_schema())
     jsonschema.validate(data, catalog_schema())
 
@@ -124,5 +124,5 @@ def test_format_1_files_cannot_use_format_2_fields(tmp_path):
 
 def test_unknown_catalog_version_is_rejected(tmp_path):
     with pytest.raises(WorkstationError) as caught:
-        load_catalog([custom(tmp_path, "schema_version: 3\ncomponents: []\n")])
+        load_catalog([custom(tmp_path, "schema_version: 4\ncomponents: []\n")])
     assert caught.value.code == "catalog_invalid"

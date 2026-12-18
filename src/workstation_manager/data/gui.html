@@ -155,6 +155,7 @@ const views = {
           href: URL.createObjectURL(new Blob([result.text])), download: `profile.${format.value}`
         });
         link.click();
+        if (result.omitted.length) say(`Left out (personal or secret): ${result.omitted.join(", ")}.`);
       })), el("h2", {}, "Import"), el("div", { className: "row" }, file,
       button("Preview", () => show("inspect")), button("Import", () => show("import"))), text, out);
   },
