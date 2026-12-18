@@ -209,14 +209,13 @@ def test_only_one_login_shell(custom):
     assert "parameter_conflict" not in codes(resolve(profile(one), load_catalog([custom]), UBUNTU).findings)
 
 
-def test_valid_parameters_reach_the_selection_and_are_pending(custom):
+def test_valid_parameters_reach_the_selection(custom):
     selection = resolve(
         profile("- {id: devgit, parameters: {default_branch: main, aliases: {st: status}}}\n"),
         load_catalog([custom]),
         UBUNTU,
     )
-    assert codes(selection.findings) == ["configuration_pending"]
-    assert selection.findings[0].severity == "warning"
+    assert codes(selection.findings) == []
     (item,) = selection.items
     assert item.parameters == {"default_branch": "main", "aliases": {"st": "status"}}
 
@@ -231,10 +230,10 @@ def test_invalid_parameters_block_the_plan(svc):
     assert svc.build_plan("cfg").blocked
 
 
-def test_pending_configuration_does_not_block_the_plan(svc):
+def test_settings_without_a_module_are_skipped_with_a_warning(svc):
     svc.save_profile(profile("- {id: devgit, parameters: {default_branch: main}}\n"))
     plan = svc.build_plan("cfg")
-    assert not plan.blocked and "configuration_pending" in codes(plan.findings)
+    assert not plan.blocked and "configuration_unavailable" in codes(plan.findings) and plan.settings == []
 
 
 # -- export (decision 0033)

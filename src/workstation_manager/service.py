@@ -15,7 +15,8 @@ from .adapters.apt import AptAdapter
 from .adapters.flatpak import FlatpakAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
-from .services import Context, diagnostics, drift, execution, inspection, planning, profiles
+from .modules import ConfigModule
+from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, settings
 from .store import Store, default_home
 from .system import Platform, Runner, SystemRunner, detect_platform
 
@@ -63,6 +64,10 @@ class Service:
     def adapters(self) -> dict[str, Adapter]:
         return self.context.adapters
 
+    @property
+    def modules(self) -> dict[str, ConfigModule]:
+        return self.context.modules
+
     # -- profiles
     def get_profile(self, name: str) -> doc.Profile:
         return profiles.get_profile(self.context, name)
@@ -109,8 +114,12 @@ class Service:
     def removal(self, component: str) -> list[Change]:
         return execution.removal(self.context, component)
 
-    def remove(self, component: str) -> None:
-        execution.remove(self.context, component)
+    def restorations(self, component: str) -> list[str]:
+        """Settings `remove` would put back, as "key: note" lines (values masked)."""
+        return [f"{r.key} ({r.module}) {note}" for r, note in settings.restorations(self.context, component)]
+
+    def remove(self, component: str) -> list[str]:
+        return execution.remove(self.context, component)
 
     # -- inspection, capture, drift and diagnostics
     def inspect(self) -> dict[str, Any]:

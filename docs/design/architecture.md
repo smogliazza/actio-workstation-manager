@@ -28,18 +28,18 @@ cli  ──►  services  ──►  domain
 
 Three model sets stay separate: **document models** (public format, versioned), **domain models**, and **database rows**. A database change must not change the file format.
 
-## As built (0.2.0 in progress)
+## As built (0.3.0 in progress)
 Current mapping of the target shape to modules:
 
 | Target module | Location |
 |---|---|
-| domain | `domain.py`: frozen dataclasses (finding, package state, request, change, ownership record, operation, operation result, plan) and ownership constants; no I/O. What a profile asks for after resolution is `catalog.Selected` |
-| portability | `document.py` (format v1, strict parsing, export); `migrations.py` (in-memory profile migrations, decision 0027) |
-| catalog | `catalog.py` (formats 1 and 2, provenance, loading, validation, dependency order, resolution; decision 0028) |
-| engine | `services/`: one module per use case (`profiles`, `planning`, `execution`, `inspection`, `drift`, `diagnostics`) sharing a `Context`; each use case observes the system once through `inspection.Snapshot` |
-| adapters | `adapters/apt.py`, `adapters/flatpak.py` (experimental), contract in `adapters/__init__.py` |
+| domain | `domain.py`: frozen dataclasses (finding, package state, request, change, ownership record, operation, operation result, setting state, setting change, setting record, plan) and ownership constants; no I/O. What a profile asks for after resolution is `catalog.Selected` |
+| portability | `document.py` (format v2 with parameters, strict parsing, export); `migrations.py` (in-memory profile migrations, decision 0027) |
+| catalog | `catalog.py` (formats 1–3, provenance, parameter declarations, loading, validation, dependency order, resolution; decisions 0028, 0031); `configuration.py` (modules, the parameters they accept, value formats) |
+| engine | `services/`: one module per use case (`profiles`, `planning`, `execution`, `inspection`, `drift`, `diagnostics`, `settings`) sharing a `Context`; each use case observes the system once through `inspection.Snapshot` |
+| adapters | `adapters/apt.py`, `adapters/flatpak.py` (experimental), contract in `adapters/__init__.py`. Configuration modules: contract in `modules/__init__.py` (decision 0032); the engine reaches them through `Context.modules` |
 | platform | `system.py` (process runner, platform detection, Debian versions) |
-| persistence | `store.py` (SQLite, versioned with `PRAGMA user_version` and migrated with a backup, decision 0026; stores profiles as format-v1 documents; history with per-operation rows) |
+| persistence | `store.py` (SQLite, versioned with `PRAGMA user_version` and migrated with a backup, decision 0026; stores profiles as documents of the format they were saved in, migrated on read; history with per-operation rows; settings ownership with value fingerprints, migration 2) |
 | services / interfaces | `service.py` (thin façade with the methods the CLI, web page and tests use), `cli.py`, `web.py`, `data/` (catalog and page) |
 
 Python >= 3.13; runtime dependencies pydantic and PyYAML. Domain types and use-case modules follow decision 0024;

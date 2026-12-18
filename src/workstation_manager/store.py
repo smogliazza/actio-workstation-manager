@@ -39,7 +39,17 @@ def _migration_1(db: sqlite3.Connection) -> None:
             db.execute(statement)
 
 
-MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1]
+def _migration_2(db: sqlite3.Connection) -> None:
+    """0.3.0: ownership of settings (decision 0032). Values themselves are not stored, only a fingerprint; the
+    previous value is kept for restore, except for secret settings."""
+    db.execute(
+        "CREATE TABLE settings(module TEXT NOT NULL, key TEXT NOT NULL, component TEXT NOT NULL, "
+        "ownership TEXT NOT NULL, value_hash TEXT NOT NULL, previous TEXT, previous_known INTEGER NOT NULL, "
+        "sensitivity TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(module, key))"
+    )
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1, _migration_2]
 SCHEMA_VERSION = len(MIGRATIONS)
 
 
@@ -169,6 +179,44 @@ class Store:
 
     def forget(self, method: str, package: str) -> None:
         self._write("DELETE FROM managed WHERE method=? AND package=?", method, package)
+
+    def settings(self) -> list[tuple[Any, ...]]:
+        """Rows (module, key, component, ownership, value_hash, previous, previous_known, sensitivity)."""
+        return self._rows(
+            "SELECT module, key, component, ownership, value_hash, previous, previous_known, sensitivity "
+            "FROM settings ORDER BY module, key"
+        )
+
+    def record_setting(
+        self,
+        module: str,
+        key: str,
+        component: str,
+        ownership: str,
+        value_hash: str,
+        previous: str | None,
+        previous_known: bool,
+        sensitivity: str,
+    ) -> None:
+        """Record a setting; once set by us it stays ours and keeps the first previous value, until forgotten."""
+        old = [r for r in self.settings() if (r[0], r[1]) == (module, key)]
+        if old and old[0][3] == "set_by_us":
+            ownership, previous, previous_known = "set_by_us", old[0][5], bool(old[0][6])
+        self._write(
+            "INSERT OR REPLACE INTO settings VALUES(?,?,?,?,?,?,?,?,?)",
+            module,
+            key,
+            component,
+            ownership,
+            value_hash,
+            previous,
+            int(previous_known),
+            sensitivity,
+            now(),
+        )
+
+    def forget_setting(self, module: str, key: str) -> None:
+        self._write("DELETE FROM settings WHERE module=? AND key=?", module, key)
 
     def save_plan(self, plan_id: str, profile: str, body: dict[str, Any]) -> None:
         self._write("INSERT OR REPLACE INTO plans VALUES(?,?,?,?)", plan_id, profile, json.dumps(body), now())

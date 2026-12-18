@@ -14,6 +14,15 @@
 - feat(export): personal values (Git name and e-mail) are left out unless `--include-personal`; secret values and
   parameters the catalog does not declare are never exported; the CLI and the web page list what was left out.
   `profile show` masks secret values (decision 0033).
+- feat(engine): configuration engine. Plans list setting changes (masked when personal or secret) after the package
+  changes; apply sets them after the packages, adopts values already as wanted, and records ownership with the
+  previous value (not for secrets); `remove` restores what Workstation Manager changed, unless someone changed it
+  since, and can restore the settings of a preexisting package without removing it; `diff` reports
+  `setting_mismatch` and `no_longer_requested`; history records configure/adopt/restore operations; the report
+  counts settings. A setting changed after planning makes the plan stale (decision 0032).
+- feat(store): database migration 2 adds settings ownership (a backup `state.db.bak-v1` is made first).
+- No configuration module is included yet (checkpoint 0.3.0-c); parameters of such components are skipped with a
+  `configuration_unavailable` warning, which replaces `configuration_pending`.
 
 ## 0.2.0 - 2026-12-18
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction

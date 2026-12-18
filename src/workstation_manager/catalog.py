@@ -355,15 +355,6 @@ class Selection:
 def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection:
     findings: list[Finding] = check_parameters(profile, catalog)
     parameters = {item.id: dict(item.parameters) for item in profile.components if item.parameters}
-    if parameters:
-        findings.append(
-            Finding(
-                "configuration_pending",
-                "parameters are checked but not applied by this version yet: "
-                + ", ".join(f"{cid}.{name}" for cid, values in sorted(parameters.items()) for name in values),
-                "warning",
-            )
-        )
     target = profile.target
     if platform.architecture not in target.architectures or not any(
         d.id == platform.distribution and platform.release in d.releases for d in target.distributions

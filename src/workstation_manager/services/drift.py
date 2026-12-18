@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..catalog import resolve
 from ..domain import INSTALLED_BY_US, Finding
 from ..errors import WorkstationError
+from . import settings
 from .context import Context
 from .inspection import Snapshot, machine, ownership
 from .profiles import create_profile, get_profile
@@ -31,7 +32,7 @@ def diff(ctx: Context, name: str) -> list[Finding]:
     for key, record in owned.items():
         if key not in wanted and record.ownership == INSTALLED_BY_US:
             findings.append(Finding("no_longer_requested", f"{record.component} was installed by us", "warning"))
-    return findings
+    return findings + settings.drift(ctx, selection)
 
 
 def capture(ctx: Context, name: str, include: list[str], replace: bool = False) -> str:

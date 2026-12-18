@@ -53,6 +53,7 @@ def test_0_1_1_database_is_migrated_and_keeps_its_data(tmp_path):
         ("remove", "fd-find", "success", []),
         ("apply", "b13ef7f116c0", "success", []),
     ]
+    assert s.settings() == []  # migration 2 (0.3.0) adds settings ownership
     backup = home / "state.db.bak-v0"
     assert user_version(backup) == 0 and stat.S_IMODE(backup.stat().st_mode) == 0o600
     db = sqlite3.connect(backup)
@@ -170,3 +171,18 @@ def test_failed_remove_records_the_failure(service, system):
         ("remove", "1.0-1", "failed")
     ]
     assert ("apt", "git") in service.store.managed()
+
+
+def test_0_2_0_database_gains_settings_and_keeps_its_data(tmp_path):
+    """A database at version 1 (written by 0.2.0) is backed up and migrated to the settings layout."""
+    home = old_home(tmp_path)
+    Store(home)  # brings it to the current version
+    db = sqlite3.connect(home / "state.db")
+    db.executescript("DROP TABLE settings; PRAGMA user_version = 1;")  # as 0.2.0 left it
+    db.close()
+    s = Store(home)
+    assert user_version(s.path) == SCHEMA_VERSION and s.settings() == []
+    assert s.profile_names() == ["demo"]
+    assert user_version(home / "state.db.bak-v1") == 1
+    s.record_setting("git-config", "init.defaultBranch", "git", "set_by_us", "h", "master", True, "public")
+    assert s.settings() == [("git-config", "init.defaultBranch", "git", "set_by_us", "h", "master", 1, "public")]

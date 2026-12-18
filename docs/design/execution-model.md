@@ -22,6 +22,19 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 - `apt-get install --no-remove` as an argument list, never a shell string. `--no-install-recommends` unless the profile says otherwise.
 - One lock prevents concurrent runs.
 
+## Settings (0.3.0)
+- Parameters become settings through their module (for example `aliases: {st: status}` → `alias.st`). The plan lists
+  each change with its current and new value, masked when personal or secret; values already as wanted are adopted
+  (recorded as preexisting, never restored).
+- Settings are applied after the packages, so a setting of a program the same plan installs is read again after the
+  install (shown as "(read after install)"). One that cannot be read and is not being installed is deferred.
+- The plan digest includes fingerprints of each setting's current and new value: a setting changed after planning
+  makes the plan stale.
+- Before changing a setting, its previous value is recorded (not for secret ones). `remove` restores it only if the
+  setting still holds the value Workstation Manager wrote; otherwise it is left alone and reported. A component
+  whose package was preexisting can still be "removed" to restore its settings; the package stays.
+- A module never writes values to logs; the engine logs masked values, because logs reach diagnostic reports.
+
 ## Failure
 - Stop at the first failed transaction.
 - Re-inspect and record what actually changed; run `dpkg --audit` to detect partial configuration.
@@ -35,4 +48,4 @@ Errors carry a stable code, message and context; `--json` emits them. Exit: 0 ok
 
 ## Deferred and removal
 A component whose mechanism is not ready (Flatpak or its remote missing) is listed as deferred; the rest of the plan applies.
-`remove` works only for components installed by Workstation Manager, refuses if anything else would change, and keeps configuration files.
+`remove` works only for components installed by Workstation Manager (or whose settings it changed), refuses if anything else would change, and keeps configuration files.

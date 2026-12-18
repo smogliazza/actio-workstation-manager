@@ -11,6 +11,7 @@ from ..adapters import Unreachable
 from ..catalog import Selection, export_parameters, resolve
 from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
 from ..errors import EXIT_BLOCKED, WorkstationError
+from . import settings
 from .context import Context
 from .inspection import Snapshot, ownership
 from .profiles import get_profile
@@ -162,6 +163,11 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
                 )
     owned = ownership(ctx.store)
     adopt = [o for o in satisfied if (o.method, o.package) not in owned]
+    wanted, notes = settings.desired(ctx, selection)
+    findings += notes
+    installing = {o.component for o in operations}
+    setting_changes, setting_adopt, setting_deferred, setting_digest = settings.plan(ctx, wanted, installing)
+    deferred += setting_deferred
     for change in changes:
         if change.action == "remove":
             label = ctx.adapters[change.method].capabilities.label
@@ -172,6 +178,7 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         "changes": [asdict(c) for c in changes],
         "satisfied": [asdict(o) for o in satisfied],
         "deferred": deferred,
+        "settings": setting_digest,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     privileged = [
@@ -179,7 +186,25 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         for kind, a in ctx.adapters.items()
         if a.capabilities.privileged and any(c.method == kind for c in changes)
     ]
-    plan = Plan(name, recommends, operations, changes, satisfied, adopt, deferred, findings, digest, privileged)
+    privileged += [
+        f"{m.label} settings"
+        for m in ctx.modules.values()
+        if m.privileged and any(c.module == m.name for c in setting_changes)
+    ]
+    plan = Plan(
+        name,
+        recommends,
+        operations,
+        changes,
+        satisfied,
+        adopt,
+        deferred,
+        findings,
+        digest,
+        privileged,
+        setting_changes,
+        setting_adopt,
+    )
     if not plan.blocked:
         ctx.store.save_plan(plan.plan_id, name, {"digest": plan.digest, "catalog": ctx.catalog.fingerprint})
     return plan
