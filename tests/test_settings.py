@@ -7,6 +7,7 @@ every module, so the real ones get the same checks.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -33,11 +34,6 @@ GIT = """  configuration:
     - {name: user_email, type: string, scope: user, sensitivity: %s, description: E-mail}
     - {name: default_branch, type: string, scope: user, sensitivity: public, description: Branch}
     - {name: aliases, type: string-map, scope: user, sensitivity: public, description: Aliases}
-"""
-SHELL = """  configuration:
-    module: login-shell
-    parameters:
-    - {name: login_shell, type: boolean, scope: system, sensitivity: public, description: Login shell}
 """
 
 
@@ -95,9 +91,9 @@ def git() -> FakeModule:
 def svc(tmp_path, system, git) -> Service:
     directory = tmp_path / "catalog"
     directory.mkdir()
-    body = entry("devgit", GIT % "personal") + entry("devgit-secret", GIT % "secret") + entry("zz-shell", SHELL)
+    body = entry("devgit", GIT % "personal") + entry("devgit-secret", GIT % "secret")
     (directory / "custom.yaml").write_text("schema_version: 3\ncomponents:\n" + body)
-    system.available.update({p: "1.0-1" for p in ("devgit", "devgit-secret", "zz-shell")})
+    system.available.update({p: "1.0-1" for p in ("devgit", "devgit-secret")})
     created = Service(tmp_path / "home", system, UBUNTU, catalog_dirs=[directory])
     created.adapters["apt"].lists_dir = tmp_path / "no-apt-lists"  # type: ignore[attr-defined]
     created.modules["git-config"] = git
@@ -335,8 +331,18 @@ def test_drift_reports_changed_and_no_longer_requested_settings(svc, git):
 
 
 def modules() -> list[tuple[str, ConfigModule, Component, str, object]]:
-    git = load_catalog().components["git"]
-    return [("fake", FakeModule("git-config"), git, "default_branch", "main")]
+    from test_modules import World
+
+    from workstation_manager.modules.git import GitConfigModule
+    from workstation_manager.modules.shell import LoginShellModule
+
+    catalog = load_catalog()
+    shells = Path(__file__).parent / "fixtures" / "etc-shells"
+    return [
+        ("fake", FakeModule("git-config"), catalog.components["git"], "default_branch", "main"),
+        ("git-config", GitConfigModule(World()), catalog.components["git"], "aliases", {"st": "status"}),
+        ("login-shell", LoginShellModule(World(), shells), catalog.components["zsh"], "login_shell", True),
+    ]
 
 
 @pytest.mark.parametrize(("label", "module", "component", "parameter", "value"), modules(), ids=lambda v: str(v))
@@ -349,6 +355,7 @@ def test_module_contract(label, module, component, parameter, value):
         code, message = module.write(key, setting)
         assert code == 0 and setting not in message  # modules never echo values: logs reach reports
         assert module.read([key])[key] == SettingState(True, setting)
-        code, message = module.write(key, None)
-        assert code == 0 and setting not in message
-        assert module.read([key])[key] == SettingState(True, None)
+        if getattr(module, "can_unset", True):
+            code, message = module.write(key, None)
+            assert code == 0 and setting not in message
+            assert module.read([key])[key] == SettingState(True, None)

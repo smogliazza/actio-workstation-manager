@@ -122,6 +122,13 @@ class Component(Model):
     configuration: Configuration | None = None  # format 3
 
     @model_validator(mode="after")
+    def _login_shell_package(self) -> Component:
+        if self.configuration and self.configuration.module == "login-shell":
+            if not any(i.method == "apt" and i.package in config.LOGIN_SHELLS for i in self.install):
+                raise ValueError(f"login-shell components must install one of {', '.join(sorted(config.LOGIN_SHELLS))}")
+        return self
+
+    @model_validator(mode="after")
     def _license_where_required(self) -> Component:
         if self.license is None and (self.proprietary or any(i.method == "flatpak" for i in self.install)):
             raise ValueError("license is required for proprietary and Flatpak entries")

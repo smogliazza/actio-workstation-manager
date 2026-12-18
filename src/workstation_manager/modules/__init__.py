@@ -3,7 +3,7 @@
 The engine talks to modules only through `ConfigModule`. A module turns a validated parameter value into settings
 (its own keys and string values), reads their current values and writes new ones. It never writes values to logs or
 output: the engine logs masked values itself, because logs end up in diagnostic reports. Real modules arrive in
-checkpoint 0.3.0-c; tests use a fake one.
+git.py and shell.py; `all_modules` builds them for a runner.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import Protocol
 from ..catalog import Component
 from ..document import ParameterValue
 from ..domain import SettingState
+from ..system import Runner
 
 UNSET = "(unset)"
 UNKNOWN = "(read after install)"
@@ -23,6 +24,7 @@ class ConfigModule(Protocol):
     name: str  # as named by catalog entries, for example "git-config"
     label: str  # shown to users
     privileged: bool  # writes run as root (through sudo)
+    can_unset: bool  # write(key, None) removes the setting; false when a value is always present (login shell)
 
     def settings(self, component: Component, parameter: str, value: ParameterValue) -> list[tuple[str, str]]:
         """Keys and values that express one parameter value; an empty list means nothing to set."""
@@ -50,3 +52,11 @@ def shown(value: str | None, sensitivity: str) -> str:
     if sensitivity == "personal":
         return "<personal>"
     return value
+
+
+def all_modules(runner: Runner) -> dict[str, ConfigModule]:
+    from .git import GitConfigModule
+    from .shell import LoginShellModule
+
+    modules: list[ConfigModule] = [GitConfigModule(runner), LoginShellModule(runner)]
+    return {m.name: m for m in modules}

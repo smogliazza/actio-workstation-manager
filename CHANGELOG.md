@@ -21,8 +21,12 @@
   `setting_mismatch` and `no_longer_requested`; history records configure/adopt/restore operations; the report
   counts settings. A setting changed after planning makes the plan stale (decision 0032).
 - feat(store): database migration 2 adds settings ownership (a backup `state.db.bak-v1` is made first).
-- No configuration module is included yet (checkpoint 0.3.0-c); parameters of such components are skipped with a
-  `configuration_unavailable` warning, which replaces `configuration_pending`.
+- `configuration_unavailable` (a component whose module this build lacks) replaces `configuration_pending`.
+- feat(modules): `git-config` (user.name, user.email, init.defaultBranch, alias.*, through `git config --global`)
+  and `login-shell` (through `sudo usermod --shell`, only shells listed in /etc/shells). Neither writes values to
+  logs.
+- feat(catalog): `git` declares its parameters; new components `zsh` (LicenseRef-Zsh) and `fish` (GPL-2.0-only),
+  which can be the login shell. 54 components. New example `examples/developer-configuration.yaml`.
 
 ## 0.2.0 - 2026-12-18
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction

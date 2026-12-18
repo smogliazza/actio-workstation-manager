@@ -15,7 +15,7 @@ from .adapters.apt import AptAdapter
 from .adapters.flatpak import FlatpakAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
-from .modules import ConfigModule
+from .modules import ConfigModule, all_modules
 from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, settings
 from .store import Store, default_home
 from .system import Platform, Runner, SystemRunner, detect_platform
@@ -38,7 +38,8 @@ class Service:
         custom = home / "catalog"
         catalog = load_catalog(([custom] if custom.is_dir() else []) + (catalog_dirs or []))
         adapters: list[Adapter] = [AptAdapter(runner), FlatpakAdapter(runner)]
-        self.context = Context(home, store, runner, platform, catalog, {a.method: a for a in adapters})
+        modules = all_modules(runner)
+        self.context = Context(home, store, runner, platform, catalog, {a.method: a for a in adapters}, modules)
 
     @property
     def home(self) -> Path:

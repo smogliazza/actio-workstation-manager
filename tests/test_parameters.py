@@ -33,11 +33,6 @@ GIT_CONFIG = """  configuration:
        default: main}
     - {name: aliases, type: string-map, scope: user, sensitivity: public, description: Git aliases}
 """
-SHELL = """  configuration:
-    module: login-shell
-    parameters:
-    - {name: login_shell, type: boolean, scope: system, sensitivity: public, description: Use as login shell}
-"""
 CANARY = "canary-7f3a9c@example.org"
 
 
@@ -55,12 +50,7 @@ def write_catalog(tmp_path: Path, body: str, version: int = 3) -> Path:
     return directory
 
 
-CATALOG = (
-    entry("devgit", GIT_CONFIG % "personal")
-    + entry("devgit-secret", GIT_CONFIG % "secret")
-    + entry("shell-a", SHELL)
-    + entry("shell-b", SHELL)
-)
+CATALOG = entry("devgit", GIT_CONFIG % "personal") + entry("devgit-secret", GIT_CONFIG % "secret")
 
 
 @pytest.fixture
@@ -70,7 +60,7 @@ def custom(tmp_path):
 
 @pytest.fixture
 def svc(tmp_path, system, custom):
-    system.available.update({p: "1.0-1" for p in ("devgit", "devgit-secret", "shell-a", "shell-b")})
+    system.available.update({p: "1.0-1" for p in ("devgit", "devgit-secret")})
     created = Service(tmp_path / "home", system, UBUNTU, catalog_dirs=[custom])
     created.adapters["apt"].lists_dir = tmp_path / "no-apt-lists"  # type: ignore[attr-defined]
     return created
@@ -191,7 +181,7 @@ def test_values_are_checked_against_the_declaration(custom, parameters, code):
 
 
 def test_component_without_configuration_accepts_no_parameters(custom):
-    found = resolve(profile("- {id: git, parameters: {user_name: x}}\n"), load_catalog([custom]), UBUNTU).findings
+    found = resolve(profile("- {id: jq, parameters: {user_name: x}}\n"), load_catalog([custom]), UBUNTU).findings
     assert "parameter_unknown" in codes(found)
 
 
@@ -203,9 +193,9 @@ def test_aliases_map_is_bounded():
 
 
 def test_only_one_login_shell(custom):
-    two = "- {id: shell-a, parameters: {login_shell: true}}\n- {id: shell-b, parameters: {login_shell: true}}\n"
+    two = "- {id: zsh, parameters: {login_shell: true}}\n- {id: fish, parameters: {login_shell: true}}\n"
     assert "parameter_conflict" in codes(resolve(profile(two), load_catalog([custom]), UBUNTU).findings)
-    one = "- {id: shell-a, parameters: {login_shell: true}}\n- {id: shell-b, parameters: {login_shell: false}}\n"
+    one = "- {id: zsh, parameters: {login_shell: true}}\n- {id: fish, parameters: {login_shell: false}}\n"
     assert "parameter_conflict" not in codes(resolve(profile(one), load_catalog([custom]), UBUNTU).findings)
 
 
@@ -231,6 +221,7 @@ def test_invalid_parameters_block_the_plan(svc):
 
 
 def test_settings_without_a_module_are_skipped_with_a_warning(svc):
+    del svc.modules["git-config"]
     svc.save_profile(profile("- {id: devgit, parameters: {default_branch: main}}\n"))
     plan = svc.build_plan("cfg")
     assert not plan.blocked and "configuration_unavailable" in codes(plan.findings) and plan.settings == []
@@ -266,9 +257,9 @@ def test_secret_values_are_never_exported(svc):
 
 
 def test_parameters_unknown_to_the_catalog_are_left_out(svc):
-    svc.save_profile(profile(f"- {{id: git, parameters: {{token: {CANARY}}}}}\n"))  # saved despite the error
+    svc.save_profile(profile(f"- {{id: jq, parameters: {{token: {CANARY}}}}}\n"))  # saved despite the error
     exported, omitted = svc.export_with_omissions("cfg", resolution=False, include_personal=True)
-    assert omitted == ["git.token"] and CANARY not in doc.dump_profile(exported)
+    assert omitted == ["jq.token"] and CANARY not in doc.dump_profile(exported)
 
 
 def test_export_reimports(svc, tmp_path):
