@@ -13,6 +13,7 @@ from . import document as doc
 from .adapters import Adapter, Change
 from .adapters.apt import AptAdapter
 from .adapters.flatpak import FlatpakAdapter
+from .adapters.mise import MiseAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
 from .modules import ConfigModule, all_modules
@@ -37,7 +38,7 @@ class Service:
         platform = platform or detect_platform(runner)
         custom = home / "catalog"
         catalog = load_catalog(([custom] if custom.is_dir() else []) + (catalog_dirs or []))
-        adapters: list[Adapter] = [AptAdapter(runner), FlatpakAdapter(runner)]
+        adapters: list[Adapter] = [AptAdapter(runner), FlatpakAdapter(runner), MiseAdapter(runner)]
         modules = all_modules(runner)
         self.context = Context(home, store, runner, platform, catalog, {a.method: a for a in adapters}, modules)
 

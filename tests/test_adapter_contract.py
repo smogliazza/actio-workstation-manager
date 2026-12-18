@@ -16,6 +16,7 @@ import pytest
 from workstation_manager.adapters import Adapter, Capabilities, PackageState, Request, Unreachable
 from workstation_manager.adapters.apt import AptAdapter
 from workstation_manager.adapters.flatpak import FlatpakAdapter
+from workstation_manager.adapters.mise import MiseAdapter
 from workstation_manager.system import Result
 
 RECORDED = Path(__file__).parent / "fixtures" / "vm-ubuntu-26.04"
@@ -108,7 +109,32 @@ FLATPAK = Case(
     offline={("flatpak", "remote-info"): Result(1, _VM_OFFLINE)},
 )
 
-CASES = [pytest.param(APT, id="apt"), pytest.param(FLATPAK, id="flatpak")]
+# All mise outputs are synthetic, written from mise's documentation; checkpoint 0.3.0-e records them on the VM.
+_MISE_LS = """{
+  "node": [{"version": "22.12.0", "requested_version": "22", "installed": true, "active": true,
+            "install_path": "/home/tester/.local/share/mise/installs/node/22.12.0",
+            "source": {"type": "mise.toml", "path": "/home/tester/.config/mise/config.toml"}}],
+  "go": [{"version": "1.25.4", "requested_version": "1.25", "installed": false, "active": false}]
+}
+"""
+MISE = Case(
+    name="mise",
+    present="node",
+    present_version="22.12.0",
+    absent="python",
+    unknown="nosuchtool",
+    make=MiseAdapter,
+    online={
+        ("mise", "--version"): Result(0, "2026.12.0 linux-x64\n"),
+        ("mise", "ls", "--global", "--json"): Result(0, _MISE_LS),
+        ("mise", "ls-remote", "python"): Result(0, "3.13.9\n3.14.0rc3\n3.14.0\n3.14.2\n3.14.2t\n"),
+        ("mise", "ls-remote", "nosuchtool"): Result(1, "mise ERROR tool not found: nosuchtool\n"),
+    },
+    offline={("mise", "ls-remote"): Result(1, "mise ERROR failed to fetch: error sending request for url\n")},
+    automatic="go",  # requested in the config but not installed: not a capture candidate
+)
+
+CASES = [pytest.param(APT, id="apt"), pytest.param(FLATPAK, id="flatpak"), pytest.param(MISE, id="mise")]
 
 
 def adapter(case: Case, offline: bool = False) -> tuple[Adapter, World]:
@@ -176,10 +202,10 @@ def test_commands_are_argument_lists_matching_capabilities(case):
     for argv in (install, remove):
         assert all(isinstance(arg, str) and arg for arg in argv)
         assert (argv[0] == "sudo") == a.capabilities.privileged
-        assert "--user" in argv or a.capabilities.privileged
-    pinned = f"{case.absent}={version}"
-    assert (pinned in install) == a.capabilities.version_pinning
-    assert case.absent in install or pinned in install
+        assert "--user" in argv or "--global" in argv or a.capabilities.privileged  # per-user changes
+    pinned = {f"{case.absent}={version}", f"{case.absent}@{version}"} & set(install)
+    assert bool(pinned) == a.capabilities.version_pinning
+    assert case.absent in install or pinned
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -231,3 +257,36 @@ def test_engine_reads_capabilities(service, system):
     service.create_profile("q", [], ["git"])
     plan = service.build_plan("q")
     assert "simulation_approximate" not in {f.code for f in plan.findings} and plan.to_dict()["privileged"] == ["APT"]
+
+
+def test_versions_only_where_the_mechanism_offers_a_choice():
+    for case in (APT, FLATPAK):
+        a, _ = adapter(case)
+        assert not a.capabilities.version_choice and a.versions(case.absent) is None
+    a, _ = adapter(MISE)
+    assert a.versions("python") == ["3.13.9", "3.14.0", "3.14.2"]  # stable releases only, oldest first
+    assert a.candidate("python") == "3.14.2" and a.versions("nosuchtool") is None
+    assert a.versions("Bad;name") is None
+
+
+def test_mise_never_passes_unchecked_names_or_versions():
+    a, world = adapter(MISE)
+    for request in (Request("node", "latest"), Request("node", "22; rm -rf ~"), Request("-x", "1.0.0")):
+        with pytest.raises(ValueError):
+            a.install([request], False, io.StringIO())
+    with pytest.raises(ValueError):
+        a.remove("--all", io.StringIO())
+    assert world.streamed == []
+
+
+def test_mise_unavailable_until_installed():
+    world = World({("mise", "--version"): Result(127, "command not found: mise")})
+    assert "mise component" in (MiseAdapter(world).unavailable_reason() or "")
+    a, _ = adapter(MISE)
+    assert a.unavailable_reason() is None
+
+
+def test_mise_tolerates_unexpected_list_output():
+    for out in ("not json", "[]", '{"node": "22"}', '{"node": [{"version": 22, "installed": true}]}'):
+        a = MiseAdapter(World({("mise", "ls", "--global", "--json"): Result(0, out)}))
+        assert a.inspect(["node"]) == {"node": PackageState("missing")}

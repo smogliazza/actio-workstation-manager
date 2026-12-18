@@ -61,6 +61,16 @@ changed yourself since is left alone.
 
 Open the printed link. It listens on loopback only and cannot apply changes.
 
+## Language runtimes with mise (experimental)
+```yaml
+components:
+  - id: mise                                     # the mise program, from the Ubuntu archive
+  - {id: nodejs, method: mise, version: ">=22,<23"}
+```
+
+The plan picks the newest Node.js 22 release; mise installs it for your user only (no sudo) and records it in
+`~/.config/mise/config.toml`. Not yet verified on Ubuntu 26.04.
+
 ## Flatpak applications (experimental)
 Flatpak support was exercised once on an Ubuntu 26.04 VM but remains outside the supported feature matrix.
 Plans cannot list the runtimes Flatpak pulls in. VS Code, Postman and Bruno are proprietary software as Flathub packages them.

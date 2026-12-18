@@ -41,6 +41,12 @@ A compromised user account, APT source or machine administrator.
 Binds 127.0.0.1, checks the Host header, requires a random per-run token on every API call, sends a restrictive CSP,
 renders data only as text, and has no endpoint that changes the system. It can create and import profiles.
 
+## mise (experimental)
+Installs language runtimes per user (no sudo) with the `mise` program from the Ubuntu archive; no third-party APT
+repository is added. mise downloads runtimes from their upstream projects and checks them as it does by itself: that
+trust is the user's choice when they pick `method: mise`, and plans say the method is experimental. Tool names and
+versions are checked against strict patterns (`node`, `22.12.0`) before they reach `mise use --global`.
+
 ## Flatpak (experimental)
 Installs per user from a Flathub remote the user configured. Plans cannot list the runtimes Flatpak adds.
 Not verified against real Flatpak and not part of the supported feature matrix

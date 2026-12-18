@@ -47,6 +47,9 @@ class FlatpakAdapter:
             return f"Flathub is configured system-wide, but applications are installed per user; run: {SETUP}"
         return f"the Flathub remote is not configured for your user; run: {SETUP}"
 
+    def versions(self, package: str) -> list[str] | None:
+        return None  # no version choice: candidate() is the only installable version
+
     def freshness_warning(self) -> str | None:
         return None
 

@@ -139,7 +139,8 @@
         "method": {
           "enum": [
             "apt",
-            "flatpak"
+            "flatpak",
+            "mise"
           ],
           "title": "Method",
           "type": "string"
@@ -159,7 +160,8 @@
         "removal": {
           "enum": [
             "keeps-configuration",
-            "keeps-runtimes-and-data"
+            "keeps-runtimes-and-data",
+            "removes-runtime"
           ],
           "title": "Removal",
           "type": "string"
@@ -167,7 +169,8 @@
         "source": {
           "enum": [
             "ubuntu-archive",
-            "flathub"
+            "flathub",
+            "upstream-via-mise"
           ],
           "title": "Source",
           "type": "string"
@@ -175,7 +178,8 @@
         "verification": {
           "enum": [
             "dpkg-status",
-            "flatpak-list"
+            "flatpak-list",
+            "mise-list"
           ],
           "title": "Verification",
           "type": "string"

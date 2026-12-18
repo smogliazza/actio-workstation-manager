@@ -30,6 +30,7 @@ class Snapshot:
         self._candidates: dict[Key, str | None | Unreachable] = {}
         self._unavailable: dict[str, str | None] = {}
         self._comparisons: dict[tuple[str, str], bool] = {}
+        self._versions: dict[Key, list[str] | None | Unreachable] = {}
 
     def states(self, items: Iterable[Selected]) -> dict[Key, PackageState]:
         wanted = [(str(i.install.method), i.install.package) for i in items]
@@ -63,6 +64,28 @@ class Snapshot:
         if isinstance(found, Unreachable):
             raise found
         return found
+
+    def choose(self, method: str, package: str, constraints: Iterable[str]) -> str | None:
+        """For mechanisms with version choice: the newest version within the constraints, or None. Raises
+        Unreachable. Versions are compared with dpkg, newest first, so few comparisons are needed."""
+        key = (method, package)
+        if key not in self._versions:
+            try:
+                self._versions[key] = self._ctx.adapters[method].versions(package)
+            except Unreachable as exc:
+                self._versions[key] = exc
+        found = self._versions[key]
+        if isinstance(found, Unreachable):
+            raise found
+        constraints = tuple(constraints)
+        return next((v for v in reversed(found or []) if self.satisfies(v, constraints)), None)
+
+    def best(self, method: str, package: str, constraints: Iterable[str]) -> str | None:
+        """The version a plan would install: within the constraints where the mechanism offers a choice (or its
+        newest version, which then fails the constraints), otherwise the mechanism's candidate. Raises Unreachable."""
+        if not self._ctx.adapters[method].capabilities.version_choice:
+            return self.candidate(method, package)
+        return self.choose(method, package, constraints) or self.choose(method, package, ())
 
     def unavailable(self, method: str) -> str | None:
         """Why the mechanism cannot be used yet, or None."""
@@ -100,6 +123,7 @@ def machine(ctx: Context) -> dict[str, Any]:
         components.append(
             {
                 "component": item.component.id,
+                "method": str(item.install.method),
                 "status": state.status,
                 "version": state.version,
                 "ownership": record.ownership if record else "unmanaged",

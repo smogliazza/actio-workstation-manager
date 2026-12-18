@@ -46,6 +46,9 @@ class AptAdapter:
     def unavailable_reason(self) -> str | None:
         return None
 
+    def versions(self, package: str) -> list[str] | None:
+        return None  # no version choice: candidate() is the only installable version
+
     def freshness_warning(self) -> str | None:
         try:
             newest = max(

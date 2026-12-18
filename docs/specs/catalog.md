@@ -14,10 +14,11 @@ components:
     install:
       - method: apt
         package: git
-        source: ubuntu-archive        # where the software comes from: ubuntu-archive | flathub
+        source: ubuntu-archive        # where the software comes from: ubuntu-archive | flathub | upstream-via-mise
         privileges: root              # root (through sudo; package scripts run as root) | user
         removal: keeps-configuration  # what `remove` leaves: keeps-configuration | keeps-runtimes-and-data
-        verification: dpkg-status     # how an install is confirmed: dpkg-status | flatpak-list
+                                      #   | removes-runtime
+        verification: dpkg-status     # how an install is confirmed: dpkg-status | flatpak-list | mise-list
     dependencies: []          # component ids
     conflicts: []
     # license: MIT            # SPDX expression or LicenseRef-proprietary
@@ -54,7 +55,13 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 - Dependencies declare component relationships; APT resolves package-level dependencies.
 - Flatpak packages are application ids. Flatpak is experimental ([0022](../decisions/0022-flatpak-experimental.md)).
 - `source`, `privileges`, `removal` and `verification` must match the install method (apt: ubuntu-archive, root,
-  keeps-configuration, dpkg-status; flatpak: flathub, user, keeps-runtimes-and-data, flatpak-list).
+  keeps-configuration, dpkg-status; flatpak: flathub, user, keeps-runtimes-and-data, flatpak-list; mise:
+  upstream-via-mise, user, removes-runtime, mise-list).
+- mise entries (format 3, experimental, [0034](../decisions/0034-mise-adapter.md)) name a tool of mise's registry
+  (`^[a-z][a-z0-9-]{0,30}$`, for example `node`). A component may list a mise install after its APT one; profiles
+  choose it with `method: mise`. The bundled catalog offers mise for `nodejs` (node), `python3` (python) and
+  `golang` (go), and the `mise` program itself as an APT component (`mise`), which is unavailable if the archive
+  does not carry it.
 - `license` is required for proprietary entries (`proprietary: true`) and Flatpak entries, and for every new bundled
   entry. Archive entries that predate format 2 may omit it; `workstation catalog <id>` then points to the package's
   Debian copyright file.

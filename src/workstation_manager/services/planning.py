@@ -38,7 +38,7 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
             selection.findings.append(Finding("adapter_unavailable", f"{cid}: {reason}", "warning"))
         else:
             try:
-                candidate = snap.candidate(method, package)
+                candidate = snap.best(method, package, item.constraints)
             except Unreachable as exc:
                 selection.findings.append(
                     Finding("source_unreachable", f"{cid}: cannot check availability: {exc}", "warning")
@@ -131,7 +131,7 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
             deferred.append(f"{cid}: {reason}")
             continue
         try:
-            version = snap.candidate(method, package)
+            version = snap.best(method, package, item.constraints)
         except Unreachable as exc:
             deferred.append(f"{cid}: cannot reach the {method} source: {exc}")
             continue

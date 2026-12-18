@@ -18,8 +18,9 @@ configuration modules; the first modules arrive in 0.3.0-c), unless [current sta
 | `preferences` | no | Closed list; v1: `install_recommends` |
 | `resolution` | no | Snapshot from the exporting machine |
 
-At least one stack or component is required. `method` is `apt`, `flatpak` or `mise` (format 2; reported as
-`method_unsupported` until the mise adapter exists); Flatpak accepts only `any` as a version.
+At least one stack or component is required. `method` is `apt`, `flatpak` or `mise` (format 2, experimental);
+Flatpak accepts only `any` as a version. With `mise`, the plan installs the newest stable release that satisfies
+the constraints (for example `version: ">=22,<23"`), compared with `dpkg --compare-versions` like any constraint.
 
 **Parameters** (format 2, [0031](../decisions/0031-typed-component-parameters.md)): a mapping of parameter name
 (`^[a-z][a-z0-9_]{0,40}$`) to a value: a string (up to 256 characters), `true`/`false`, or a mapping of strings (up

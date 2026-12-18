@@ -50,7 +50,9 @@ def create_profile(
     components: list[str],
     include: list[str] | None = None,
     replace: bool = False,
+    methods: dict[str, str] | None = None,
 ) -> str:
+    """Save a profile from catalog ids. `methods` names a non-default install method per component."""
     catalog = ctx.catalog
     unknown = [s for s in stacks if s not in catalog.stacks]
     unknown += [c for c in components if c not in catalog.components]
@@ -76,6 +78,11 @@ def create_profile(
             }
             for s in stacks
         ],
-        "components": [{"id": c} for c in components],
+        "components": [
+            {"id": c, "method": m}
+            if (m := (methods or {}).get(c)) and m != catalog.components[c].install[0].method
+            else {"id": c}
+            for c in components
+        ],  # fmt: skip
     }
     return save_profile(ctx, doc.parse_profile(json.dumps(data).encode(), "json"), replace=replace)
