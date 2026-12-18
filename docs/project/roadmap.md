@@ -8,7 +8,7 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 | 0.1.0 | First implementation: profiles, APT/Flatpak, plan/apply, capture, drift, CLI, web page | RELEASED 2026-12-17 |
 | 0.1.1 | Stabilization: defects, license metadata, packaging, CI, tests, docs | RELEASED 2026-12-18 (tag `v0.1.1` on `a14ff98`) |
 | 0.2.0 | Engine and catalog contracts: service split, typed domain, adapter contracts, profile and DB migrations, catalog v2 | RELEASED 2026-12-18 (tag `v0.2.0`) |
-| 0.3.0 | Runtime and configuration management: typed parameters (format v2), mise, Git/shell config | PLANNED |
+| 0.3.0 | Runtime and configuration management: typed parameters (format v2), mise, Git/shell config | PLAN PROPOSED 2026-12-18 |
 | 0.4.0 | GUI foundation: Tauri/Vue decision, UI ↔ service contract, composer and plan review | PLANNED |
 | 0.5.0 | Community catalogs: remote Git catalogs, trust model, provenance | PLANNED |
 | 0.6.0 | Migration and drift: capture review, selective import, profile diff, remediation plans | PLANNED |

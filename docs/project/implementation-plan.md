@@ -3,20 +3,101 @@
 Status (2026-12-18):
 - **0.1.1**: approved 2026-12-17 (answers in the [audit](audits/2026-12-17-1.0-continuation-audit.md) §8); released
   2026-12-18 (tag `v0.1.1` on `a14ff98`).
-- **0.2.0**: plan below **APPROVED by the owner on 2026-12-18**, with the recommended answers to the three
-  questions (diagnostics report in 0.2.0; license mandatory for new, Flatpak and proprietary entries; keep modified
-  conffiles). Checkpoint **a** merged (pull request #3); checkpoint **b** done in branch
-  `refactor/0.2.0b-domain-services`; checkpoint **c** in `feat/0.2.0c-adapter-contract`; checkpoint **d** in `feat/0.2.0d-formats`; checkpoint **e** in `feat/0.2.0e-diagnostics`.
-  **Released 2026-12-18**: all checkpoints merged (pull requests #3–#5); [exit gate](verification/0.2.0-exit-gate.md) passed. Branches are stacked and pushed
-  by Claude (decision 0030); the owner tests the whole milestone at the end.
+- **0.2.0**: released 2026-12-18 (pull requests #3–#5); [exit gate](verification/0.2.0-exit-gate.md) passed on CI
+  and the Ubuntu 26.04 VM. Plan and decisions 0024–0029 approved 2026-12-18.
+- **0.3.0**: plan below **PROPOSED 2026-12-18, awaiting the owner's approval**; decisions 0031–0034 proposed. No
+  0.3.0 code before approval (decision 0019).
 
-Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0
-Development Prompt (§11 release train, §12 acceptance criteria).
+## Next milestone: 0.3.0 — Runtime and configuration management (PROPOSED)
 
-Principles: small milestones, each with an exit gate; preserve working behaviour; no format, CLI or license change
-without approval; every claim of "verified" names the environment (unit, fake system, chroot/container, VM, hardware).
+Goal: let a profile carry configuration, not only software, safely and portably. After 0.3.0 a profile can set the
+Git identity, default branch and aliases, choose the login shell and pin language runtimes through mise; plans show
+those changes, apply makes them, `diff` reports drift, `remove` restores what was there before, and personal or
+secret values never leak.
 
-## Next milestone: 0.2.0 — Engine and catalog contracts
+Source of the scope: the audit (§3 rows 5.5, 7 and 9) and the release train below. The 1.0 brief itself is not
+stored in the repository; the owner should check the scope against it (question 5).
+
+### Contracts that must not change
+- CLI commands, options, exit codes and the keys of every `--json` output (keys may be **added**). Web API keys.
+- Profile format v1 keeps importing (migrated in memory to v2, same meaning). Catalog formats 1 and 2 keep loading.
+- A 0.2.0 state database is migrated in place after a backup (0026).
+- APT and Flatpak behaviour; no new privileged operation except the one in question 2.
+
+### Decisions (proposed with this plan)
+| Record | Decision |
+|---|---|
+| [0031](../decisions/0031-typed-component-parameters.md) | The catalog declares typed parameters (type, values, default, scope, sensitivity); profiles only supply values; each parameter is applied by a configuration module written in Python. Profile format v2, catalog format 3 |
+| [0032](../decisions/0032-configuration-ownership-and-restore.md) | Settings have ownership like packages: preexisting values are adopted, previous values are stored and restored on `remove` only if nobody changed them since |
+| [0033](../decisions/0033-sensitive-parameter-handling.md) | `secret` values never leave the machine's settings; `personal` values (Git name, e-mail) are left out of exports unless `--include-personal` |
+| [0034](../decisions/0034-mise-adapter.md) | mise install method in user scope, mise itself from the Ubuntu archive only, experimental until verified on the VM |
+
+### Example (profile format v2)
+```yaml
+schema_version: 2
+kind: profile
+metadata: {name: backend}
+target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}
+components:
+- id: git
+  parameters:
+    default_branch: main
+    aliases: {st: status, co: checkout}
+    user_name: Ada Lovelace      # personal: exported only with --include-personal
+- id: zsh
+  parameters: {login_shell: true}
+- id: node
+  method: mise
+  version: '>=22,<23'
+```
+
+### Checkpoints
+
+| Checkpoint | Branch (proposed) | Content | Behaviour change |
+|---|---|---|---|
+| **0.3.0-a** Formats | `feat/0.3.0a-parameters-format` | Profile format v2 (non-empty `parameters`, `method: mise`), migration step v1→v2 and its tests, published `profile-v2.schema.json` generated from the models; catalog format 3 with parameter declarations, generated schema; validation findings `parameter_unknown`, `parameter_invalid`, `parameter_conflict` (two login shells); export writes v2 and applies the sensitivity rules (0033); stored profiles migrated by a DB step | Exports are v2; `--include-personal` option; plans report `configuration_pending` until b |
+| **0.3.0-b** Configuration engine | `feat/0.3.0b-config-engine` | Configuration module contract (inspect current value, plan, apply, verify, restore) with shared contract tests like 0025; DB migration 2: settings ownership with previous values (0032); planner, apply, `remove`, `diff`, `history` and the report handle settings; plans list setting changes (`<secret>` / `<personal>` masked) | Plans and history show settings |
+| **0.3.0-c** First modules | `feat/0.3.0c-git-shell` | Git module: `user.name`, `user.email`, `init.defaultBranch`, `alias.*` in the user's global config, through `git config --global` argv only; login-shell module (question 2), only shells listed in `/etc/shells` and installed through the catalog; catalog adds `zsh` and `fish` with `login_shell`, `git` gets its parameters | New capabilities |
+| **0.3.0-d** mise | `feat/0.3.0d-mise` | `mise` component (if in the 26.04 archive, question 3) and mise adapter (0034) with capabilities and contract tests on outputs recorded on the VM; catalog adds `node`, `python`, `go` runtimes with a `mise` install entry; version constraints mapped to mise versions; experimental flag | New install method (experimental) |
+| **0.3.0-e** Safety and release | `feat/0.3.0e-release` | Secret and personal-data canaries across export, plan text and JSON, logs, history, report and web API; e2e extended (Git settings set, drift, restore; login shell; mise runtime if available); upgrade script from 0.2.0; docs (portability spec v2, catalog spec v3, security model), CHANGELOG, version 0.3.0 | — |
+
+Each checkpoint is one stacked branch pushed by Claude (0030). The owner reviews and tests the whole milestone at the
+end, as for 0.2.0.
+
+### Exit gate for 0.3.0
+- CI and locally on Python 3.13 and 3.14: `pytest`, `ruff check`, `ruff format --check`, `mypy`; coverage ≥ 90 %;
+  generated profile v2 and catalog v3 schemas in sync.
+- Tests: every v1 fixture and example imports and plans the same as in 0.2.0; settings contract tests for each module;
+  canary tests (0033); restore never overwrites a value changed by someone else.
+- **Owner, Ubuntu 26.04 VM:** `tests/e2e/run.sh` passes with the configuration steps; `upgrade.sh` from 0.2.0 passes;
+  mise e2e passes (otherwise mise stays experimental and the gate notes it); a profile exported with
+  `--include-personal` and without it re-imports as expected.
+
+### Questions for the owner
+1. **Personal data in exports** (0033): leave Git name and e-mail out of exports unless `--include-personal`
+   (recommended: a shared profile should not carry the author's identity by accident), or always export them?
+2. **Changing the login shell**: `chsh -s` as the user (no root, but it asks for the user's password through PAM and
+   needs a terminal), or `sudo usermod --shell` (same password prompt as APT, declared as a privileged operation)?
+   Recommended: `sudo usermod`, because it reuses the sudo flow already tested on the VM and works the same from the
+   GUI later.
+3. **Where mise comes from**: only from the Ubuntu 26.04 archive (recommended; to be checked on the VM with
+   `apt-cache policy mise`), with the mise adapter unavailable if it is not there; or also from mise's own APT
+   repository, which means adding a third-party repository before the 0.5.0 trust model exists (not recommended).
+4. **mise status**: experimental until the VM e2e passes, as Flatpak (recommended), or supported from 0.3.0?
+5. **Scope check**: does this match what the 1.0 brief asks for under typed configuration and runtimes? Anything from
+   the brief to add (an editor setting, dotfiles) or to move to a later milestone?
+
+### Risks
+| Risk | Mitigation |
+|---|---|
+| A setting change damages the user's configuration | Only declared keys, argv only, previous value stored, restore checks the value is still ours |
+| Personal data leaks through a new path (plan, log, web) | One masking function used by every output; canary tests on every output path |
+| mise is missing from the 26.04 archive or its JSON output changes | Checked on the VM first (question 3); outputs recorded as fixtures; experimental flag |
+| Format v2 breaks existing users | Migration from v1 tested on every fixture and example; 0.2.0 reading a v2 file fails cleanly with `unsupported_schema_version` |
+| Login-shell change locks the user out | Only shells in `/etc/shells` and installed; plan states the change; restore available |
+| Milestone too large for one review | Five checkpoints; d (mise) can move to 0.3.1 if question 3 finds no archive package |
+
+## Completed: 0.2.0 — Engine and catalog contracts
 
 Goal: give the code the internal contracts that 0.3.0 (configuration, mise) and later adapters need, without
 changing what users see. After 0.2.0 the engine has typed domain objects, use cases in separate modules, a
