@@ -6,9 +6,9 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 
 from .document import ID_PATTERN, Id, Model, Profile, Text, load_data
 from .errors import Finding, WorkstationError
@@ -21,14 +21,45 @@ _PACKAGE = {
 BUNDLED = Path(__file__).parent / "data" / "catalog.yaml"
 
 
+CATALOG_VERSION = 2  # format written by the bundled catalog; files in format 1 still load (decision 0028)
+
+
 class Support(Model):
     distribution: Id
     releases: list[str]
 
 
+# What each install method implies; a v2 entry must declare the same values, a v1 entry gets them.
+METHOD_FACTS: dict[str, dict[str, str]] = {
+    "apt": {
+        "source": "ubuntu-archive",
+        "privileges": "root",
+        "removal": "keeps-configuration",
+        "verification": "dpkg-status",
+    },
+    "flatpak": {
+        "source": "flathub",
+        "privileges": "user",
+        "removal": "keeps-runtimes-and-data",
+        "verification": "flatpak-list",
+    },
+}
+
+
 class Install(Model):
     method: Literal["apt", "flatpak"]
     package: str
+    source: Literal["ubuntu-archive", "flathub"]  # where the software comes from
+    privileges: Literal["root", "user"]  # root: installed through sudo, package scripts run as root
+    removal: Literal["keeps-configuration", "keeps-runtimes-and-data"]  # what `workstation remove` leaves behind
+    verification: Literal["dpkg-status", "flatpak-list"]  # how an install is confirmed afterwards
+
+    @model_validator(mode="after")
+    def _matches_method(self) -> Install:
+        facts = METHOD_FACTS[self.method]
+        if wrong := [k for k, v in facts.items() if getattr(self, k) != v]:
+            raise ValueError(f"{self.method} entries must declare {', '.join(f'{k}: {facts[k]}' for k in wrong)}")
+        return self
 
 
 class Component(Model):
@@ -39,9 +70,26 @@ class Component(Model):
     install: Annotated[list[Install], Field(min_length=1)]
     dependencies: list[Id] = []
     conflicts: list[Id] = []
+    # SPDX expression or "LicenseRef-proprietary". Required for proprietary and Flatpak entries; archive packages
+    # without it are described by the package's Debian copyright file (owner decision, 0.2.0 plan question 2).
+    license: Annotated[Text, Field(max_length=128)] | None = None
+    proprietary: bool = False
+    homepage: Annotated[str, Field(pattern=r"^https://[^\s]+$", max_length=256)] | None = None
+
+    @model_validator(mode="after")
+    def _license_where_required(self) -> Component:
+        if self.license is None and (self.proprietary or any(i.method == "flatpak" for i in self.install)):
+            raise ValueError("license is required for proprietary and Flatpak entries")
+        return self
 
     def supports(self, platform: Platform) -> bool:
         return any(s.distribution == platform.distribution and platform.release in s.releases for s in self.platforms)
+
+    def license_text(self) -> str:
+        if self.license:
+            return self.license
+        apt = [i.package for i in self.install if i.method == "apt"]
+        return f"see /usr/share/doc/{apt[0]}/copyright" if apt else "unknown"
 
 
 class Stack(Model):
@@ -54,9 +102,60 @@ class Stack(Model):
 
 
 class CatalogFile(Model):
-    schema_version: Literal[1]
+    """Catalog format 2, the one the bundled catalog uses and catalog-v2.schema.json describes."""
+
+    schema_version: Literal[2]
     components: list[Component] = []
     stacks: list[Stack] = []
+
+
+class _InstallV1(Model):
+    method: Literal["apt", "flatpak"]
+    package: str
+
+
+class _ComponentV1(Model):
+    id: Id
+    name: Text
+    category: Id
+    platforms: Annotated[list[Support], Field(min_length=1)]
+    install: Annotated[list[_InstallV1], Field(min_length=1)]
+    dependencies: list[Id] = []
+    conflicts: list[Id] = []
+
+
+class _CatalogFileV1(Model):
+    schema_version: Literal[1]
+    components: list[_ComponentV1] = []
+    stacks: list[Stack] = []
+
+
+def _parse_catalog(raw: bytes) -> CatalogFile:
+    data = load_data(raw)
+    version = data.get("schema_version") if isinstance(data, dict) else None
+    if version != 1:
+        return CatalogFile.model_validate(data)
+    old = _CatalogFileV1.model_validate(data)
+    components = []
+    for c in old.components:
+        fields = c.model_dump()
+        fields["install"] = [Install.model_validate({**i, **METHOD_FACTS[i["method"]]}) for i in fields["install"]]
+        fields["platforms"] = c.platforms
+        if any(i.method == "flatpak" for i in fields["install"]):
+            fields["license"] = "unknown"  # format 1 had no license field
+        components.append(Component(**fields))
+    return CatalogFile(schema_version=2, components=components, stacks=list(old.stacks))
+
+
+def catalog_schema() -> dict[str, Any]:
+    """JSON Schema of catalog format 2, as published in schemas/catalog-v2.schema.json."""
+    schema = CatalogFile.model_json_schema()
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/catalog-v2.schema.json",
+        "title": "Workstation Manager catalog, format 2",
+        **schema,
+    }
 
 
 @dataclass
@@ -78,7 +177,7 @@ def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
         try:
             raw = path.read_bytes()
             digest.update(hashlib.sha256(raw).digest())
-            parsed = CatalogFile.model_validate(load_data(raw))
+            parsed = _parse_catalog(raw)
         except (OSError, ValidationError, WorkstationError) as exc:
             raise WorkstationError("catalog_invalid", f"{path}: {exc}") from exc
         for component in parsed.components:

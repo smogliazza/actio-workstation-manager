@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from .domain import Finding, has_errors
+
+__all__ = ["EXIT_BLOCKED", "EXIT_EXECUTION", "EXIT_INPUT", "Finding", "WorkstationError", "has_errors"]
 
 EXIT_EXECUTION = 1
 EXIT_INPUT = 2
@@ -15,14 +17,3 @@ class WorkstationError(Exception):
         self.code = code
         self.message = message
         self.exit_code = exit_code
-
-
-@dataclass(frozen=True)
-class Finding:
-    code: str
-    message: str
-    severity: str = "error"  # "error" | "warning"
-
-
-def has_errors(findings: list[Finding]) -> bool:
-    return any(f.severity == "error" for f in findings)

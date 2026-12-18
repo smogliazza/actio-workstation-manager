@@ -28,20 +28,20 @@ cli  ──►  services  ──►  domain
 
 Three model sets stay separate: **document models** (public format, versioned), **domain models**, and **database rows**. A database change must not change the file format.
 
-## As built (0.1.0)
-The target shape above is not yet reflected one-to-one in modules. Current mapping:
+## As built (0.2.0 in progress)
+Current mapping of the target shape to modules:
 
-| Target module | 0.1.0 location |
+| Target module | Location |
 |---|---|
-| domain | No separate layer: catalog models (`catalog.py`) and dataclasses in `service.py` / `adapters/__init__.py` act as domain types; ownership rows are plain dicts |
-| portability | `document.py` (format v1, strict parsing, export) |
-| catalog | `catalog.py` (loading, validation, dependency order, resolution) |
-| engine | `service.py` (planning, execution, capture, drift, doctor, all in one class) |
+| domain | `domain.py`: frozen dataclasses (finding, package state, request, change, ownership record, operation, operation result, plan) and ownership constants; no I/O. What a profile asks for after resolution is `catalog.Selected` |
+| portability | `document.py` (format v1, strict parsing, export); `migrations.py` (in-memory profile migrations, decision 0027) |
+| catalog | `catalog.py` (formats 1 and 2, provenance, loading, validation, dependency order, resolution; decision 0028) |
+| engine | `services/`: one module per use case (`profiles`, `planning`, `execution`, `inspection`, `drift`, `diagnostics`) sharing a `Context`; each use case observes the system once through `inspection.Snapshot` |
 | adapters | `adapters/apt.py`, `adapters/flatpak.py` (experimental), contract in `adapters/__init__.py` |
 | platform | `system.py` (process runner, platform detection, Debian versions) |
 | persistence | `store.py` (SQLite, versioned with `PRAGMA user_version` and migrated with a backup, decision 0026; stores profiles as format-v1 documents; history with per-operation rows) |
-| services / interfaces | `service.py`, `cli.py`, `web.py`, `data/` (catalog and page) |
+| services / interfaces | `service.py` (thin façade with the methods the CLI, web page and tests use), `cli.py`, `web.py`, `data/` (catalog and page) |
 
-Python >= 3.13; runtime dependencies pydantic and PyYAML. Splitting `service.py` and introducing typed domain objects
-is planned for 0.2.0 ([implementation plan](../project/implementation-plan.md)). Departures from the originally
+Python >= 3.13; runtime dependencies pydantic and PyYAML. Domain types and use-case modules follow decision 0024;
+the store keeps database rows and services map them to domain records (decision 0002). Departures from the originally
 proposed stack are recorded in [decisions](../decisions/README.md) (0013, 0014).

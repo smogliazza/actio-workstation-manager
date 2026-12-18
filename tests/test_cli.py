@@ -3,27 +3,10 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from workstation_manager import cli
 
 ROOT = Path(__file__).parent.parent
 EXAMPLE = ROOT / "examples" / "backend-developer.yaml"
-
-
-@pytest.fixture
-def run(service, monkeypatch, capsys):
-    """Run the CLI against the fake-system service; returns (exit code, stdout, stderr)."""
-    monkeypatch.setattr(cli, "Service", lambda **kwargs: service)
-
-    def invoke(*argv, answer=None):
-        if answer is not None:
-            monkeypatch.setattr("builtins.input", lambda prompt: answer)
-        code = cli.main(list(argv))
-        out, err = capsys.readouterr()
-        return code, out, err
-
-    return invoke
 
 
 def test_refuses_to_run_as_root(monkeypatch, capsys):
@@ -52,7 +35,20 @@ def test_catalog_listing_and_show(run):
     code, out, _ = run("catalog")
     assert code == 0 and "cli-essentials" in out and "git" in out
     code, out, _ = run("--json", "catalog", "git")
-    assert code == 0 and json.loads(out)["install"] == [{"method": "apt", "package": "git"}]
+    shown = json.loads(out)
+    assert code == 0 and shown["install"] == [
+        {
+            "method": "apt",
+            "package": "git",
+            "source": "ubuntu-archive",
+            "privileges": "root",
+            "removal": "keeps-configuration",
+            "verification": "dpkg-status",
+        }
+    ]
+    assert shown["license"] == "see /usr/share/doc/git/copyright" and shown["source"] == "bundled"
+    code, out, _ = run("--json", "catalog", "postman")
+    assert json.loads(out)["license"] == "LicenseRef-proprietary" and json.loads(out)["proprietary"] is True
     code, _, err = run("catalog", "nope")
     assert code == 2 and "component_unknown" in err
 

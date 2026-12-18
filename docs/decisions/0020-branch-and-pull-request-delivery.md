@@ -1,6 +1,6 @@
 # 0020. Delivery through local branches and pull requests; ZIP snapshots deprecated
 
-- Status: Accepted (owner decision)
+- Status: Accepted (owner decision); amended by 0030 (Claude commits and pushes checkpoint branches)
 - Date: 2026-12-17
 
 ## Context

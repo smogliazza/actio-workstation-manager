@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import errno
 import json
-import os
 import re
-import tempfile
 import unicodedata
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -15,6 +12,8 @@ import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .errors import WorkstationError
+from .files import atomic_write
+from .migrations import migrate_profile
 
 SCHEMA_VERSION = 1
 MAX_BYTES = 256 * 1024
@@ -174,9 +173,7 @@ def parse_profile(raw: bytes, fmt: str = "yaml") -> Profile:
     version = data.get("schema_version")
     if type(version) is not int:
         raise WorkstationError("schema_invalid", "schema_version must be an integer")
-    if version != SCHEMA_VERSION:
-        hint = "upgrade Workstation Manager" if version > SCHEMA_VERSION else "no migration exists"
-        raise WorkstationError("unsupported_schema_version", f"schema version {version}: {hint}")
+    data, _ = migrate_profile(data, SCHEMA_VERSION)
     try:
         return Profile.model_validate(data)
     except ValidationError as exc:
@@ -222,54 +219,12 @@ def sensitive_findings(profile: Profile) -> list[str]:
     return [label for label, pattern in _SENSITIVE.items() if re.search(pattern, text)]
 
 
-# os.link fails with these on file systems without hard links (vfat, exFAT, some FUSE mounts).
-_NO_HARD_LINKS = {errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV}
-
-
-def _publish(temp: str, path: Path, force: bool) -> None:
-    """Move the finished temporary file into place without ever exposing a partial file."""
-    if force:
-        os.replace(temp, path)
-        return
-    try:
-        os.link(temp, path)  # fails atomically if the target exists
-    except OSError as exc:
-        if exc.errno not in _NO_HARD_LINKS:
-            raise
-        # No hard links: reserve the name exclusively (fails if it exists), then replace it atomically.
-        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
-        os.replace(temp, path)
-
-
-def _sync_directory(directory: Path) -> None:
-    try:
-        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
-    except OSError:
-        return
-    try:
-        os.fsync(fd)
-    except OSError:
-        pass  # some file systems cannot sync directories; the data itself was synced
-    finally:
-        os.close(fd)
-
-
 def write_profile(profile: Profile, path: Path, force: bool = False) -> None:
     fmt = format_of(path)
     content = dump_profile(profile, fmt)
     parse_profile(content.encode(), fmt)  # never publish a file we could not import
     try:
-        fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".ws-export-")  # mode 0600
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(content)
-                handle.flush()
-                os.fsync(handle.fileno())
-            _publish(temp, path, force)
-            _sync_directory(path.parent)
-        finally:
-            if os.path.exists(temp):
-                os.unlink(temp)
+        atomic_write(path, content, force)
     except FileExistsError as exc:
         raise WorkstationError("file_exists", f"{path} exists; use --force to overwrite") from exc
     except OSError as exc:

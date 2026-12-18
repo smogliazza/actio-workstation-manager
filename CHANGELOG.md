@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - unreleased (in progress)
+## 0.2.0 - unreleased (code complete 2026-12-18; pending the owner's exit gate)
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction
   per step; before migrating, a copy is saved as `state.db.bak-v<old version>` (mode 0600). A database written by a
   newer release is refused and left untouched (`store_too_new`); a failed step rolls back
@@ -9,6 +9,38 @@
   and the outcome; `workstation history` lists them under each run, and `--json history` adds `run` and
   `operations` keys. A run that is interrupted stays `running`; methods that never ran after a failure are
   `not_run`.
+- refactor: typed domain layer (`domain.py`) and one module per use case under `services/`, behind the unchanged
+  `Service` façade (decision 0024). `errors.Finding` and the adapter data types are re-exported from their old
+  places. Plans, previews, exports, history and errors are byte-for-byte identical to 0.2.0-a in a comparison of
+  seven fake-system scenarios.
+- perf: each use case observes the system once (audit finding B15): package states, candidates, mechanism checks
+  and version comparisons are queried once and reused. With the fake system, a four-component plan went from 11
+  commands to 5, `apply` from 13 to 6, `diff` from 2 to 1; mechanisms with no package in the profile are not queried.
+- feat(adapters): adapters declare capabilities (exact simulation, version pinning, privileged, package lists,
+  capture) and the engine reads them instead of mechanism names (decision 0025). Plans with Flatpak installs warn
+  `simulation_approximate` (runtimes are not listed); `--json plan` adds `privileged` (mechanisms whose changes run
+  as root); the "runs maintainer scripts as root" line and `would_remove` messages use the mechanism's label.
+- test(adapters): one contract suite runs against APT and Flatpak; `tests/e2e/record-fixtures.sh` records real
+  outputs on a VM (read-only) so the suite can use them.
+- fix(apt): installs and upgrades pass `--force-confdef --force-confold`: a configuration file changed locally is
+  kept instead of prompting or being replaced; the package's version is left as `*.dpkg-dist` (B14, decision 0029).
+- feat(profile): older profile formats are migrated in memory, step by step, before validation; files are never
+  rewritten, and stored profiles go through the same steps when read (decision 0027). Format 1 is the first public
+  format, so no step exists yet; the framework is tested with a test-only format 0.
+- feat(catalog): catalog format 2 declares, per install method, `source`, `privileges`, `removal` and
+  `verification`, and per component `license`, `proprietary` and `homepage` (decision 0028). The bundled catalog
+  uses format 2; format 1 files still load. `schemas/catalog-v2.schema.json` is generated from the models; tests and
+  CI check it. `workstation catalog <id>` shows these fields, the license (or the Debian copyright file) and the
+  catalog file. VS Code and Postman are marked proprietary.
+- note: plans saved before upgrading are refused with `catalog_changed` (the bundled catalog changed); plan again.
+- feat(doctor): `workstation doctor --report FILE [--force]` writes a JSON diagnostic report: version, platform,
+  tool versions, findings, database version, catalog summary, the last 10 runs with their operations and the end
+  of the last two logs. Home directory, user name, host name, e-mail addresses, tokens, credentials in URLs,
+  `password=`-style values and private keys are removed; the file is written atomically with mode 0600 and never
+  overwritten without `--force`. A secret-canary test guards it.
+- refactor: atomic file writing moved to `files.py`, shared by export and the report.
+- test(e2e): `tests/e2e/upgrade.sh` checks the upgrade from 0.1.1 on a VM.
+- chore: version 0.2.0.
 
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).

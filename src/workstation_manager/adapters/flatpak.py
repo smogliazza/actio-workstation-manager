@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import IO
 
 from ..system import Runner
-from . import Change, PackageState, Request, Unreachable
+from . import Capabilities, Change, PackageState, Request, Unreachable
 
 REMOTE = "flathub"
 SETUP = "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -20,6 +20,15 @@ _NOT_FOUND = ("can't find ref", "no such ref", "nothing matches", "not found")
 
 class FlatpakAdapter:
     method = "flatpak"
+    # No dry run (runtimes are not listed) and no pinning: installs the remote's current version.
+    capabilities = Capabilities(
+        label="Flatpak",
+        exact_simulation=False,
+        version_pinning=False,
+        privileged=False,
+        package_lists=False,
+        capture=True,
+    )
 
     def __init__(self, runner: Runner) -> None:
         self.runner = runner

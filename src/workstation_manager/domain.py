@@ -1,0 +1,128 @@
+"""Domain types: what the engine reasons about, independent of files, databases and install mechanisms.
+
+Document models (the public profile format) live in `document.py`, database rows in `store.py`; services translate
+between them and these types (docs/decisions/0002, 0024). Nothing here does I/O or imports other package modules.
+What a profile asks for, after catalog resolution, is `catalog.Selected` (one install method of one component).
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+# Ownership of an installed package, as recorded in local state.
+INSTALLED_BY_US = "installed_by_us"  # Workstation Manager installed it, so it may remove it
+PREEXISTING = "preexisting"  # it was there before; never removed by Workstation Manager
+
+EXPERIMENTAL = frozenset({"flatpak"})  # install methods outside the supported feature matrix (docs/decisions/0022)
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    message: str
+    severity: str = "error"  # "error" | "warning"
+
+
+def has_errors(findings: list[Finding]) -> bool:
+    return any(f.severity == "error" for f in findings)
+
+
+@dataclass(frozen=True)
+class PackageState:
+    """Observed state of one package on this machine."""
+
+    status: str  # "installed" | "missing" | "partial"
+    version: str = ""
+    note: str = ""  # something worth a warning, for example pending dpkg triggers
+
+
+@dataclass(frozen=True)
+class Request:
+    package: str
+    version: str  # candidate to pin; "" when the mechanism cannot pin
+
+
+@dataclass(frozen=True)
+class Change:
+    """One package change a mechanism reports it would make, including transitive dependencies."""
+
+    action: str  # "install" | "upgrade" | "remove"
+    package: str
+    version: str
+    method: str
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    """What an install mechanism can do; the engine reads these instead of mechanism names (decision 0025)."""
+
+    label: str  # name shown to users, for example "APT"
+    exact_simulation: bool  # simulate() lists every package that will change, dependencies included
+    version_pinning: bool  # install() installs exactly the planned version
+    privileged: bool  # changes run as root (through sudo); package scripts run as root
+    package_lists: bool  # relies on local package lists whose age matters (freshness_warning)
+    capture: bool  # manual_packages() lists what the user installed explicitly
+
+
+@dataclass(frozen=True)
+class OwnershipRecord:
+    component: str
+    method: str
+    package: str
+    ownership: str  # INSTALLED_BY_US | PREEXISTING
+    version: str
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.method, self.package)
+
+
+@dataclass(frozen=True)
+class Operation:
+    """A step of a plan, for one component."""
+
+    action: str  # "install" | "upgrade" | "keep"
+    method: str
+    package: str
+    version: str
+    component: str
+    source: str = "bundled"  # catalog file of a custom component
+
+
+@dataclass(frozen=True)
+class OperationResult:
+    """What happened to one package during a run, as recorded in the history."""
+
+    component: str
+    method: str
+    package: str
+    action: str  # "adopt" | "install" | "upgrade" | "remove"
+    version_before: str
+    version_after: str
+    outcome: str  # "success" | "failed" | "not_run"
+
+
+@dataclass(frozen=True)
+class Plan:
+    profile: str
+    recommends: bool
+    operations: list[Operation] = field(default_factory=list)
+    changes: list[Change] = field(default_factory=list)  # includes transitive dependencies
+    satisfied: list[Operation] = field(default_factory=list)
+    adopt: list[Operation] = field(default_factory=list)  # satisfied, not yet recorded: apply records them
+    deferred: list[str] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
+    digest: str = ""
+    privileged: list[str] = field(default_factory=list)  # labels of mechanisms whose changes run as root
+
+    @property
+    def plan_id(self) -> str:
+        return self.digest[:12]
+
+    @property
+    def blocked(self) -> bool:
+        return has_errors(self.findings)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {**asdict(self), "plan_id": self.plan_id, "blocked": self.blocked}

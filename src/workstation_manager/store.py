@@ -137,6 +137,10 @@ class Store:
         with self._db() as db:
             db.execute(sql, args)
 
+    def version(self) -> int:
+        """Database schema version (PRAGMA user_version)."""
+        return int(self._rows("PRAGMA user_version")[0][0])
+
     def save_profile(self, name: str, document: str) -> None:
         self._write("INSERT OR REPLACE INTO profiles VALUES(?,?,?)", name, document, now())
 

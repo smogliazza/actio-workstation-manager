@@ -57,8 +57,7 @@ def _plan_lines(plan: Plan) -> list[str]:
     if plan.blocked:
         lines.append("Plan is blocked.")
     else:
-        if any(c.method == "apt" for c in plan.changes):
-            lines.append("APT packages run their maintainer scripts as root.")
+        lines += [f"{label} packages run their maintainer scripts as root." for label in plan.privileged]
         lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
     return lines
 
@@ -132,7 +131,11 @@ def _run(args: argparse.Namespace) -> int:
             item: Component | Stack | None = catalog.components.get(args.show) or catalog.stacks.get(args.show)
             if item is None:
                 raise WorkstationError("component_unknown", f"not in the catalog: {args.show}")
-            print(json.dumps(item.model_dump(mode="json"), indent=2))
+            shown = item.model_dump(mode="json")
+            if isinstance(item, Component):
+                shown["license"] = item.license_text()
+                shown["source"] = catalog.sources.get(item.id, "bundled")
+            print(json.dumps(shown, indent=2))
         else:
             data = {"stacks": sorted(catalog.stacks), "components": sorted(catalog.components)}
             lines = ["Stacks:"] + [f"  {s.id:22} {s.name}" for s in catalog.stacks.values()]
@@ -187,7 +190,13 @@ def _run(args: argparse.Namespace) -> int:
         return EXIT_BLOCKED if findings else 0
     elif command == "doctor":
         findings = service.doctor()
-        _emit(args, [asdict(f) for f in findings], _findings(findings) or ["no problems found"])
+        lines = _findings(findings) or ["no problems found"]
+        if args.report:
+            service.write_report(args.report, findings, args.force)
+            lines.append(
+                f"Report written to {args.report}. Personal data was removed automatically; review it before sharing."
+            )
+        _emit(args, [asdict(f) for f in findings], lines)
         return EXIT_BLOCKED if has_errors(findings) else 0
     elif command == "history":
         rows = service.store.history()
@@ -246,7 +255,9 @@ def build_parser() -> argparse.ArgumentParser:
     capture.add_argument("--include", type=_ids, default=[], help="comma-separated component ids")
     capture.add_argument("--replace", action="store_true")
     sub.add_parser("diff", help="report drift (read-only)").add_argument("name")
-    sub.add_parser("doctor", help="check the environment")
+    doctor = sub.add_parser("doctor", help="check the environment")
+    doctor.add_argument("--report", type=Path, metavar="FILE", help="also write a diagnostic report to share")
+    doctor.add_argument("--force", action="store_true", help="overwrite FILE")
     sub.add_parser("history", help="operation history")
     sub.add_parser("gui", help="local web interface").add_argument("--port", type=int, default=8765)
     return parser

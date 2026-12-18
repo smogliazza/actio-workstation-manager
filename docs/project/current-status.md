@@ -1,6 +1,7 @@
 # Current status
 
-**Version 0.1.1**, all work merged to `main` (pull requests #1 and #2); the `v0.1.1` tag is pending. Updated 2026-12-18.
+**Version 0.2.0** code complete in branch `feat/0.2.0e-diagnostics` (checkpoints b–e stacked on `main`), pending the
+owner's [exit gate](verification/0.2.0-exit-gate.md). 0.1.1 is on `main`; its `v0.1.1` tag is pending. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -10,7 +11,12 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Merged (pull requests #1, #2) |
 | VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
 | Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; owner tags `v0.1.1` |
-| 0.2.0-a | Versioned database migrations with backup; per-operation history | Done in branch `feat/0.2.0a-db-migrations` (includes the 0.2.0 plan), **awaiting owner review** |
+| 0.2.0-a | Versioned database migrations with backup; per-operation history | Merged (pull request #3) |
+| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Pushed: `refactor/0.2.0b-domain-services` |
+| 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
+| 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
+| 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Pushed: `feat/0.2.0e-diagnostics` |
+| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Owner**: [checklist](verification/0.2.0-exit-gate.md) |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -19,6 +25,20 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, 0.2.0 checkpoints c–e, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target
+platform): `pytest` 161 passed and 1 skipped on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .`,
+`mypy` clean; `actionlint` and `shellcheck` clean. The secret-canary test fails when redaction is disabled. Without
+changing the system: 0.1.1 built from commit `bfb5b5f` wrote a database that 0.2.0 migrated (version 1, backup
+`state.db.bak-v0`), and a report from it contained neither the user nor the host name. Not run on the VM yet:
+`run.sh`, `upgrade.sh`, `record-fixtures.sh`.
+
+2026-12-18, 0.2.0-b, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
+`pytest` 114 passed on Python 3.13.18 and 3.14.11, the 107 earlier tests unchanged; `ruff check .`,
+`ruff format --check .`, `mypy` clean; coverage 96 %. JSON output of preview, plan (including plan ids), apply
+errors, diff, inspect, export, history and removal compared between `main` (0.2.0-a) and the branch in seven
+fake-system scenarios: identical. The call-count tests fail on `main` and pass on the branch. The wheel contains
+`domain.py` and `services/`, and its CLI runs. Not run on the VM yet.
+
 2026-12-18, 0.2.0-a, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
 `pytest` 107 passed on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .` and `mypy` clean; line
 coverage 96 % (store 98 %). Migration tests start from a database written by the 0.1.1 code
@@ -65,6 +85,10 @@ Reported by 0.1.0, not re-run since:
 - Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
 
 ## Known issues
+- 0.2.0-d: the licenses of the four Flathub entries (VS Code and Postman proprietary, DBeaver Apache-2.0, Bruno MIT)
+  were entered from upstream knowledge and not yet checked against Flathub's metadata (`flatpak remote-info`).
+- 0.2.0-d: the planned database hook for migrating stored profiles is not needed: stored profiles are parsed by the
+  same code as files, so they migrate on read (tested).
 - Fixed in 0.1.1-b: B1–B11 of the [audit](audits/2026-12-17-1.0-continuation-audit.md) §4.
 - Found on the VM and fixed: flatpak 1.16 says `Can't find ref …` for a missing app, which B6 did not
   recognise, so a missing app would have been deferred as "unreachable" instead of reported; the old e2e script
@@ -73,21 +97,21 @@ Reported by 0.1.0, not re-run since:
   to investigate.
 - `remove` of a Flatpak app leaves the shared runtimes it pulled in (flatpak's normal behaviour); reclaim space
   with `flatpak uninstall --user --unused`.
-- Deferred to 0.2.0: B14 dpkg conffile policy, B15 repeated subprocess calls.
+- Fixed in 0.2.0-b: B15 repeated subprocess calls (one observation per use case). Still open: `inspect` runs
+  `flatpak list` twice (state and capture candidates). It is a local, fast command; kept to leave adapters stateless.
+- Fixed in 0.2.0-c: B14 dpkg conffile policy (not yet exercised on a VM).
 - A custom catalog cannot redefine a bundled package (consequence of the B1 fix); extending a bundled entry to
   another release requires a change to the bundled catalog.
 - Flatpak (experimental) runtimes are not listed in plans. Constraints compare upstream versions; only the APT
   candidate is considered; no downgrades. Secret detection in name/description is heuristic.
 
 ## Not implemented
-Typed component configuration, profile migrations, remote Git catalogs, catalog provenance metadata,
-diagnostic report export, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
+Typed component configuration, remote Git catalogs, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
 ## Platform facts (checked in documentation on 2026-12-16, not tested)
 Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
 
 ## Next
-- 0.1.1: the owner tags `v0.1.1`, sets the release date in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap
-  ([checklist](verification/0.1.1-exit-gate.md) §4).
-- 0.2.0-a: owner reviews branch `feat/0.2.0a-db-migrations` (it also carries the approved plan and decisions
-  0024–0029). Then checkpoint b (domain layer and use-case modules, B15).
+- Owner: [0.2.0 exit gate](verification/0.2.0-exit-gate.md) (pull request from `feat/0.2.0e-diagnostics`, CI, VM
+  scripts), then merge and tag `v0.2.0`; tag `v0.1.1` on its merge commit as well.
+- Claude: record the gate results, add the recorded outputs to the contract tests, then propose the 0.3.0 plan.
