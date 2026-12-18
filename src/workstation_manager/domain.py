@@ -54,6 +54,18 @@ class Change:
 
 
 @dataclass(frozen=True)
+class Capabilities:
+    """What an install mechanism can do; the engine reads these instead of mechanism names (decision 0025)."""
+
+    label: str  # name shown to users, for example "APT"
+    exact_simulation: bool  # simulate() lists every package that will change, dependencies included
+    version_pinning: bool  # install() installs exactly the planned version
+    privileged: bool  # changes run as root (through sudo); package scripts run as root
+    package_lists: bool  # relies on local package lists whose age matters (freshness_warning)
+    capture: bool  # manual_packages() lists what the user installed explicitly
+
+
+@dataclass(frozen=True)
 class OwnershipRecord:
     component: str
     method: str
@@ -102,6 +114,7 @@ class Plan:
     deferred: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     digest: str = ""
+    privileged: list[str] = field(default_factory=list)  # labels of mechanisms whose changes run as root
 
     @property
     def plan_id(self) -> str:

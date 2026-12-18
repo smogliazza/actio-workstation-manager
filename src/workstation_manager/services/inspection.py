@@ -109,6 +109,7 @@ def machine(ctx: Context) -> dict[str, Any]:
     unrecognized = [
         f"{method}:{package}"
         for method, adapter in ctx.adapters.items()
+        if adapter.capabilities.capture
         for package in adapter.manual_packages()
         if (method, package) not in known
     ]

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import IO, Protocol
 
-from ..domain import Change, PackageState, Request
+from ..domain import Capabilities, Change, PackageState, Request
 
-__all__ = ["Adapter", "Change", "PackageState", "Request", "Unreachable"]
+__all__ = ["Adapter", "Capabilities", "Change", "PackageState", "Request", "Unreachable"]
 
 
 class Unreachable(Exception):
@@ -14,7 +14,14 @@ class Unreachable(Exception):
 
 
 class Adapter(Protocol):
+    """Contract every install mechanism implements; tests/test_adapter_contract.py checks it for each adapter.
+
+    Methods a mechanism cannot really perform still answer conservatively, and `capabilities` says so: for example
+    an approximate `simulate` lists only the requested packages.
+    """
+
     method: str
+    capabilities: Capabilities
 
     def inspect(self, packages: list[str]) -> dict[str, PackageState]: ...
 

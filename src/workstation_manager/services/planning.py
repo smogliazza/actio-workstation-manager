@@ -64,6 +64,8 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
             }
         )
     for method in sorted({i.install.method for i in selection.items}):
+        if not ctx.adapters[method].capabilities.package_lists:
+            continue
         if warning := ctx.adapters[method].freshness_warning():
             selection.findings.append(Finding("package_lists_stale", warning, "warning"))
     if any(i.install.method in EXPERIMENTAL for i in selection.items):
@@ -134,13 +136,24 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
     if not has_errors(findings):
         for kind, adapter in ctx.adapters.items():
             requests = [Request(o.package, o.version) for o in operations if o.method == kind]
-            if requests:
-                changes += adapter.simulate(requests, recommends)
+            if not requests:
+                continue
+            changes += adapter.simulate(requests, recommends)
+            if not adapter.capabilities.exact_simulation:
+                label = adapter.capabilities.label
+                findings.append(
+                    Finding(
+                        "simulation_approximate",
+                        f"{label} cannot simulate: runtimes and other packages it pulls in are not listed",
+                        "warning",
+                    )
+                )
     owned = ownership(ctx.store)
     adopt = [o for o in satisfied if (o.method, o.package) not in owned]
     for change in changes:
         if change.action == "remove":
-            findings.append(Finding("would_remove", f"APT would remove {change.package}"))
+            label = ctx.adapters[change.method].capabilities.label
+            findings.append(Finding("would_remove", f"{label} would remove {change.package}"))
     body = {
         "profile": doc.dump_profile(profile, "json"),
         "operations": [asdict(o) for o in operations],
@@ -149,7 +162,12 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         "deferred": deferred,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
-    plan = Plan(name, recommends, operations, changes, satisfied, adopt, deferred, findings, digest)
+    privileged = [
+        a.capabilities.label
+        for kind, a in ctx.adapters.items()
+        if a.capabilities.privileged and any(c.method == kind for c in changes)
+    ]
+    plan = Plan(name, recommends, operations, changes, satisfied, adopt, deferred, findings, digest, privileged)
     if not plan.blocked:
         ctx.store.save_plan(plan.plan_id, name, {"digest": plan.digest, "catalog": ctx.catalog.fingerprint})
     return plan

@@ -16,6 +16,14 @@
 - perf: each use case observes the system once (audit finding B15): package states, candidates, mechanism checks
   and version comparisons are queried once and reused. With the fake system, a four-component plan went from 11
   commands to 5, `apply` from 13 to 6, `diff` from 2 to 1; mechanisms with no package in the profile are not queried.
+- feat(adapters): adapters declare capabilities (exact simulation, version pinning, privileged, package lists,
+  capture) and the engine reads them instead of mechanism names (decision 0025). Plans with Flatpak installs warn
+  `simulation_approximate` (runtimes are not listed); `--json plan` adds `privileged` (mechanisms whose changes run
+  as root); the "runs maintainer scripts as root" line and `would_remove` messages use the mechanism's label.
+- test(adapters): one contract suite runs against APT and Flatpak; `tests/e2e/record-fixtures.sh` records real
+  outputs on a VM (read-only) so the suite can use them.
+- fix(apt): installs and upgrades pass `--force-confdef --force-confold`: a configuration file changed locally is
+  kept instead of prompting or being replaced; the package's version is left as `*.dpkg-dist` (B14, decision 0029).
 
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).

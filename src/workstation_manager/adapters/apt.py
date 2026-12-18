@@ -9,12 +9,15 @@ from typing import IO
 
 from ..errors import EXIT_BLOCKED, WorkstationError
 from ..system import Runner
-from . import Change, PackageState, Request
+from . import Capabilities, Change, PackageState, Request
 
 _INST = re.compile(r"^Inst (\S+) (?:\[([^\]]*)\] )?\((\S+)")
 _REMV = re.compile(r"^(?:Remv|Purg) (\S+)(?: \[([^\]]*)\])?")
 _ELEVATE = ["sudo", "--", "/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get"]
 _OPTIONS = ["-y", "-o", "DPkg::Lock::Timeout=60"]
+# Never prompt about a configuration file the administrator changed: keep the local file when the package also
+# changed it (the package's version is left as *.dpkg-dist), take the default otherwise (decision 0029, B14).
+_CONFFILES = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
 LISTS = Path("/var/lib/apt/lists")
 STALE_DAYS = 7
 
@@ -32,6 +35,9 @@ def parse_simulation(output: str) -> list[Change]:
 
 class AptAdapter:
     method = "apt"
+    capabilities = Capabilities(
+        label="APT", exact_simulation=True, version_pinning=True, privileged=True, package_lists=True, capture=True
+    )
 
     def __init__(self, runner: Runner, lists_dir: Path = LISTS) -> None:
         self.runner = runner
@@ -105,7 +111,7 @@ class AptAdapter:
         return self._simulate(args)
 
     def install(self, requests: list[Request], recommends: bool, log: IO[str]) -> int:
-        argv = [*_ELEVATE, "install", *_OPTIONS, "--no-remove", self._recommends(recommends)]
+        argv = [*_ELEVATE, "install", *_OPTIONS, *_CONFFILES, "--no-remove", self._recommends(recommends)]
         return self.runner.stream([*argv, *self._targets(requests)], log)
 
     def simulate_remove(self, package: str) -> list[Change]:

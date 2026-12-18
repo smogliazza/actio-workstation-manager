@@ -11,7 +11,8 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
 | Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; owner tags `v0.1.1` |
 | 0.2.0-a | Versioned database migrations with backup; per-operation history | Merged (pull request #3) |
-| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Done in branch `refactor/0.2.0b-domain-services`, **awaiting owner review** |
+| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Pushed: `refactor/0.2.0b-domain-services` |
+| 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -82,8 +83,8 @@ Reported by 0.1.0, not re-run since:
 - `remove` of a Flatpak app leaves the shared runtimes it pulled in (flatpak's normal behaviour); reclaim space
   with `flatpak uninstall --user --unused`.
 - Fixed in 0.2.0-b: B15 repeated subprocess calls (one observation per use case). Still open: `inspect` runs
-  `flatpak list` twice (state and capture candidates), inside the Flatpak adapter; checkpoint c revisits adapters.
-- Deferred to 0.2.0-c: B14 dpkg conffile policy.
+  `flatpak list` twice (state and capture candidates). It is a local, fast command; kept to leave adapters stateless.
+- Fixed in 0.2.0-c: B14 dpkg conffile policy (not yet exercised on a VM).
 - A custom catalog cannot redefine a bundled package (consequence of the B1 fix); extending a bundled entry to
   another release requires a change to the bundled catalog.
 - Flatpak (experimental) runtimes are not listed in plans. Constraints compare upstream versions; only the APT

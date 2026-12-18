@@ -57,8 +57,7 @@ def _plan_lines(plan: Plan) -> list[str]:
     if plan.blocked:
         lines.append("Plan is blocked.")
     else:
-        if any(c.method == "apt" for c in plan.changes):
-            lines.append("APT packages run their maintainer scripts as root.")
+        lines += [f"{label} packages run their maintainer scripts as root." for label in plan.privileged]
         lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
     return lines
 
