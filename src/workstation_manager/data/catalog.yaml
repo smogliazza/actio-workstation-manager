@@ -371,7 +371,9 @@ components:
   - {method: flatpak, package: com.usebruno.Bruno,
      source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
   dependencies: [flatpak]
-  license: MIT
+  # Flathub metadata (checked 2026-12-18) says LicenseRef-proprietary, although Bruno's core is published under MIT.
+  license: LicenseRef-proprietary
+  proprietary: true
   homepage: https://www.usebruno.com
 - id: ffmpeg
   name: FFmpeg

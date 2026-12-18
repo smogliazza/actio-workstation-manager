@@ -1,0 +1,7 @@
+ripgrep:
+  Installed: (none)
+  Candidate: 15.1.0-1ubuntu1
+  Version table:
+     15.1.0-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+exit 0

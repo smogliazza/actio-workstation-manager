@@ -16,7 +16,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
 | 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Pushed: `feat/0.2.0e-diagnostics` |
-| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Owner**: [checklist](verification/0.2.0-exit-gate.md) |
+| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM: e2e, fixtures and report done 2026-12-18; **pending**: `upgrade.sh` result, CI |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -25,6 +25,22 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, 0.2.0 exit gate, by the owner, on the Multipass VM (Ubuntu 26.04.1 LTS, apt 3.2.2, dpkg 1.23.7,
+sudo-rs 0.2.13, Flatpak 1.16.6):
+- `tests/e2e/run.sh` on branch `feat/0.2.0e-diagnostics`: **E2E PASSED**. sudo-rs prompted; ripgrep and zip were
+  installed through `apply` with the new `--force-confdef --force-confold` options (APT accepted them); history shows
+  per-operation rows (7 adoptions, 2 installs, 1 removal with versions).
+- `tests/e2e/record-fixtures.sh`: outputs now in `tests/fixtures/vm-ubuntu-26.04/` and used by the contract tests.
+  They confirmed the parsing assumptions (dpkg-query exit 1 with unknown names, empty `apt-cache policy` for an unknown
+  package, `Inst`/`Conf`/`Remv` lines, Flatpak `Can't find ref`), and showed that `apt-mark showmanual` excludes
+  packages preinstalled as dependencies (jq), so they are not capture candidates.
+- `workstation doctor --report` from the pipx-installed 0.2.0: no personal data found by the owner or on review;
+  the store written by 0.1.1 the day before was migrated (database version 1); old runs have no operation rows.
+- Licenses of the four Flathub entries checked against Flathub's appstream metadata: VS Code, Postman and Bruno
+  `LicenseRef-proprietary`, DBeaver Community `Apache-2.0` (the catalog said MIT for Bruno; corrected).
+- `upgrade.sh`: the first run stopped before doing anything (all its candidate packages were installed); fixed in
+  `ef095ad`, result pending.
+
 2026-12-18, 0.2.0 checkpoints c–e, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target
 platform): `pytest` 161 passed and 1 skipped on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .`,
 `mypy` clean; `actionlint` and `shellcheck` clean. The secret-canary test fails when redaction is disabled. Without
@@ -85,8 +101,8 @@ Reported by 0.1.0, not re-run since:
 - Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
 
 ## Known issues
-- 0.2.0-d: the licenses of the four Flathub entries (VS Code and Postman proprietary, DBeaver Apache-2.0, Bruno MIT)
-  were entered from upstream knowledge and not yet checked against Flathub's metadata (`flatpak remote-info`).
+- `flatpak remote-info` does not print licenses, so `record-fixtures.sh` cannot check them; they were checked on
+  flathub.org instead.
 - 0.2.0-d: the planned database hook for migrating stored profiles is not needed: stored profiles are parsed by the
   same code as files, so they migrate on read (tested).
 - Fixed in 0.1.1-b: B1–B11 of the [audit](audits/2026-12-17-1.0-continuation-audit.md) §4.
@@ -108,8 +124,9 @@ Reported by 0.1.0, not re-run since:
 ## Not implemented
 Typed component configuration, remote Git catalogs, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
-## Platform facts (checked in documentation on 2026-12-16, not tested)
-Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
+## Platform facts
+Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.04.1 (2026-12-18): apt 3.2.2,
+dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
 - Owner: [0.2.0 exit gate](verification/0.2.0-exit-gate.md) (pull request from `feat/0.2.0e-diagnostics`, CI, VM
