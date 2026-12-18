@@ -24,6 +24,15 @@
   outputs on a VM (read-only) so the suite can use them.
 - fix(apt): installs and upgrades pass `--force-confdef --force-confold`: a configuration file changed locally is
   kept instead of prompting or being replaced; the package's version is left as `*.dpkg-dist` (B14, decision 0029).
+- feat(profile): older profile formats are migrated in memory, step by step, before validation; files are never
+  rewritten, and stored profiles go through the same steps when read (decision 0027). Format 1 is the first public
+  format, so no step exists yet; the framework is tested with a test-only format 0.
+- feat(catalog): catalog format 2 declares, per install method, `source`, `privileges`, `removal` and
+  `verification`, and per component `license`, `proprietary` and `homepage` (decision 0028). The bundled catalog
+  uses format 2; format 1 files still load. `schemas/catalog-v2.schema.json` is generated from the models; tests and
+  CI check it. `workstation catalog <id>` shows these fields, the license (or the Debian copyright file) and the
+  catalog file. VS Code and Postman are marked proprietary.
+- note: plans saved before upgrading are refused with `catalog_changed` (the bundled catalog changed); plan again.
 
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).

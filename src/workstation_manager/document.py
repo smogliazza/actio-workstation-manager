@@ -15,6 +15,7 @@ import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .errors import WorkstationError
+from .migrations import migrate_profile
 
 SCHEMA_VERSION = 1
 MAX_BYTES = 256 * 1024
@@ -174,9 +175,7 @@ def parse_profile(raw: bytes, fmt: str = "yaml") -> Profile:
     version = data.get("schema_version")
     if type(version) is not int:
         raise WorkstationError("schema_invalid", "schema_version must be an integer")
-    if version != SCHEMA_VERSION:
-        hint = "upgrade Workstation Manager" if version > SCHEMA_VERSION else "no migration exists"
-        raise WorkstationError("unsupported_schema_version", f"schema version {version}: {hint}")
+    data, _ = migrate_profile(data, SCHEMA_VERSION)
     try:
         return Profile.model_validate(data)
     except ValidationError as exc:

@@ -1,0 +1,264 @@
+{
+  "$defs": {
+    "Component": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Category",
+          "type": "string"
+        },
+        "conflicts": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "dependencies": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "homepage": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "pattern": "^https://[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Homepage"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "install": {
+          "items": {
+            "$ref": "#/$defs/Install"
+          },
+          "minItems": 1,
+          "title": "Install",
+          "type": "array"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "platforms": {
+          "items": {
+            "$ref": "#/$defs/Support"
+          },
+          "minItems": 1,
+          "title": "Platforms",
+          "type": "array"
+        },
+        "proprietary": {
+          "default": false,
+          "title": "Proprietary",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "platforms",
+        "install"
+      ],
+      "title": "Component",
+      "type": "object"
+    },
+    "Install": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "apt",
+            "flatpak"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "privileges": {
+          "enum": [
+            "root",
+            "user"
+          ],
+          "title": "Privileges",
+          "type": "string"
+        },
+        "removal": {
+          "enum": [
+            "keeps-configuration",
+            "keeps-runtimes-and-data"
+          ],
+          "title": "Removal",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "ubuntu-archive",
+            "flathub"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "dpkg-status",
+            "flatpak-list"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "package",
+        "source",
+        "privileges",
+        "removal",
+        "verification"
+      ],
+      "title": "Install",
+      "type": "object"
+    },
+    "Stack": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "optional": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Optional",
+          "type": "array"
+        },
+        "recommended": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Recommended",
+          "type": "array"
+        },
+        "required": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "name"
+      ],
+      "title": "Stack",
+      "type": "object"
+    },
+    "Support": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution": {
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "title": "Distribution",
+          "type": "string"
+        },
+        "releases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Releases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "distribution",
+        "releases"
+      ],
+      "title": "Support",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/catalog-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Catalog format 2, the one the bundled catalog uses and catalog-v2.schema.json describes.",
+  "properties": {
+    "components": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stacks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Stack"
+      },
+      "title": "Stacks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "CatalogFile",
+  "type": "object"
+}

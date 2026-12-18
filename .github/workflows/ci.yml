@@ -48,7 +48,7 @@ jobs:
         run: python -m build
       - name: Check package metadata
         run: python -m twine check --strict dist/*
-      - name: Validate examples against the published JSON Schema
+      - name: Validate examples and the bundled catalog against the published JSON Schemas
         run: |
           python - <<'EOF'
           import json, pathlib, jsonschema, yaml
@@ -57,6 +57,11 @@ jobs:
           for path in sorted(pathlib.Path("examples").glob("*.yaml")):
               jsonschema.validate(yaml.safe_load(path.read_text()), schema)
               print("valid:", path)
+          catalog = json.loads(pathlib.Path("schemas/catalog-v2.schema.json").read_text())
+          jsonschema.Draft202012Validator.check_schema(catalog)
+          bundled = pathlib.Path("src/workstation_manager/data/catalog.yaml")
+          jsonschema.validate(yaml.safe_load(bundled.read_text()), catalog)
+          print("valid:", bundled)
           EOF
       - name: Install the wheel in a clean environment and run it
         run: |

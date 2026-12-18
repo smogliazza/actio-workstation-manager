@@ -1,4 +1,4 @@
-schema_version: 1
+schema_version: 2
 components:
 - id: git
   name: Git
@@ -7,7 +7,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: git}
+  - {method: apt, package: git,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: curl
   name: curl
   category: utilities
@@ -15,7 +16,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: curl}
+  - {method: apt, package: curl,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: wget
   name: Wget
   category: utilities
@@ -23,7 +25,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: wget}
+  - {method: apt, package: wget,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: jq
   name: jq
   category: utilities
@@ -31,7 +34,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: jq}
+  - {method: apt, package: jq,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: tree
   name: tree
   category: utilities
@@ -39,7 +43,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: tree}
+  - {method: apt, package: tree,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: htop
   name: htop
   category: utilities
@@ -47,7 +52,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: htop}
+  - {method: apt, package: htop,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: unzip
   name: UnZip
   category: utilities
@@ -55,7 +61,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: unzip}
+  - {method: apt, package: unzip,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: zip
   name: Zip
   category: utilities
@@ -63,7 +70,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: zip}
+  - {method: apt, package: zip,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: rsync
   name: rsync
   category: utilities
@@ -71,7 +79,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: rsync}
+  - {method: apt, package: rsync,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: tmux
   name: tmux
   category: utilities
@@ -79,7 +88,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: tmux}
+  - {method: apt, package: tmux,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: ripgrep
   name: ripgrep
   category: utilities
@@ -87,7 +97,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: ripgrep}
+  - {method: apt, package: ripgrep,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: fd-find
   name: fd
   category: utilities
@@ -95,7 +106,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: fd-find}
+  - {method: apt, package: fd-find,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: flatpak
   name: Flatpak
   category: utilities
@@ -103,7 +115,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: flatpak}
+  - {method: apt, package: flatpak,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: build-essential
   name: Build essentials
   category: development
@@ -111,7 +124,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: build-essential}
+  - {method: apt, package: build-essential,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: cmake
   name: CMake
   category: development
@@ -119,7 +133,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: cmake}
+  - {method: apt, package: cmake,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: gdb
   name: GDB
   category: development
@@ -127,7 +142,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: gdb}
+  - {method: apt, package: gdb,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: vim
   name: Vim
   category: editors
@@ -135,7 +151,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: vim}
+  - {method: apt, package: vim,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: neovim
   name: Neovim
   category: editors
@@ -143,7 +160,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: neovim}
+  - {method: apt, package: neovim,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: vscode
   name: Visual Studio Code
   category: editors
@@ -151,8 +169,12 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: flatpak, package: com.visualstudio.code}
+  - {method: flatpak, package: com.visualstudio.code,
+     source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
   dependencies: [flatpak]
+  license: LicenseRef-proprietary
+  proprietary: true
+  homepage: https://code.visualstudio.com
 - id: python3
   name: Python 3
   category: languages
@@ -160,7 +182,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: python3}
+  - {method: apt, package: python3,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: python3-venv
   name: Python venv
   category: languages
@@ -168,7 +191,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: python3-venv}
+  - {method: apt, package: python3-venv,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [python3]
 - id: python3-pip
   name: pip
@@ -177,7 +201,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: python3-pip}
+  - {method: apt, package: python3-pip,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [python3]
 - id: pipx
   name: pipx
@@ -186,7 +211,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: pipx}
+  - {method: apt, package: pipx,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [python3]
 - id: nodejs
   name: Node.js
@@ -195,7 +221,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: nodejs}
+  - {method: apt, package: nodejs,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: npm
   name: npm
   category: languages
@@ -203,7 +230,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: npm}
+  - {method: apt, package: npm,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [nodejs]
 - id: default-jdk
   name: Java (default JDK)
@@ -212,7 +240,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: default-jdk}
+  - {method: apt, package: default-jdk,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: php-cli
   name: PHP CLI
   category: languages
@@ -220,7 +249,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: php-cli}
+  - {method: apt, package: php-cli,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: composer
   name: Composer
   category: languages
@@ -228,7 +258,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: composer}
+  - {method: apt, package: composer,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [php-cli]
 - id: golang
   name: Go
@@ -237,7 +268,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: golang-go}
+  - {method: apt, package: golang-go,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: rustc
   name: Rust compiler
   category: languages
@@ -245,7 +277,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: rustc}
+  - {method: apt, package: rustc,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: sqlite3
   name: SQLite
   category: databases
@@ -253,7 +286,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: sqlite3}
+  - {method: apt, package: sqlite3,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: postgresql
   name: PostgreSQL
   category: databases
@@ -261,7 +295,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: postgresql}
+  - {method: apt, package: postgresql,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: mariadb-server
   name: MariaDB
   category: databases
@@ -269,7 +304,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: mariadb-server}
+  - {method: apt, package: mariadb-server,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   conflicts: [mysql-server]
 - id: mysql-server
   name: MySQL
@@ -278,7 +314,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: mysql-server}
+  - {method: apt, package: mysql-server,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   conflicts: [mariadb-server]
 - id: dbeaver
   name: DBeaver Community
@@ -287,8 +324,11 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: flatpak, package: io.dbeaver.DBeaverCommunity}
+  - {method: flatpak, package: io.dbeaver.DBeaverCommunity,
+     source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
   dependencies: [flatpak]
+  license: Apache-2.0
+  homepage: https://dbeaver.io
 - id: docker
   name: Docker Engine
   category: devops
@@ -296,7 +336,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: docker.io}
+  - {method: apt, package: docker.io,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: docker-compose
   name: Docker Compose
   category: devops
@@ -304,7 +345,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: docker-compose-v2}
+  - {method: apt, package: docker-compose-v2,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
   dependencies: [docker]
 - id: postman
   name: Postman
@@ -313,8 +355,12 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: flatpak, package: com.getpostman.Postman}
+  - {method: flatpak, package: com.getpostman.Postman,
+     source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
   dependencies: [flatpak]
+  license: LicenseRef-proprietary
+  proprietary: true
+  homepage: https://www.postman.com
 - id: bruno
   name: Bruno
   category: api-tools
@@ -322,8 +368,11 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: flatpak, package: com.usebruno.Bruno}
+  - {method: flatpak, package: com.usebruno.Bruno,
+     source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
   dependencies: [flatpak]
+  license: MIT
+  homepage: https://www.usebruno.com
 - id: ffmpeg
   name: FFmpeg
   category: multimedia
@@ -331,7 +380,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: ffmpeg}
+  - {method: apt, package: ffmpeg,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: vlc
   name: VLC
   category: multimedia
@@ -339,7 +389,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: vlc}
+  - {method: apt, package: vlc,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: gimp
   name: GIMP
   category: multimedia
@@ -347,7 +398,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: gimp}
+  - {method: apt, package: gimp,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: inkscape
   name: Inkscape
   category: multimedia
@@ -355,7 +407,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: inkscape}
+  - {method: apt, package: inkscape,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: blender
   name: Blender
   category: multimedia
@@ -363,7 +416,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: blender}
+  - {method: apt, package: blender,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: audacity
   name: Audacity
   category: multimedia
@@ -371,7 +425,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: audacity}
+  - {method: apt, package: audacity,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: ardour
   name: Ardour
   category: multimedia
@@ -379,7 +434,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: ardour}
+  - {method: apt, package: ardour,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: obs-studio
   name: OBS Studio
   category: multimedia
@@ -387,7 +443,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: obs-studio}
+  - {method: apt, package: obs-studio,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: kicad
   name: KiCad
   category: embedded
@@ -395,7 +452,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: kicad}
+  - {method: apt, package: kicad,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: arduino
   name: Arduino IDE
   category: embedded
@@ -403,7 +461,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: arduino}
+  - {method: apt, package: arduino,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: openocd
   name: OpenOCD
   category: embedded
@@ -411,7 +470,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: openocd}
+  - {method: apt, package: openocd,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: gcc-arm-none-eabi
   name: Arm GCC toolchain
   category: embedded
@@ -419,7 +479,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: gcc-arm-none-eabi}
+  - {method: apt, package: gcc-arm-none-eabi,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: minicom
   name: Minicom
   category: embedded
@@ -427,7 +488,8 @@ components:
   - distribution: ubuntu
     releases: ['26.04']
   install:
-  - {method: apt, package: minicom}
+  - {method: apt, package: minicom,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 stacks:
 - id: cli-essentials
   version: 1

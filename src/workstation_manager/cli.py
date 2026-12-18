@@ -131,7 +131,11 @@ def _run(args: argparse.Namespace) -> int:
             item: Component | Stack | None = catalog.components.get(args.show) or catalog.stacks.get(args.show)
             if item is None:
                 raise WorkstationError("component_unknown", f"not in the catalog: {args.show}")
-            print(json.dumps(item.model_dump(mode="json"), indent=2))
+            shown = item.model_dump(mode="json")
+            if isinstance(item, Component):
+                shown["license"] = item.license_text()
+                shown["source"] = catalog.sources.get(item.id, "bundled")
+            print(json.dumps(shown, indent=2))
         else:
             data = {"stacks": sorted(catalog.stacks), "components": sorted(catalog.components)}
             lines = ["Stacks:"] + [f"  {s.id:22} {s.name}" for s in catalog.stacks.values()]

@@ -13,6 +13,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-a | Versioned database migrations with backup; per-operation history | Merged (pull request #3) |
 | 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Pushed: `refactor/0.2.0b-domain-services` |
 | 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
+| 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -74,6 +75,10 @@ Reported by 0.1.0, not re-run since:
 - Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
 
 ## Known issues
+- 0.2.0-d: the licenses of the four Flathub entries (VS Code and Postman proprietary, DBeaver Apache-2.0, Bruno MIT)
+  were entered from upstream knowledge and not yet checked against Flathub's metadata (`flatpak remote-info`).
+- 0.2.0-d: the planned database hook for migrating stored profiles is not needed: stored profiles are parsed by the
+  same code as files, so they migrate on read (tested).
 - Fixed in 0.1.1-b: B1–B11 of the [audit](audits/2026-12-17-1.0-continuation-audit.md) §4.
 - Found on the VM and fixed: flatpak 1.16 says `Can't find ref …` for a missing app, which B6 did not
   recognise, so a missing app would have been deferred as "unreachable" instead of reported; the old e2e script
@@ -91,7 +96,7 @@ Reported by 0.1.0, not re-run since:
   candidate is considered; no downgrades. Secret detection in name/description is heuristic.
 
 ## Not implemented
-Typed component configuration, profile migrations, remote Git catalogs, catalog provenance metadata,
+Typed component configuration, remote Git catalogs,
 diagnostic report export, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
 ## Platform facts (checked in documentation on 2026-12-16, not tested)

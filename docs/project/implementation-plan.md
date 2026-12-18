@@ -7,7 +7,7 @@ Status (2026-12-18):
 - **0.2.0**: plan below **APPROVED by the owner on 2026-12-18**, with the recommended answers to the three
   questions (diagnostics report in 0.2.0; license mandatory for new, Flatpak and proprietary entries; keep modified
   conffiles). Checkpoint **a** merged (pull request #3); checkpoint **b** done in branch
-  `refactor/0.2.0b-domain-services`; checkpoint **c** in `feat/0.2.0c-adapter-contract`. Branches are stacked and pushed
+  `refactor/0.2.0b-domain-services`; checkpoint **c** in `feat/0.2.0c-adapter-contract`; checkpoint **d** in `feat/0.2.0d-formats`. Branches are stacked and pushed
   by Claude (decision 0030); the owner tests the whole milestone at the end.
 
 Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0

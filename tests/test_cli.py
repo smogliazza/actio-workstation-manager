@@ -52,7 +52,20 @@ def test_catalog_listing_and_show(run):
     code, out, _ = run("catalog")
     assert code == 0 and "cli-essentials" in out and "git" in out
     code, out, _ = run("--json", "catalog", "git")
-    assert code == 0 and json.loads(out)["install"] == [{"method": "apt", "package": "git"}]
+    shown = json.loads(out)
+    assert code == 0 and shown["install"] == [
+        {
+            "method": "apt",
+            "package": "git",
+            "source": "ubuntu-archive",
+            "privileges": "root",
+            "removal": "keeps-configuration",
+            "verification": "dpkg-status",
+        }
+    ]
+    assert shown["license"] == "see /usr/share/doc/git/copyright" and shown["source"] == "bundled"
+    code, out, _ = run("--json", "catalog", "postman")
+    assert json.loads(out)["license"] == "LicenseRef-proprietary" and json.loads(out)["proprietary"] is True
     code, _, err = run("catalog", "nope")
     assert code == 2 and "component_unknown" in err
 

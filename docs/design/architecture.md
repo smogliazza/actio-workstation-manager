@@ -34,8 +34,8 @@ Current mapping of the target shape to modules:
 | Target module | Location |
 |---|---|
 | domain | `domain.py`: frozen dataclasses (finding, package state, request, change, ownership record, operation, operation result, plan) and ownership constants; no I/O. What a profile asks for after resolution is `catalog.Selected` |
-| portability | `document.py` (format v1, strict parsing, export) |
-| catalog | `catalog.py` (loading, validation, dependency order, resolution) |
+| portability | `document.py` (format v1, strict parsing, export); `migrations.py` (in-memory profile migrations, decision 0027) |
+| catalog | `catalog.py` (formats 1 and 2, provenance, loading, validation, dependency order, resolution; decision 0028) |
 | engine | `services/`: one module per use case (`profiles`, `planning`, `execution`, `inspection`, `drift`, `diagnostics`) sharing a `Context`; each use case observes the system once through `inspection.Snapshot` |
 | adapters | `adapters/apt.py`, `adapters/flatpak.py` (experimental), contract in `adapters/__init__.py` |
 | platform | `system.py` (process runner, platform detection, Debian versions) |
