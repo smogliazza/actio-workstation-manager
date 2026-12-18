@@ -5,10 +5,12 @@ Status (2026-12-18):
   2026-12-18 (tag `v0.1.1` on `a14ff98`).
 - **0.2.0**: released 2026-12-18 (pull requests #3–#5); [exit gate](verification/0.2.0-exit-gate.md) passed on CI
   and the Ubuntu 26.04 VM. Plan and decisions 0024–0029 approved 2026-12-18.
-- **0.3.0**: plan below **PROPOSED 2026-12-18, awaiting the owner's approval**; decisions 0031–0034 proposed. No
-  0.3.0 code before approval (decision 0019).
+- **0.3.0**: plan below **APPROVED by the owner on 2026-12-18** with the recommended answers to questions 1–4
+  (personal values left out of exports unless `--include-personal`; login shell through `sudo usermod`; mise only
+  from the Ubuntu archive; mise experimental until verified). Question 5 (scope against the 1.0 brief) is still
+  open; `apt-cache policy mise` on the VM is pending. Decisions 0031–0034 accepted.
 
-## Next milestone: 0.3.0 — Runtime and configuration management (PROPOSED)
+## Next milestone: 0.3.0 — Runtime and configuration management (APPROVED)
 
 Goal: let a profile carry configuration, not only software, safely and portably. After 0.3.0 a profile can set the
 Git identity, default branch and aliases, choose the login shell and pin language runtimes through mise; plans show
@@ -24,7 +26,7 @@ stored in the repository; the owner should check the scope against it (question 
 - A 0.2.0 state database is migrated in place after a backup (0026).
 - APT and Flatpak behaviour; no new privileged operation except the one in question 2.
 
-### Decisions (proposed with this plan)
+### Decisions (accepted with this plan)
 | Record | Decision |
 |---|---|
 | [0031](../decisions/0031-typed-component-parameters.md) | The catalog declares typed parameters (type, values, default, scope, sensitivity); profiles only supply values; each parameter is applied by a configuration module written in Python. Profile format v2, catalog format 3 |

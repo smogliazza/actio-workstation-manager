@@ -1,7 +1,7 @@
 # Current status
 
 **Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
-Ubuntu 26.04 VM). 0.1.1 was released the same day. The [0.3.0 plan](implementation-plan.md) is proposed, awaiting approval. Updated 2026-12-18.
+Ubuntu 26.04 VM). 0.1.1 was released the same day. The [0.3.0 plan](implementation-plan.md) was approved on 2026-12-18; work in progress. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -133,5 +133,5 @@ dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
 - Owner: merge `chore/0.2.0-release`, then tag `v0.2.0` on that merge and `v0.1.1` on `a14ff98`.
-- Owner: review the 0.3.0 plan and decisions 0031–0034 (branch `docs/0.3.0-plan`) and answer its five questions.
-- Claude: no 0.3.0 code before the owner approves the plan (decision 0019).
+- Owner: answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); run `apt-cache policy mise` on the VM.
+- Claude: 0.3.0 checkpoints a–e, stacked branches, then the test guide for the owner.
