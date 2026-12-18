@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - unreleased (code complete 2026-12-18; pending the owner's exit gate)
+## 0.2.0 - 2026-12-18
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction
   per step; before migrating, a copy is saved as `state.db.bak-v<old version>` (mode 0600). A database written by a
   newer release is refused and left untouched (`store_too_new`); a failed step rolls back
@@ -44,7 +44,7 @@
 - chore: version 0.2.0.
 - test(adapters): contract tests use outputs recorded on the Ubuntu 26.04 VM (`tests/fixtures/vm-ubuntu-26.04/`).
 
-## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
+## 0.1.1 - 2026-12-18
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).
 - docs: documentation moved under `docs/` (`design/`, `specs/`, `project/`, `decisions/`); community files moved to
   `.github/`; decisions split into one record per file, with new records 0018–0023.

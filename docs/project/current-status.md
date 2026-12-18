@@ -1,7 +1,7 @@
 # Current status
 
-**Version 0.2.0** code complete in branch `feat/0.2.0e-diagnostics` (checkpoints b–e stacked on `main`), pending the
-owner's [exit gate](verification/0.2.0-exit-gate.md). 0.1.1 is on `main`; its `v0.1.1` tag is pending. Updated 2026-12-18.
+**Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
+Ubuntu 26.04 VM). 0.1.1 was released the same day. Next: the 0.3.0 plan, for the owner's approval. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -10,13 +10,13 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.1.1-b | Correctness fixes B1–B11 with regression tests | Committed by the owner (`fix/0.1.1b-correctness`) |
 | 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Merged (pull requests #1, #2) |
 | VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
-| Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; owner tags `v0.1.1` |
+| Exit gate | CI on GitHub; Ubuntu 26.04 VM | **Passed** 2026-12-18; tag `v0.1.1` on `a14ff98` |
 | 0.2.0-a | Versioned database migrations with backup; per-operation history | Merged (pull request #3) |
-| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Pushed: `refactor/0.2.0b-domain-services` |
-| 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
-| 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
-| 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Pushed: `feat/0.2.0e-diagnostics` |
-| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM checks **passed** 2026-12-18 (e2e, upgrade, fixtures, report); **pending**: CI on the pull request |
+| 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Merged (pull request #4) |
+| 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Merged (pull request #4) |
+| 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Merged (pull request #4) |
+| 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Merged (pull requests #4, #5) |
+| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-18: CI on GitHub (pull request and `main`), VM e2e, upgrade, fixtures, report |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -132,6 +132,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: [0.2.0 exit gate](verification/0.2.0-exit-gate.md) (pull request from `feat/0.2.0e-diagnostics`, CI, VM
-  scripts), then merge and tag `v0.2.0`; tag `v0.1.1` on its merge commit as well.
-- Claude: record the gate results, add the recorded outputs to the contract tests, then propose the 0.3.0 plan.
+- Owner: merge `chore/0.2.0-release`, then tag `v0.2.0` on that merge and `v0.1.1` on `a14ff98`.
+- Claude: propose the 0.3.0 plan; no 0.3.0 code before the owner approves it (decision 0019).
