@@ -9,6 +9,17 @@ components:
   install:
   - {method: apt, package: git,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: git-config
+    parameters:
+    - {name: user_name, type: string, scope: user, sensitivity: personal,
+       description: Name recorded in your commits (user.name)}
+    - {name: user_email, type: string, scope: user, sensitivity: personal,
+       description: E-mail address recorded in your commits (user.email)}
+    - {name: default_branch, type: string, scope: user, sensitivity: public, default: main,
+       description: Name of the first branch in new repositories (init.defaultBranch)}
+    - {name: aliases, type: string-map, scope: user, sensitivity: public,
+       description: Short names for Git commands (alias.*); commands that run a shell are not allowed}
 - id: curl
   name: curl
   category: utilities
@@ -90,6 +101,39 @@ components:
   install:
   - {method: apt, package: tmux,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: zsh
+  name: Z shell
+  category: utilities
+  # Debian's copyright file names this license "Zsh" (a permissive licence); some bundled functions are GPL.
+  license: LicenseRef-Zsh
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: zsh,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: login-shell
+    parameters:
+    - {name: login_shell, type: boolean, scope: system, sensitivity: public,
+       description: Make it your login shell (changed with sudo usermod)}
+- id: fish
+  name: fish
+  category: utilities
+  # Upstream and Debian: GNU GPL version 2 for most of fish, with some MIT, PSF and LGPL parts.
+  license: GPL-2.0-only
+  homepage: https://fishshell.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: fish,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: login-shell
+    parameters:
+    - {name: login_shell, type: boolean, scope: system, sensitivity: public,
+       description: Make it your login shell (changed with sudo usermod)}
 - id: ripgrep
   name: ripgrep
   category: utilities

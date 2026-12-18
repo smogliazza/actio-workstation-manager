@@ -5,7 +5,7 @@ uses and declares its parameters, but it can only declare parameters the module 
 and scope and at least the same sensitivity. Profiles only supply values, which are checked here. Nothing in a
 catalog or profile can add a command, a file or a configuration key.
 
-Applying settings arrives with checkpoint 0.3.0-b; this module only describes and validates them.
+Applying them is the job of `modules/` (git.py, shell.py) and `services/settings.py`.
 """
 
 from __future__ import annotations
@@ -73,6 +73,10 @@ MODULES: dict[str, dict[str, Accepts]] = {
         "login_shell": Accepts("boolean", "system", "public", exclusive=True),
     },
 }
+
+# Login shells the login-shell module can set: APT package -> path, as the package installs it and adds it to
+# /etc/shells. A component using the module must install one of these packages.
+LOGIN_SHELLS: dict[str, str] = {"bash": "/usr/bin/bash", "zsh": "/usr/bin/zsh", "fish": "/usr/bin/fish"}
 
 Value = str | bool | dict[str, str]
 

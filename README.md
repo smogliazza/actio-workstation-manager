@@ -34,6 +34,24 @@ Run it as your user. It asks for sudo only to execute APT operations.
     workstation profile import dev.yaml             # saves it; changes nothing
     workstation plan dev
 
+Your Git name and e-mail stay out of the file unless you add `--include-personal`.
+
+## Configuration (profile format 2)
+A profile can also set Git options and your login shell
+([example](examples/developer-configuration.yaml)):
+
+```yaml
+components:
+  - id: git
+    parameters: {default_branch: main, aliases: {st: status}}
+  - id: zsh
+    parameters: {login_shell: true}       # changed with sudo usermod
+```
+
+The plan shows each setting with its current and new value. `workstation remove zsh` puts your previous login
+shell back first; `workstation remove git` restores Git settings and keeps Git if it was there before. A setting you
+changed yourself since is left alone.
+
 ## Capture an existing machine
     workstation inspect --all
     workstation capture laptop                      # you choose what is included

@@ -1,0 +1,26 @@
+# A format 2 profile with configuration. Personal values (name, e-mail) are left out of exports by default
+# (workstation profile export --include-personal keeps them); add your own before applying.
+schema_version: 2
+kind: profile
+metadata:
+  name: Developer configuration
+  description: Git with a default branch and aliases, zsh as login shell
+target:
+  distributions:
+    - id: ubuntu
+      releases: ['26.04']
+  architectures: [amd64]
+stacks:
+  - id: cli-essentials
+    version: 1
+components:
+  - id: git
+    parameters:
+      default_branch: main
+      aliases:
+        st: status
+        co: checkout
+        lg: log --oneline --graph
+  - id: zsh
+    parameters:
+      login_shell: true

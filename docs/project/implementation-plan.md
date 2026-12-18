@@ -10,7 +10,7 @@ Status (2026-12-18):
   from the Ubuntu archive; mise experimental until verified). Question 5 (scope against the 1.0 brief) is still
   open; `apt-cache policy mise` on the VM is pending. Decisions 0031–0034 accepted. Checkpoint **a** done in
   `feat/0.3.0a-parameters-format`. Stored profiles needed no database step: they are parsed like files, so they
-  migrate on read (as tested since 0.2.0-d). Checkpoint **b** done in `feat/0.3.0b-config-engine`.
+  migrate on read (as tested since 0.2.0-d). Checkpoint **b** done in `feat/0.3.0b-config-engine`; **c** in `feat/0.3.0c-git-shell`.
 
 ## Next milestone: 0.3.0 — Runtime and configuration management (APPROVED)
 

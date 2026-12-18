@@ -67,4 +67,10 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 |---|---|
 | `git-config` | `user_name` (personal), `user_email` (personal, e-mail), `default_branch` (Git branch name), `aliases` (map of alias name to Git command) |
 | `login-shell` | `login_shell` (boolean, system scope; at most one component of a profile may set it to true) |
+
+Modules as built (0.3.0-c): `git-config` runs `git config --global --get / --replace-all / --unset-all KEY [VALUE]`
+for `user.name`, `user.email`, `init.defaultBranch` and `alias.NAME`; `login-shell` reads the user's entry with
+`getent passwd`, and sets the shell with `sudo -- /usr/sbin/usermod --shell PATH USER`, only if PATH is listed in
+`/etc/shells`. The path comes from code by APT package (bash, zsh, fish), so a `login-shell` component must install
+one of those. The bundled catalog declares parameters for `git`, `zsh` and `fish`.
 - Loads the bundled `data/catalog.yaml` and local directories only.
