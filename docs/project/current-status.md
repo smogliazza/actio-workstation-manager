@@ -1,14 +1,15 @@
 # Current status
 
-**Version 0.1.1** (code complete, not yet released: the exit gate is pending). Updated 2026-12-17.
+**Version 0.1.1** (code complete, not yet released: the exit gate is pending). Updated 2026-12-18.
 The [implementation plan](implementation-plan.md) was approved by the owner on 2026-12-17.
 
 | Checkpoint | Scope | State |
 |---|---|---|
 | 0.1.1-a | License metadata, packaging, documentation reorganization, decision records | Committed by the owner (`chore/0.1.1a-docs-license`) |
 | 0.1.1-b | Correctness fixes B1–B11 with regression tests | Committed by the owner (`fix/0.1.1b-correctness`) |
-| 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Done in branch `ci/0.1.1c-ci-tests-release` (on top of b), **awaiting owner review** |
-| Exit gate | CI run on GitHub, Ubuntu 26.04 VM checks | **Owner**: [checklist](verification/0.1.1-exit-gate.md) |
+| 0.1.1-c | CI hardening, missing tests, version 0.1.1 | Pushed by the owner (`ci/0.1.1c-ci-tests-release`), pull request under review |
+| VM fixes | e2e script that really installs; Flatpak "Can't find ref" detection | Committed by the owner (`c6d0998`, `9367c2e`) |
+| Exit gate | CI on GitHub; Ubuntu 26.04 VM | VM checks **passed** 2026-12-18; CI result on GitHub to be confirmed by the owner; then tag `v0.1.1` |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -17,6 +18,24 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, by the owner, on a Multipass VM (Hyper-V) with Ubuntu 26.04 amd64 server image, Python 3.14.4, APT 3.x,
+flatpak 1.16.6:
+- `python3 -m build` and `pipx install` of the 0.1.1 wheel; `workstation --version` = 0.1.1; `doctor` clean apart
+  from the Flatpak warning.
+- Real APT install through `sudo`: the plan for `flatpak` listed the same 44 packages `apt-get` then installed
+  (simulation parsing on APT 3.x), and post-install verification passed.
+- Flatpak end to end (still experimental): deferred until Flatpak is installed, then until the user Flathub remote
+  exists (correct hint), install of Bruno (`com.usebruno.Bruno` v4.3.0), `remove bruno`. With DNS and HTTP(S)
+  blocked, the plan deferred Bruno with `source_unreachable` instead of blocking.
+- First e2e run: export, import into an empty store, empty second plan, adoption with confirmation, diff, history,
+  and refusal to remove a preexisting component (`jq`). It installed nothing, because the image already ships every
+  package the old script used; the script was rewritten.
+- e2e re-run with the rewritten script: **E2E PASSED**. With cached credentials dropped (`sudo -k`), the sudo-rs
+  password prompt appeared during `apply`; `ripgrep` and `fd-find` were planned, installed and recorded as ours; the
+  dpkg database was unchanged before apply; the second plan installed and adopted nothing; no drift; export and
+  import into an empty store; removal of preexisting `jq` refused; removal of `ripgrep` succeeded and `diff`
+  reported it missing; history shows both operations as `success`.
+
 2026-12-17, on WSL2 Ubuntu 24.04 with Python 3.14.11 in a uv venv (not the target platform):
 - After 0.1.1-c: `pytest` 98 passed on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .` and
   `mypy` (strict, src) clean; line coverage 95 % (CLI 98 %).
@@ -35,15 +54,19 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
-- Anything on Ubuntu 26.04 since 0.1.0 (APT 3.1, sudo-rs); `apply`/`remove` on a real system.
-- A real 26.04 desktop or Ubuntu Studio; the sudo password prompt; a second machine.
-- Flatpak against real Flatpak, and the four Flathub application ids.
-- Installing most of the 52 components; `pipx install`; the GitHub Actions workflow on GitHub; arm64.
+- A real 26.04 desktop or Ubuntu Studio; a second machine.
+- Flathub ids other than Bruno (VS Code, DBeaver, Postman).
+- Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
 
 ## Known issues
-- Fixed in 0.1.1-b, pending owner review: B1–B11 of the [audit](audits/2026-12-17-1.0-continuation-audit.md) §4.
-  The Flatpak changes (B6) are unit-tested with simulated output only; the phrases used to tell "app not found"
-  from "Flathub unreachable" must be confirmed against real Flatpak.
+- Fixed in 0.1.1-b: B1–B11 of the [audit](audits/2026-12-17-1.0-continuation-audit.md) §4.
+- Found on the VM and fixed: flatpak 1.16 says `Can't find ref …` for a missing app, which B6 did not
+  recognise, so a missing app would have been deferred as "unreachable" instead of reported; the old e2e script
+  passed without installing anything (no `pipefail`, no assertions).
+- Flatpak prints repeated `lseek error in child setup` during installs on the VM; the install succeeds. Cosmetic,
+  to investigate.
+- `remove` of a Flatpak app leaves the shared runtimes it pulled in (flatpak's normal behaviour); reclaim space
+  with `flatpak uninstall --user --unused`.
 - Deferred to 0.2.0: B14 dpkg conffile policy, B15 repeated subprocess calls.
 - A custom catalog cannot redefine a bundled package (consequence of the B1 fix); extending a bundled entry to
   another release requires a change to the bundled catalog.
@@ -58,6 +81,6 @@ diagnostic report export, mise/Docker/Snap/release-binary adapters, Tauri/Vue de
 Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
 
 ## Next
-Owner reviews branch `ci/0.1.1c-ci-tests-release`, merges the 0.1.1 work to `main` through a pull request, and runs
-the [exit-gate checklist](verification/0.1.1-exit-gate.md). After the gate: plan 0.2.0 (engine and catalog contracts)
-for owner approval.
+Owner confirms the CI run on GitHub, merges the 0.1.1 pull request to `main`, tags `v0.1.1`, sets the release date
+in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap ([checklist](verification/0.1.1-exit-gate.md) §4).
+Then: plan 0.2.0 (engine and catalog contracts) for owner approval.
