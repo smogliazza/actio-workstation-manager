@@ -1,6 +1,7 @@
 # Current status
 
-**Version 0.1.1**, all work merged to `main` (pull requests #1 and #2); the `v0.1.1` tag is pending. Updated 2026-12-18.
+**Version 0.2.0** code complete in branch `feat/0.2.0e-diagnostics` (checkpoints b–e stacked on `main`), pending the
+owner's [exit gate](verification/0.2.0-exit-gate.md). 0.1.1 is on `main`; its `v0.1.1` tag is pending. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -14,6 +15,8 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-b | Typed domain layer, use-case modules, one observation per use case (B15) | Pushed: `refactor/0.2.0b-domain-services` |
 | 0.2.0-c | Adapter capabilities and contract tests; APT conffile policy (B14) | Pushed: `feat/0.2.0c-adapter-contract` |
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Pushed: `feat/0.2.0d-formats` |
+| 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Pushed: `feat/0.2.0e-diagnostics` |
+| 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Owner**: [checklist](verification/0.2.0-exit-gate.md) |
 
 ## Implemented
 Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 52 components and
@@ -22,6 +25,13 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-18, 0.2.0 checkpoints c–e, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target
+platform): `pytest` 161 passed and 1 skipped on Python 3.13.18 and 3.14.11; `ruff check .`, `ruff format --check .`,
+`mypy` clean; `actionlint` and `shellcheck` clean. The secret-canary test fails when redaction is disabled. Without
+changing the system: 0.1.1 built from commit `bfb5b5f` wrote a database that 0.2.0 migrated (version 1, backup
+`state.db.bak-v0`), and a report from it contained neither the user nor the host name. Not run on the VM yet:
+`run.sh`, `upgrade.sh`, `record-fixtures.sh`.
+
 2026-12-18, 0.2.0-b, on WSL2 Ubuntu 24.04 with uv venvs (unit and fake system, not the target platform):
 `pytest` 114 passed on Python 3.13.18 and 3.14.11, the 107 earlier tests unchanged; `ruff check .`,
 `ruff format --check .`, `mypy` clean; coverage 96 %. JSON output of preview, plan (including plan ids), apply
@@ -96,14 +106,12 @@ Reported by 0.1.0, not re-run since:
   candidate is considered; no downgrades. Secret detection in name/description is heuristic.
 
 ## Not implemented
-Typed component configuration, remote Git catalogs,
-diagnostic report export, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
+Typed component configuration, remote Git catalogs, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
 ## Platform facts (checked in documentation on 2026-12-16, not tested)
 Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default.
 
 ## Next
-- 0.1.1: the owner tags `v0.1.1`, sets the release date in CHANGELOG.md and marks 0.1.1 RELEASED in the roadmap
-  ([checklist](verification/0.1.1-exit-gate.md) §4).
-- 0.2.0-b: owner reviews branch `refactor/0.2.0b-domain-services`. Then checkpoint c (capability-based adapter
-  contract, contract tests with outputs recorded on the 26.04 VM, APT conffile policy B14).
+- Owner: [0.2.0 exit gate](verification/0.2.0-exit-gate.md) (pull request from `feat/0.2.0e-diagnostics`, CI, VM
+  scripts), then merge and tag `v0.2.0`; tag `v0.1.1` on its merge commit as well.
+- Claude: record the gate results, add the recorded outputs to the contract tests, then propose the 0.3.0 plan.

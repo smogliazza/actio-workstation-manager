@@ -116,3 +116,6 @@ class Service:
 
     def doctor(self) -> list[Finding]:
         return diagnostics.doctor(self.context)
+
+    def write_report(self, path: Path, findings: list[Finding], force: bool = False) -> None:
+        diagnostics.write_report(self.context, path, findings, force)

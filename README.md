@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Declarative Linux workstation provisioning with portable profiles. Version 0.1.1 (alpha), for **Ubuntu 26.04** (amd64).
+Declarative Linux workstation provisioning with portable profiles. Version 0.2.0 (alpha), for **Ubuntu 26.04** (amd64).
 See [docs/project/current-status.md](docs/project/current-status.md) for what is verified and what is not.
 
 ## Install
@@ -25,6 +25,8 @@ Run it as your user. It asks for sudo only to execute APT operations.
     workstation apply <plan-id>        # shows the plan again and asks
     workstation diff dev               # drift, read-only
     workstation remove jq              # only what Workstation Manager installed
+    workstation history                # runs and what each changed
+    workstation doctor --report r.json # diagnostics to share; personal data removed, review it first
 
 ## Move a configuration to another machine
     workstation profile export dev -o dev.yaml      # or dev.json
@@ -42,7 +44,8 @@ Run it as your user. It asks for sudo only to execute APT operations.
 Open the printed link. It listens on loopback only and cannot apply changes.
 
 ## Flatpak applications (experimental)
-Flatpak support has not been verified against real Flatpak yet and is outside the supported feature matrix.
+Flatpak support was exercised once on an Ubuntu 26.04 VM but remains outside the supported feature matrix.
+Plans cannot list the runtimes Flatpak pulls in. VS Code and Postman are proprietary software.
 VS Code, DBeaver, Postman and Bruno are Flatpaks. Apply once to install Flatpak, add the remote
 (`workstation doctor` prints the command), then plan again.
 

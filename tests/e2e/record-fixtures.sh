@@ -26,6 +26,9 @@ if command -v flatpak >/dev/null; then
   rec flatpak-list flatpak list --app --columns=application,version
   rec flatpak-remote-info-found flatpak remote-info --user flathub com.usebruno.Bruno
   rec flatpak-remote-info-unknown flatpak remote-info --user flathub org.example.DoesNotExist
+  for app in com.visualstudio.code io.dbeaver.DBeaverCommunity com.getpostman.Postman com.usebruno.Bruno; do
+    rec "flatpak-license-$app" flatpak remote-info --user flathub "$app"  # includes the License line
+  done
 fi
 tar -czf ~/wm-fixtures.tar.gz -C "$out" .
 rm -rf "$out"

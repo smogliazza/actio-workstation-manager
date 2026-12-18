@@ -17,6 +17,9 @@ A hostile profile can still ask for unwanted but legitimate catalog software, so
 ## Privilege
 - The application runs as the user and refuses to run as root.
 - Only the APT execute step elevates, through `sudo` with an argument list. Ubuntu 26.04 uses `sudo-rs` by default, so test against it.
+- The diagnostic report (`doctor --report`) removes the home directory, user and host names, e-mail addresses,
+  tokens, URL credentials, `password=`-style values and private keys, and is written with mode 0600. Removal is
+  heuristic, so the command and the file tell the user to review it before sharing.
 - APT runs non-interactively and keeps configuration files the administrator changed (`--force-confdef
   --force-confold`, decision 0029); the package's new version is left beside them as `*.dpkg-dist`.
 - Unattended `--yes` is out of the MVP.

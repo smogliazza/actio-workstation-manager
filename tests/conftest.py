@@ -6,6 +6,7 @@ from typing import IO
 
 import pytest
 
+from workstation_manager import cli
 from workstation_manager.service import Service
 from workstation_manager.system import Platform, Result
 
@@ -71,3 +72,18 @@ def service(tmp_path: Path, system: FakeSystem) -> Service:
     created = Service(tmp_path / "home", system, UBUNTU)
     created.adapters["apt"].lists_dir = tmp_path / "no-apt-lists"  # type: ignore[attr-defined]  # host-independent
     return created
+
+
+@pytest.fixture
+def run(service, monkeypatch, capsys):
+    """Run the CLI against the fake-system service; returns (exit code, stdout, stderr)."""
+    monkeypatch.setattr(cli, "Service", lambda **kwargs: service)
+
+    def invoke(*argv, answer=None):
+        if answer is not None:
+            monkeypatch.setattr("builtins.input", lambda prompt: answer)
+        code = cli.main(list(argv))
+        out, err = capsys.readouterr()
+        return code, out, err
+
+    return invoke
