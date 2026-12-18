@@ -34,6 +34,7 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0027](0027-profile-migration-framework.md) | In-memory profile migrations | Accepted | 2026-12-18 |
 | [0028](0028-catalog-schema-v2-provenance.md) | Catalog schema v2 with provenance | Accepted | 2026-12-18 |
 | [0029](0029-apt-conffile-policy.md) | APT keeps locally modified configuration files | Accepted | 2026-12-18 |
+| [0030](0030-claude-commits-and-pushes-checkpoint-branches.md) | Claude commits and pushes checkpoint branches; the owner merges | Accepted | 2026-12-18 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

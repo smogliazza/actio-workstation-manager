@@ -11,8 +11,9 @@ docs/project/implementation-plan.md and the rest of docs/ (index: docs/README.md
 - APT knowledge stays in the APT adapter. Never run the app as root.
 - Never claim tests ran unless they did; name the environment (unit, fake system, container, VM, hardware).
 - Work milestone by milestone; start a milestone only after the owner approves its plan (docs/decisions/0019).
-- Delivery: work in a named local branch; never commit or push. The owner reviews, commits, pushes and merges
-  through a pull request. Report the branch name at each checkpoint (docs/decisions/0020). No ZIP snapshots.
+- Delivery: one branch per checkpoint, stacked. Claude commits and pushes the branch; the owner reviews and merges
+  through a pull request. Never merge, force-push, tag or touch `main`. Report branches and commits (docs/decisions/0020, 0030).
+  No ZIP snapshots.
 - Record decisions as new files in docs/decisions/ (next number, add to its README); conventional commits.
 - Flatpak is experimental until verified on a VM (docs/decisions/0022). License: MIT (docs/decisions/0018).
 
