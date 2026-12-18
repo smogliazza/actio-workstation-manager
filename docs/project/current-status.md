@@ -1,7 +1,8 @@
 # Current status
 
 **Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
-Ubuntu 26.04 VM). 0.1.1 was released the same day. The [0.3.0 plan](implementation-plan.md) was approved on 2026-12-18; work in progress. Updated 2026-12-18.
+Ubuntu 26.04 VM). 0.1.1 was released the same day. **0.3.0** is complete in code (checkpoints a–d merged, pull requests #7–#11; e pushed); its
+[exit gate](verification/0.3.0-exit-gate.md) on the VM is pending. Updated 2026-12-18.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -17,13 +18,17 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.2.0-d | Profile migration framework; catalog format 2 with provenance and license | Merged (pull request #4) |
 | 0.2.0-e | Diagnostic report, upgrade script, version 0.2.0 | Merged (pull requests #4, #5) |
 | 0.2.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-18: CI on GitHub (pull request and `main`), VM e2e, upgrade, fixtures, report |
-| 0.3.0-a | Profile format 2, catalog format 3, parameter validation, export sensitivity | Pushed: `feat/0.3.0a-parameters-format` |
-| 0.3.0-b | Configuration engine: plan, apply, restore, drift of settings; DB migration 2 | Pushed: `feat/0.3.0b-config-engine` |
-| 0.3.0-c | Git and login-shell modules; zsh, fish; git parameters | Pushed: `feat/0.3.0c-git-shell` |
-| 0.3.0-d | mise adapter (experimental), version choice within constraints | Pushed: `feat/0.3.0d-mise`; mise outputs synthetic, `mise` in the 26.04 archive not checked |
+| 0.3.0-a | Profile format 2, catalog format 3, parameter validation, export sensitivity | Merged (pull request #8) |
+| 0.3.0-b | Configuration engine: plan, apply, restore, drift of settings; DB migration 2 | Merged (pull request #9) |
+| 0.3.0-c | Git and login-shell modules; zsh, fish; git parameters | Merged (pull request #10) |
+| 0.3.0-d | mise adapter (experimental), version choice within constraints | Merged (pull request #11); mise outputs synthetic, `mise` in the 26.04 archive not checked |
+| 0.3.0-e | Privacy canaries, e2e/upgrade/fixture scripts for configuration and mise, version 0.3.0 | Pushed: `feat/0.3.0e-release` |
+| 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | Pending: [owner checklist](verification/0.3.0-exit-gate.md) |
 
 ## Implemented
-Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak and mise adapters (experimental), 55 components and
+Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
+(personal values only with `--include-personal`, secrets never), Git and login-shell configuration with ownership,
+restore and drift, APT adapter, Flatpak and mise adapters (experimental), 55 components and
 10 stacks, planning with recheck and stale-plan rejection, apply, remove (only what Workstation Manager installed),
 capture, drift, doctor, history, custom local catalogs, loopback web interface (cannot apply).
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
@@ -103,6 +108,9 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
+- Everything new in 0.3.0 on a real system: Git settings, login shell through sudo-rs `usermod`, mise (whether the
+  26.04 archive carries it at all), the 0.2.0 → 0.3.0 database upgrade. Unit and fake-system tests only; the Git,
+  getent and mise outputs in the tests are synthetic.
 - A real 26.04 desktop or Ubuntu Studio; a second machine.
 - Flathub ids other than Bruno (VS Code, DBeaver, Postman).
 - Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
@@ -129,13 +137,13 @@ Reported by 0.1.0, not re-run since:
   candidate is considered; no downgrades. Secret detection in name/description is heuristic.
 
 ## Not implemented
-Typed component configuration, remote Git catalogs, mise/Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
+Configuration modules beyond Git and the login shell, remote Git catalogs, Docker/Snap/release-binary adapters, Tauri/Vue desktop, other distributions.
 
 ## Platform facts
 Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.04.1 (2026-12-18): apt 3.2.2,
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: merge `chore/0.2.0-release`, then tag `v0.2.0` on that merge and `v0.1.1` on `a14ff98`.
-- Owner: answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); run `apt-cache policy mise` on the VM.
-- Claude: 0.3.0 checkpoints a–e, stacked branches, then the test guide for the owner.
+- Owner: run the [0.3.0 exit gate](verification/0.3.0-exit-gate.md) and send the results; answer question 5 of
+  the 0.3.0 plan (scope against the 1.0 brief).
+- Claude: record the results, replace synthetic outputs with recorded ones, fix what the gate finds.

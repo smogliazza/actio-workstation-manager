@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 - unreleased (in progress)
+## 0.3.0 - unreleased (exit gate pending on the VM)
 - feat(profile): profile format 2. Components may carry `parameters` (string, boolean or mapping of strings) and
   `method: mise`. Format 1 documents import unchanged in meaning (migrated in memory); exports are written in
   format 2, which 0.2.0 refuses with `unsupported_schema_version`. `schemas/profile-v2.schema.json` is generated from
@@ -9,8 +9,7 @@
   component accepts, with type, scope, sensitivity, allowed values and default. Declarations must match what the
   module accepts; value formats are named in code. Formats 1 and 2 still load. `schemas/catalog-v3.schema.json`.
 - feat(profile): parameter values are checked against the catalog: `parameter_unknown`, `parameter_invalid`
-  (including Git aliases that would run a shell command), `parameter_conflict` (two login shells). Valid parameters
-  are reported as `configuration_pending`: this build does not apply them yet.
+  (including Git aliases that would run a shell command), `parameter_conflict` (two login shells).
 - feat(export): personal values (Git name and e-mail) are left out unless `--include-personal`; secret values and
   parameters the catalog does not declare are never exported; the CLI and the web page list what was left out.
   `profile show` masks secret values (decision 0033).
@@ -21,7 +20,7 @@
   `setting_mismatch` and `no_longer_requested`; history records configure/adopt/restore operations; the report
   counts settings. A setting changed after planning makes the plan stale (decision 0032).
 - feat(store): database migration 2 adds settings ownership (a backup `state.db.bak-v1` is made first).
-- `configuration_unavailable` (a component whose module this build lacks) replaces `configuration_pending`.
+- `configuration_unavailable`: a component whose configuration module this build lacks.
 - feat(modules): `git-config` (user.name, user.email, init.defaultBranch, alias.*, through `git config --global`)
   and `login-shell` (through `sudo usermod --shell`, only shells listed in /etc/shells). Neither writes values to
   logs.
@@ -32,7 +31,14 @@
 - feat(catalog): `mise` component (APT); `nodejs`, `python3` and `golang` can be installed with mise (`method: mise`).
   55 components. Catalog format 2 files cannot use the mise method.
 - feat(catalog): `git` declares its parameters; new components `zsh` (LicenseRef-Zsh) and `fish` (GPL-2.0-only),
-  which can be the login shell. 54 components. New example `examples/developer-configuration.yaml`.
+  which can be the login shell. New example `examples/developer-configuration.yaml`.
+- test: canary tests put a personal and a secret value through every output (CLI text and JSON, export with and
+  without `--include-personal`, plan, apply and restore logs, history, drift, report, web API, state database).
+- test(e2e): `run.sh` sets Git settings and zsh as login shell, checks drift, the personal-value export round trip
+  and restore on `remove`; installs a Node.js runtime with mise when the archive carries mise. `upgrade.sh` upgrades
+  from 0.2.0 (0.1.1 with `OLD_REF`/`OLD_VERSION`) and checks that 0.2.0 refuses a format 2 export.
+  `record-fixtures.sh` records Git, getent, /etc/shells, zsh/fish/mise availability and mise outputs.
+- chore: version 0.3.0.
 
 ## 0.2.0 - 2026-12-18
 - feat(store): the state database is versioned (`PRAGMA user_version`) and migrated step by step, one transaction
