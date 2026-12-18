@@ -31,7 +31,8 @@
   `verification`, and per component `license`, `proprietary` and `homepage` (decision 0028). The bundled catalog
   uses format 2; format 1 files still load. `schemas/catalog-v2.schema.json` is generated from the models; tests and
   CI check it. `workstation catalog <id>` shows these fields, the license (or the Debian copyright file) and the
-  catalog file. VS Code and Postman are marked proprietary.
+  catalog file. VS Code, Postman and Bruno are marked proprietary, as their Flathub metadata declares
+  (checked 2026-12-18); DBeaver Community is Apache-2.0.
 - note: plans saved before upgrading are refused with `catalog_changed` (the bundled catalog changed); plan again.
 - feat(doctor): `workstation doctor --report FILE [--force]` writes a JSON diagnostic report: version, platform,
   tool versions, findings, database version, catalog summary, the last 10 runs with their operations and the end
@@ -41,6 +42,7 @@
 - refactor: atomic file writing moved to `files.py`, shared by export and the report.
 - test(e2e): `tests/e2e/upgrade.sh` checks the upgrade from 0.1.1 on a VM.
 - chore: version 0.2.0.
+- test(adapters): contract tests use outputs recorded on the Ubuntu 26.04 VM (`tests/fixtures/vm-ubuntu-26.04/`).
 
 ## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).

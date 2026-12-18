@@ -1,0 +1,2 @@
+Flatpak 1.16.6
+exit 0

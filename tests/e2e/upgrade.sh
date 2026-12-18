@@ -13,7 +13,9 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 installed() { [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null)" = "ii " ]; }
 
 target=""
-for candidate in htop tmux wget rsync zip; do
+# Catalog components whose package has the same name; the first one not installed is used. Cloud images ship
+# htop, tmux, wget and rsync, and run.sh leaves zip installed, so lighter server-absent packages come first.
+for candidate in ripgrep minicom sqlite3 neovim cmake gdb htop tmux wget rsync zip; do
   if ! installed "$candidate"; then target=$candidate; break; fi
 done
 [ -n "$target" ] || fail "every candidate package is already installed; use a fresh VM snapshot"

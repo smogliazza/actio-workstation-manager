@@ -77,7 +77,8 @@ def test_new_bundled_entries_declare_a_license():
 
 def test_proprietary_entries_are_marked():
     catalog = load_catalog()
-    assert {c.id for c in catalog.components.values() if c.proprietary} == {"vscode", "postman"}
+    # As Flathub declares them (appstream metadata, checked 2026-12-18).
+    assert {c.id for c in catalog.components.values() if c.proprietary} == {"vscode", "postman", "bruno"}
 
 
 def test_format_1_custom_catalog_still_loads(tmp_path):

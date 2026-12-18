@@ -45,7 +45,7 @@ Open the printed link. It listens on loopback only and cannot apply changes.
 
 ## Flatpak applications (experimental)
 Flatpak support was exercised once on an Ubuntu 26.04 VM but remains outside the supported feature matrix.
-Plans cannot list the runtimes Flatpak pulls in. VS Code and Postman are proprietary software.
+Plans cannot list the runtimes Flatpak pulls in. VS Code, Postman and Bruno are proprietary software as Flathub packages them.
 VS Code, DBeaver, Postman and Bruno are Flatpaks. Apply once to install Flatpak, add the remote
 (`workstation doctor` prints the command), then plan again.
 

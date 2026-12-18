@@ -1,15 +1,15 @@
 """Adapter contract (docs/decisions/0025): the same checks run against every adapter.
 
 Each adapter gets a small scripted world with three packages: PRESENT (installed), ABSENT (installable) and
-UNKNOWN (does not exist), plus an offline variant. Outputs marked "VM" were recorded on Ubuntu 26.04 (Multipass,
-2026-12-18); the others follow the documented output formats and are replaced by recordings made with
-tests/e2e/record-fixtures.sh when the owner sends them.
+UNKNOWN (does not exist), plus an offline variant. `vm(...)` outputs were recorded on Ubuntu 26.04.1 with
+tests/e2e/record-fixtures.sh (tests/fixtures/vm-ubuntu-26.04/README.md); the few others are marked "synthetic".
 """
 
 from __future__ import annotations
 
 import io
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 
@@ -17,6 +17,15 @@ from workstation_manager.adapters import Adapter, Capabilities, PackageState, Re
 from workstation_manager.adapters.apt import AptAdapter
 from workstation_manager.adapters.flatpak import FlatpakAdapter
 from workstation_manager.system import Result
+
+RECORDED = Path(__file__).parent / "fixtures" / "vm-ubuntu-26.04"
+
+
+def vm(name: str) -> Result:
+    """A recorded output, as SystemRunner returns it: stdout, plus stderr when the exit code is not 0."""
+    *lines, last = (RECORDED / f"{name}.txt").read_text().splitlines()
+    assert last.startswith("exit "), name
+    return Result(int(last.removeprefix("exit ")), "".join(f"{line}\n" for line in lines))
 
 
 @dataclass
@@ -47,10 +56,12 @@ class Case:
     make: object  # (world) -> Adapter
     online: dict[tuple[str, ...], Result]
     offline: dict[tuple[str, ...], Result]
+    manual: str = ""  # a package the user installed explicitly (capture candidate); defaults to `present`
+    automatic: str = ""  # an installed package that is not a capture candidate (pulled in as a dependency)
 
 
 def _apt(world):
-    return AptAdapter(world, lists_dir=__import__("pathlib").Path("/nonexistent-apt-lists"))
+    return AptAdapter(world, lists_dir=Path("/nonexistent-apt-lists"))
 
 
 APT = Case(
@@ -61,38 +72,38 @@ APT = Case(
     unknown="no-such-package",
     make=_apt,
     online={
-        ("dpkg-query",): Result(1, "jq\tii \t1.8.1-4ubuntu2.2\n"),  # exits 1 because some names are unknown
-        ("apt-cache", "policy", "jq"): Result(0, "jq:\n  Installed: 1.8.1-4ubuntu2.2\n  Candidate: 1.8.1-4ubuntu2.2\n"),
-        ("apt-cache", "policy", "ripgrep"): Result(0, "ripgrep:\n  Installed: (none)\n  Candidate: 15.1.0-1ubuntu1\n"),
-        ("apt-cache", "policy", "no-such-package"): Result(0, ""),
-        ("apt-get", "--simulate", "install"): Result(
-            0, "Inst ripgrep (15.1.0-1ubuntu1 Ubuntu:26.04/resolute [amd64])\nConf ripgrep (15.1.0-1ubuntu1)\n"
-        ),
-        ("apt-get", "--simulate", "remove"): Result(0, "Remv jq [1.8.1-4ubuntu2.2]\n"),
-        ("apt-mark", "showmanual"): Result(0, "jq\ngit\n"),
+        ("dpkg-query",): vm("dpkg-query"),  # exits 1 because two names are unknown, still reports jq
+        ("apt-cache", "policy", "jq"): vm("apt-cache-policy-installed"),
+        ("apt-cache", "policy", "ripgrep"): vm("apt-cache-policy-absent"),
+        ("apt-cache", "policy", "no-such-package"): vm("apt-cache-policy-unknown"),
+        ("apt-get", "--simulate", "install"): vm("apt-simulate-install"),
+        ("apt-get", "--simulate", "remove"): vm("apt-simulate-remove"),
+        ("apt-mark", "showmanual"): vm("apt-mark-showmanual"),
     },
+    manual="git",
+    automatic="jq",  # preinstalled as a dependency of ubuntu-server: not in apt-mark showmanual
     offline={},  # APT reads local lists: there is no "unreachable" state at planning time
 )
 
-_VM_NOT_FOUND = "error: Error searching remote flathub: Can't find ref org.example.DoesNotExist"  # VM
-_VM_OFFLINE = (  # VM
+_VM_OFFLINE = (  # VM, copied from the owner's terminal with DNS and HTTP blocked (not in the recordings)
     "error: Unable to load summary from remote flathub: While fetching "
     "https://dl.flathub.org/repo/summary.idx: [6] Could not resolve hostname"
 )
 FLATPAK = Case(
     name="flatpak",
-    present="com.usebruno.Bruno",
-    present_version="v4.3.0",  # VM: flatpak list --app --columns=application,version
-    absent="org.gimp.GIMP",
+    present="io.dbeaver.DBeaverCommunity",
+    present_version="25.3.0",
+    absent="com.usebruno.Bruno",
     unknown="org.example.DoesNotExist",
     make=FlatpakAdapter,
     online={
-        ("flatpak", "--version"): Result(0, "Flatpak 1.16.6\n"),
-        ("flatpak", "remotes", "--user"): Result(0, "flathub\n"),
-        ("flatpak", "list"): Result(0, "com.usebruno.Bruno\tv4.3.0\n"),
-        ("flatpak", "remote-info", "--user", "flathub", "org.gimp.GIMP"): Result(0, "GNU Image Manipulation Program\n"),
-        ("flatpak", "remote-info", "--user", "flathub", "com.usebruno.Bruno"): Result(0, "Bruno\n"),
-        ("flatpak", "remote-info", "--user", "flathub", "org.example.DoesNotExist"): Result(1, _VM_NOT_FOUND),
+        ("flatpak", "--version"): vm("flatpak-version"),
+        ("flatpak", "remotes", "--user"): vm("flatpak-remotes-user"),
+        ("flatpak", "remotes", "--system"): vm("flatpak-remotes-system"),
+        # synthetic: the VM had no application installed when outputs were recorded (vm("flatpak-list") is empty)
+        ("flatpak", "list"): Result(0, "io.dbeaver.DBeaverCommunity\t25.3.0\n"),
+        ("flatpak", "remote-info", "--user", "flathub", "com.usebruno.Bruno"): vm("flatpak-remote-info-found"),
+        ("flatpak", "remote-info", "--user", "flathub", "org.example.DoesNotExist"): vm("flatpak-remote-info-unknown"),
     },
     offline={("flatpak", "remote-info"): Result(1, _VM_OFFLINE)},
 )
@@ -185,7 +196,11 @@ def test_freshness_only_where_package_lists_matter(case, tmp_path):
 def test_capture_lists_explicit_installs(case):
     a, _ = adapter(case)
     manual = a.manual_packages()
-    assert case.present in manual if a.capabilities.capture else manual == []
+    if not a.capabilities.capture:
+        assert manual == []
+        return
+    assert (case.manual or case.present) in manual
+    assert not case.automatic or case.automatic not in manual
 
 
 def test_apt_keeps_locally_modified_configuration_files():
@@ -205,8 +220,7 @@ def test_flatpak_unavailable_before_install_and_without_remote():
 
 def test_engine_reads_capabilities(service, system):
     """The planner warns when a mechanism cannot simulate, and names the mechanisms that run as root."""
-    online = {k: v for k, v in FLATPAK.online.items() if k != ("flatpak", "list")}
-    online[("flatpak", "list")] = Result(0, "")
+    online = {**FLATPAK.online, ("flatpak", "list"): vm("flatpak-list")}  # nothing installed
     service.context.adapters["flatpak"] = FlatpakAdapter(World(online))
     system.installed["flatpak"] = "1.16.6-1"  # bruno depends on the flatpak component
     service.create_profile("p", [], ["git", "bruno"])

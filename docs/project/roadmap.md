@@ -7,7 +7,7 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 |---|---|---|
 | 0.1.0 | First implementation: profiles, APT/Flatpak, plan/apply, capture, drift, CLI, web page | RELEASED 2026-12-17 |
 | 0.1.1 | Stabilization: defects, license metadata, packaging, CI, tests, docs | CODE COMPLETE; Ubuntu 26.04 VM checks passed 2026-12-18; awaiting CI confirmation and the `v0.1.1` tag |
-| 0.2.0 | Engine and catalog contracts: service split, typed domain, adapter contracts, profile and DB migrations, catalog v2 | CODE COMPLETE 2026-12-18 (branch `feat/0.2.0e-diagnostics`); awaiting the owner's exit gate |
+| 0.2.0 | Engine and catalog contracts: service split, typed domain, adapter contracts, profile and DB migrations, catalog v2 | CODE COMPLETE; VM checks passed 2026-12-18; awaiting CI on the pull request, merge and the `v0.2.0` tag |
 | 0.3.0 | Runtime and configuration management: typed parameters (format v2), mise, Git/shell config | PLANNED |
 | 0.4.0 | GUI foundation: Tauri/Vue decision, UI ↔ service contract, composer and plan review | PLANNED |
 | 0.5.0 | Community catalogs: remote Git catalogs, trust model, provenance | PLANNED |

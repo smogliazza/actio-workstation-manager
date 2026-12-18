@@ -1,0 +1,4 @@
+dpkg-query: no packages found matching ripgrep
+dpkg-query: no packages found matching no-such-package
+jq	ii 	1.8.1-4ubuntu2.2
+exit 1
