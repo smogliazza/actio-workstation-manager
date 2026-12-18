@@ -25,6 +25,10 @@
   examples against the JSON Schema, installs the wheel in a clean venv and runs it; actions pinned by commit SHA;
   read-only token permissions.
 - style: code formatted once with `ruff format`.
+- fix(flatpak): recognise flatpak 1.16's "Can't find ref" as a missing application, not an unreachable remote
+  (found on an Ubuntu 26.04 VM).
+- test(e2e): the script installs components that are not preinstalled, asserts every step, fails instead of passing
+  when nothing is installed, and is executable.
 - test: CLI, web API, adapters, process runner, platform detection, `dependency_cycle`, `conflict` and a database
   secret canary; 98 tests, 95 % line coverage.
 

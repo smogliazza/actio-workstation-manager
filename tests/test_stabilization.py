@@ -195,11 +195,18 @@ def test_flatpak_reasons():
 def test_flatpak_candidate_distinguishes_missing_from_unreachable():
     info = ("flatpak", "remote-info")
     assert FlatpakAdapter(FlatpakRunner({info: Result(0, "ID: x")})).candidate("org.x.App") == ""
-    missing = FlatpakRunner({info: Result(1, "error: No such ref 'app/org.x.App' in remote flathub")})
-    assert FlatpakAdapter(missing).candidate("org.x.App") is None
-    offline = FlatpakRunner({info: Result(1, "error: Unable to load summary from remote flathub: Could not resolve")})
-    with pytest.raises(Unreachable, match="Could not resolve"):
-        FlatpakAdapter(offline).candidate("org.x.App")
+    # Messages recorded from flatpak 1.16.6 on Ubuntu 26.04 (VM, 2026-12-18), plus one older wording.
+    for message in (
+        "error: Error searching remote flathub: Can't find ref org.x.App",
+        "error: No such ref 'app/org.x.App' in remote flathub",
+    ):
+        assert FlatpakAdapter(FlatpakRunner({info: Result(1, message)})).candidate("org.x.App") is None
+    offline = (
+        "error: Unable to load summary from remote flathub: While fetching "
+        "https://dl.flathub.org/repo/summary.idx: [6] Could not resolve hostname"
+    )
+    with pytest.raises(Unreachable, match="Could not resolve hostname"):
+        FlatpakAdapter(FlatpakRunner({info: Result(1, offline)})).candidate("org.x.App")
 
 
 def test_unreachable_flatpak_is_deferred_and_flagged_experimental(service, system, monkeypatch):
