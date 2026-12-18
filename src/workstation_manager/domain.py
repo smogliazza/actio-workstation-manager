@@ -16,7 +16,8 @@ PREEXISTING = "preexisting"  # it was there before; never removed by Workstation
 # Ownership of a setting (decision 0032): PREEXISTING when it already had the wanted value, otherwise SET_BY_US.
 SET_BY_US = "set_by_us"  # Workstation Manager changed it and kept the previous value, so it may restore it
 
-EXPERIMENTAL = frozenset({"flatpak"})  # install methods outside the supported feature matrix (docs/decisions/0022)
+# Install methods outside the supported feature matrix until verified on a VM (docs/decisions/0022, 0034).
+EXPERIMENTAL = frozenset({"flatpak", "mise"})
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,7 @@ class Capabilities:
     privileged: bool  # changes run as root (through sudo); package scripts run as root
     package_lists: bool  # relies on local package lists whose age matters (freshness_warning)
     capture: bool  # manual_packages() lists what the user installed explicitly
+    version_choice: bool = False  # versions() lists releases; the planner picks the newest within the constraints
 
 
 @dataclass(frozen=True)

@@ -33,6 +33,13 @@ class Adapter(Protocol):
         """Installable version, "" if unversioned, None if not available. Raises Unreachable."""
         ...
 
+    def versions(self, package: str) -> list[str] | None:
+        """Installable versions, oldest first, or None if not available. Raises Unreachable.
+
+        Only called when `capabilities.version_choice` is true; other adapters may return None.
+        """
+        ...
+
     def freshness_warning(self) -> str | None:
         """Why package information may be outdated, or None."""
         ...

@@ -101,6 +101,17 @@ components:
   install:
   - {method: apt, package: tmux,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: mise
+  name: mise
+  category: languages
+  license: MIT
+  homepage: https://mise.jdx.dev
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: mise,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 - id: zsh
   name: Z shell
   category: utilities
@@ -228,6 +239,8 @@ components:
   install:
   - {method: apt, package: python3,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  - {method: mise, package: python,
+     source: upstream-via-mise, privileges: user, removal: removes-runtime, verification: mise-list}
 - id: python3-venv
   name: Python venv
   category: languages
@@ -267,6 +280,8 @@ components:
   install:
   - {method: apt, package: nodejs,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  - {method: mise, package: node,
+     source: upstream-via-mise, privileges: user, removal: removes-runtime, verification: mise-list}
 - id: npm
   name: npm
   category: languages
@@ -314,6 +329,8 @@ components:
   install:
   - {method: apt, package: golang-go,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  - {method: mise, package: go,
+     source: upstream-via-mise, privileges: user, removal: removes-runtime, verification: mise-list}
 - id: rustc
   name: Rust compiler
   category: languages

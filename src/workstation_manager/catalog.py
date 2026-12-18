@@ -18,6 +18,7 @@ from .system import Platform
 _PACKAGE = {
     "apt": r"^[a-z0-9][a-z0-9+.-]*[a-z0-9+.]$",  # a trailing "-" would mean "remove" to apt-get
     "flatpak": r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$",
+    "mise": r"^[a-z][a-z0-9-]{0,30}$",  # a tool of mise's registry, for example node
 }
 BUNDLED = Path(__file__).parent / "data" / "catalog.yaml"
 
@@ -44,16 +45,23 @@ METHOD_FACTS: dict[str, dict[str, str]] = {
         "removal": "keeps-runtimes-and-data",
         "verification": "flatpak-list",
     },
+    "mise": {  # decision 0034; mise downloads runtimes from their upstream projects
+        "source": "upstream-via-mise",
+        "privileges": "user",
+        "removal": "removes-runtime",
+        "verification": "mise-list",
+    },
 }
 
 
 class Install(Model):
-    method: Literal["apt", "flatpak"]
+    method: Literal["apt", "flatpak", "mise"]
     package: str
-    source: Literal["ubuntu-archive", "flathub"]  # where the software comes from
+    source: Literal["ubuntu-archive", "flathub", "upstream-via-mise"]  # where the software comes from
     privileges: Literal["root", "user"]  # root: installed through sudo, package scripts run as root
-    removal: Literal["keeps-configuration", "keeps-runtimes-and-data"]  # what `workstation remove` leaves behind
-    verification: Literal["dpkg-status", "flatpak-list"]  # how an install is confirmed afterwards
+    # what `workstation remove` leaves behind
+    removal: Literal["keeps-configuration", "keeps-runtimes-and-data", "removes-runtime"]
+    verification: Literal["dpkg-status", "flatpak-list", "mise-list"]  # how an install is confirmed afterwards
 
     @model_validator(mode="after")
     def _matches_method(self) -> Install:
@@ -190,6 +198,9 @@ def _parse_catalog(raw: bytes) -> CatalogFile:
         components = data.get("components")
         if isinstance(components, list) and any(isinstance(c, dict) and "configuration" in c for c in components):
             raise WorkstationError("catalog_invalid", "configuration needs catalog format 3")
+        installs = [i for c in components or [] if isinstance(c, dict) for i in c.get("install") or []]
+        if any(isinstance(i, dict) and i.get("method") == "mise" for i in installs):
+            raise WorkstationError("catalog_invalid", "the mise method needs catalog format 3")
         return CatalogFile.model_validate({**data, "schema_version": 3})
     if version != 1:
         return CatalogFile.model_validate(data)

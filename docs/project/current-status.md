@@ -20,9 +20,10 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.3.0-a | Profile format 2, catalog format 3, parameter validation, export sensitivity | Pushed: `feat/0.3.0a-parameters-format` |
 | 0.3.0-b | Configuration engine: plan, apply, restore, drift of settings; DB migration 2 | Pushed: `feat/0.3.0b-config-engine` |
 | 0.3.0-c | Git and login-shell modules; zsh, fish; git parameters | Pushed: `feat/0.3.0c-git-shell` |
+| 0.3.0-d | mise adapter (experimental), version choice within constraints | Pushed: `feat/0.3.0d-mise`; mise outputs synthetic, `mise` in the 26.04 archive not checked |
 
 ## Implemented
-Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak adapter (experimental), 54 components and
+Profile format v1 (YAML, JSON), strict import, export, APT adapter, Flatpak and mise adapters (experimental), 55 components and
 10 stacks, planning with recheck and stale-plan rejection, apply, remove (only what Workstation Manager installed),
 capture, drift, doctor, history, custom local catalogs, loopback web interface (cannot apply).
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.

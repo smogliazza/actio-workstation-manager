@@ -37,9 +37,16 @@ def diff(ctx: Context, name: str) -> list[Finding]:
 
 def capture(ctx: Context, name: str, include: list[str], replace: bool = False) -> str:
     """Save a profile from an explicit selection of installed components."""
-    present = {c["component"] for c in machine(ctx)["components"] if c["status"] == "installed"}
+    found = [c for c in machine(ctx)["components"] if c["status"] == "installed"]
+    present = {c["component"] for c in found}
+    # The method it is installed with; the catalog's first method when several are present.
+    methods: dict[str, str] = {}
+    for c in found:
+        default = ctx.catalog.components[c["component"]].install[0].method
+        if c["method"] == default or c["component"] not in methods:
+            methods[c["component"]] = c["method"]
     if not include:
         raise WorkstationError("nothing_selected", "select at least one component")
     if absent := [c for c in include if c not in present]:
         raise WorkstationError("component_unknown", f"not installed or not in catalog: {', '.join(absent)}")
-    return create_profile(ctx, name, [], include, replace=replace)
+    return create_profile(ctx, name, [], include, replace=replace, methods=methods)

@@ -25,6 +25,12 @@
 - feat(modules): `git-config` (user.name, user.email, init.defaultBranch, alias.*, through `git config --global`)
   and `login-shell` (through `sudo usermod --shell`, only shells listed in /etc/shells). Neither writes values to
   logs.
+- feat(adapters): mise install method (experimental, decision 0034): language runtimes per user through
+  `mise use --global TOOL@VERSION` / `mise unuse --global`. The plan installs the newest stable release within the
+  profile's constraints (`versions()` and capability `version_choice`); without mise, the runtime is deferred; an
+  unreachable registry defers instead of failing. Capture records the method. The report lists the mise version.
+- feat(catalog): `mise` component (APT); `nodejs`, `python3` and `golang` can be installed with mise (`method: mise`).
+  55 components. Catalog format 2 files cannot use the mise method.
 - feat(catalog): `git` declares its parameters; new components `zsh` (LicenseRef-Zsh) and `fish` (GPL-2.0-only),
   which can be the login shell. 54 components. New example `examples/developer-configuration.yaml`.
 

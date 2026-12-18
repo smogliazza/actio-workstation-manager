@@ -104,6 +104,7 @@ def report(ctx: Context, findings: list[Finding], identities: dict[str, str] | N
             "dpkg": _first_line(ctx, ["dpkg-query", "--version"]),
             "sudo": _first_line(ctx, ["sudo", "--version"]),
             "flatpak": _first_line(ctx, ["flatpak", "--version"]),
+            "mise": _first_line(ctx, ["mise", "--version"]),
         },
         "findings": [asdict(f) for f in findings],
         "state": {
