@@ -2,7 +2,8 @@
 
 Status: **APPROVED by the owner on 2026-12-17** (answers in the [audit](audits/2026-12-17-1.0-continuation-audit.md) §8).
 0.1.1 checkpoints **a** (branch `chore/0.1.1a-docs-license`) and **b** (branch `fix/0.1.1b-correctness`, stacked on a)
-are done and await owner review; checkpoint c is pending.
+are committed by the owner; checkpoint **c** (branch `ci/0.1.1c-ci-tests-release`) is done and awaits review.
+What remains for 0.1.1 is the owner's exit gate below.
 Inputs: the [1.0 continuation audit](audits/2026-12-17-1.0-continuation-audit.md) (finding ids B1–B15) and the 1.0 Development Prompt (§11 release train, §12 acceptance criteria).
 
 Principles: small milestones, each with an exit gate; preserve working behaviour; no format, CLI or license change
@@ -30,8 +31,8 @@ documents back in line with the code. **No new features, no profile-format chang
 | 11 ✅ | Treat dpkg `W`/`t` as installed with a warning, not partial | B10 | adapters/apt.py, tests | Test with fake dpkg output |
 | 12 ✅ | Model ↔ schema parity: uniqueness constraints in models (decided: [0023](../decisions/0023-unique-list-entries-in-profiles.md)); a test that runs every hostile fixture against both the parser and the JSON Schema | B11 | document.py, tests | Parity test passes |
 | 13 ✅ | Packaging: include tests, schemas, examples and docs in the sdist; single-source the version (setuptools reads `__version__`; a test keeps `VERSION` equal); smoke test that the installed wheel finds its data files | B12, B13 | pyproject.toml, MANIFEST.in, `__init__.py`, tests | sdist runs `pytest`; `workstation --version` matches VERSION |
-| 14 | CI: matrix Python 3.13 + 3.14; `ruff format --check` (after one formatting commit); `python -m build`; install the built wheel in a clean venv and run `workstation --version` and `profile validate examples/*`; validate examples and the bundled catalog against schemas; pin actions by SHA; `permissions: contents: read` | Audit §3 | .github/workflows/ci.yml | Workflow green on GitHub (**owner observes the first run**) |
-| 15 | Missing tests: CLI (argument parsing, exit codes, confirm/abort, `--json` errors), `dependency_cycle`, `conflict`, Flatpak adapter parsing, web `handle()` actions, DB canary (secret in history/plan rows never exported) | Audit §5.6 | tests/ | Coverage ≥ 85 % overall, CLI ≥ 70 % |
+| 14 ✅ | CI: matrix Python 3.13 + 3.14; `ruff format --check` (after one formatting commit); `python -m build`; install the built wheel in a clean venv and run `workstation --version` and `profile validate examples/*`; validate examples and the bundled catalog against schemas; pin actions by SHA; `permissions: contents: read` | Audit §3 | .github/workflows/ci.yml | Workflow green on GitHub (**owner observes the first run**) |
+| 15 ✅ | Missing tests: CLI (argument parsing, exit codes, confirm/abort, `--json` errors), `dependency_cycle`, `conflict`, Flatpak adapter parsing, web `handle()` actions, DB canary (secret in history/plan rows never exported) | Audit §5.6 | tests/ | Coverage ≥ 85 % overall, CLI ≥ 70 % |
 | 16 ✅ | Documentation truth pass and reorganization ([0021](../decisions/0021-documentation-layout.md)): docs under `docs/`, community files in `.github/`, one decision per file, current status, roadmap (release train), architecture "As built", security model, 0012 superseded by 0019, delivery workflow 0020 | Audit §5.7 | docs | Owner review |
 
 Dpkg conffile policy (B14) and subprocess caching (B15) are deferred to 0.2.0: they change execution behaviour and need a VM to verify.
@@ -42,7 +43,7 @@ Three review checkpoints, each a coherent branch the owner reviews, commits and 
 
 1. **0.1.1-a "metadata and docs"**: items 1, 13, 16 (no behaviour change). ✅ branch `chore/0.1.1a-docs-license`.
 2. **0.1.1-b "correctness fixes"**: items 2–12 with their tests. ✅ branch `fix/0.1.1b-correctness`.
-3. **0.1.1-c "CI and tests"**: items 14, 15, then the release bump (VERSION, CHANGELOG).
+3. **0.1.1-c "CI and tests"**: items 14, 15, then the release bump (VERSION, CHANGELOG). ✅ branch `ci/0.1.1c-ci-tests-release`.
 
 ### Exit gate for 0.1.1
 

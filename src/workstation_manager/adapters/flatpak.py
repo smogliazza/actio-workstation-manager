@@ -52,9 +52,7 @@ class FlatpakAdapter:
 
     def inspect(self, packages: list[str]) -> dict[str, PackageState]:
         apps = self._installed()
-        return {
-            p: PackageState("installed", apps[p]) if p in apps else PackageState("missing") for p in packages
-        }
+        return {p: PackageState("installed", apps[p]) if p in apps else PackageState("missing") for p in packages}
 
     def candidate(self, package: str) -> str | None:
         result = self.runner.run(["flatpak", "remote-info", "--user", REMOTE, package])

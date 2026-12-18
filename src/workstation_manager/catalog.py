@@ -41,9 +41,7 @@ class Component(Model):
     conflicts: list[Id] = []
 
     def supports(self, platform: Platform) -> bool:
-        return any(
-            s.distribution == platform.distribution and platform.release in s.releases for s in self.platforms
-        )
+        return any(s.distribution == platform.distribution and platform.release in s.releases for s in self.platforms)
 
 
 class Stack(Model):
@@ -159,10 +157,12 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
     if platform.architecture not in target.architectures or not any(
         d.id == platform.distribution and platform.release in d.releases for d in target.distributions
     ):
-        findings.append(Finding(
-            "platform_incompatible",
-            f"profile does not target {platform.distribution} {platform.release} {platform.architecture}",
-        ))
+        findings.append(
+            Finding(
+                "platform_incompatible",
+                f"profile does not target {platform.distribution} {platform.release} {platform.architecture}",
+            )
+        )
 
     wanted: dict[str, list[str]] = {}
     methods: dict[str, str] = {}
@@ -173,9 +173,13 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
             findings.append(Finding("component_unknown", f"unknown stack: {ref.id}"))
             continue
         if stack.version != ref.version:
-            findings.append(Finding(
-                "stack_changed", f"stack {ref.id}: profile has v{ref.version}, catalog has v{stack.version}", "warning"
-            ))
+            findings.append(
+                Finding(
+                    "stack_changed",
+                    f"stack {ref.id}: profile has v{ref.version}, catalog has v{stack.version}",
+                    "warning",
+                )
+            )
         for cid in sorted(set(ref.include) & set(ref.exclude)):
             findings.append(Finding("conflict", f"{cid} is both included and excluded in stack {ref.id}"))
         for cid in ref.exclude:
@@ -183,9 +187,11 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
                 findings.append(Finding("conflict", f"{cid} is required by stack {ref.id} and cannot be excluded"))
             elif cid not in stack.recommended:
                 where = "optional, so it is only installed if included" if cid in stack.optional else "not a member"
-                findings.append(Finding(
-                    "exclude_ineffective", f"excluding {cid} from stack {ref.id} has no effect: {where}", "warning"
-                ))
+                findings.append(
+                    Finding(
+                        "exclude_ineffective", f"excluding {cid} from stack {ref.id} has no effect: {where}", "warning"
+                    )
+                )
         for cid in ref.include:
             if cid not in stack.optional:
                 findings.append(Finding("component_unknown", f"{cid} is not optional in stack {ref.id}"))
@@ -215,9 +221,9 @@ def resolve(profile: Profile, catalog: Catalog, platform: Platform) -> Selection
             if other in closure and cid < other:
                 findings.append(Finding("conflict", f"{cid} conflicts with {other}"))
         if not component.supports(platform):
-            findings.append(Finding(
-                "platform_incompatible", f"{cid} is not listed for {platform.distribution} {platform.release}"
-            ))
+            findings.append(
+                Finding("platform_incompatible", f"{cid} is not listed for {platform.distribution} {platform.release}")
+            )
         method = methods.get(cid)
         install = next((i for i in component.install if method in (None, i.method)), None)
         if install is None:

@@ -152,44 +152,48 @@ class Service:
                 selection.findings.append(Finding("package_note", f"{cid}: {state.note}", "warning"))
             if state.status == "installed":
                 if not all(satisfies(self.runner, state.version, c) for c in item.constraints):
-                    selection.findings.append(Finding(
-                        "version_mismatch", f"{cid} {state.version} does not satisfy the profile", "warning"
-                    ))
+                    selection.findings.append(
+                        Finding("version_mismatch", f"{cid} {state.version} does not satisfy the profile", "warning")
+                    )
             elif reason := adapter.unavailable_reason():
                 selection.findings.append(Finding("adapter_unavailable", f"{cid}: {reason}", "warning"))
             else:
                 try:
                     candidate = adapter.candidate(package)
                 except Unreachable as exc:
-                    selection.findings.append(Finding(
-                        "source_unreachable", f"{cid}: cannot check availability: {exc}", "warning"
-                    ))
+                    selection.findings.append(
+                        Finding("source_unreachable", f"{cid}: cannot check availability: {exc}", "warning")
+                    )
                     candidate = ""
                 if candidate is None:
                     selection.findings.append(Finding("dependency_missing", f"{cid}: {package} is not available"))
                 elif not all(satisfies(self.runner, candidate, c) for c in item.constraints):
-                    selection.findings.append(Finding(
-                        "version_unavailable", f"{cid}: candidate {candidate} does not satisfy the profile"
-                    ))
+                    selection.findings.append(
+                        Finding("version_unavailable", f"{cid}: candidate {candidate} does not satisfy the profile")
+                    )
             if cid in snapshot and state.status == "installed" and snapshot[cid] != state.version:
-                selection.findings.append(Finding(
-                    "snapshot_differs", f"{cid}: source had {snapshot[cid]}, here {state.version}", "warning"
-                ))
-            rows.append({
-                "component": cid,
-                "method": method,
-                "package": package,
-                "status": state.status,
-                "installed": state.version,
-                "source": self.catalog.sources.get(cid, "bundled"),
-            })
+                selection.findings.append(
+                    Finding("snapshot_differs", f"{cid}: source had {snapshot[cid]}, here {state.version}", "warning")
+                )
+            rows.append(
+                {
+                    "component": cid,
+                    "method": method,
+                    "package": package,
+                    "status": state.status,
+                    "installed": state.version,
+                    "source": self.catalog.sources.get(cid, "bundled"),
+                }
+            )
         for method in sorted({i.install.method for i in selection.items}):
             if warning := self.adapters[method].freshness_warning():
                 selection.findings.append(Finding("package_lists_stale", warning, "warning"))
         if any(i.install.method in EXPERIMENTAL for i in selection.items):
-            selection.findings.append(Finding(
-                "experimental", "Flatpak support is experimental: not yet verified against real Flatpak", "warning"
-            ))
+            selection.findings.append(
+                Finding(
+                    "experimental", "Flatpak support is experimental: not yet verified against real Flatpak", "warning"
+                )
+            )
         return selection, rows
 
     def export_document(self, name: str, resolution: bool = True) -> doc.Profile:
@@ -320,9 +324,7 @@ class Service:
                     ops = [o for o in plan.operations if o.method == method]
                     if not ops:
                         continue
-                    code = adapter.install(
-                        [Request(o.package, o.version) for o in ops], plan.recommends, log
-                    )
+                    code = adapter.install([Request(o.package, o.version) for o in ops], plan.recommends, log)
                     after = adapter.inspect([o.package for o in ops])
                     for op in ops:
                         state = after[op.package]
@@ -390,12 +392,14 @@ class Service:
             if state.status == "missing":
                 continue
             row = managed.get(key)
-            components.append({
-                "component": item.component.id,
-                "status": state.status,
-                "version": state.version,
-                "ownership": row["ownership"] if row else "unmanaged",
-            })
+            components.append(
+                {
+                    "component": item.component.id,
+                    "status": state.status,
+                    "version": state.version,
+                    "ownership": row["ownership"] if row else "unmanaged",
+                }
+            )
         known = {(str(i.install.method), i.install.package) for i in items}
         unrecognized = [
             f"{method}:{package}"
@@ -437,9 +441,7 @@ class Service:
         wanted = {(str(s.install.method), s.install.package) for s in selection.items}
         for owned, row in managed.items():
             if owned not in wanted and row["ownership"] == "installed_by_us":
-                findings.append(Finding(
-                    "no_longer_requested", f"{row['component']} was installed by us", "warning"
-                ))
+                findings.append(Finding("no_longer_requested", f"{row['component']} was installed by us", "warning"))
         return findings
 
     def doctor(self) -> list[Finding]:

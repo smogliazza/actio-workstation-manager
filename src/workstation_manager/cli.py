@@ -163,9 +163,7 @@ def _run(args: argparse.Namespace) -> int:
         print("Removed.")
     elif command == "inspect":
         env = service.inspect()
-        lines = [
-            f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]
-        ]
+        lines = [f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]]
         lines.append(f"{len(env['unrecognized'])} other explicitly installed packages are not in the catalog")
         if args.all:
             lines += [f"  {u}" for u in env["unrecognized"]]

@@ -6,7 +6,7 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 | Version | Focus | Status |
 |---|---|---|
 | 0.1.0 | First implementation: profiles, APT/Flatpak, plan/apply, capture, drift, CLI, web page | RELEASED 2026-12-17 |
-| 0.1.1 | Stabilization: defects, license metadata, packaging, CI, tests, docs | IN PROGRESS (checkpoint a: docs and metadata) |
+| 0.1.1 | Stabilization: defects, license metadata, packaging, CI, tests, docs | CODE COMPLETE (checkpoints a, b, c); awaiting the owner's exit gate (CI run, Ubuntu 26.04 VM) |
 | 0.2.0 | Engine and catalog contracts: service split, typed domain, adapter contracts, profile and DB migrations, catalog v2 | PLANNED |
 | 0.3.0 | Runtime and configuration management: typed parameters (format v2), mise, Git/shell config | PLANNED |
 | 0.4.0 | GUI foundation: Tauri/Vue decision, UI ↔ service contract, composer and plan review | PLANNED |

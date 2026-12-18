@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.1.1)
+## 0.1.1 - unreleased (code complete 2026-12-17; pending the owner's exit gate)
 - docs: 1.0 continuation audit and implementation plan (`docs/project/`).
 - docs: documentation moved under `docs/` (`design/`, `specs/`, `project/`, `decisions/`); community files moved to
   `.github/`; decisions split into one record per file, with new records 0018–0023.
@@ -21,6 +21,12 @@
 - fix(apt): packages with pending dpkg triggers count as installed, with a warning, instead of blocking (B10).
 - fix(profile): duplicate `architectures`, `include`, `exclude` and `depends_on` entries are rejected, as the
   published v1 schema already required; a parity test keeps parser and schema aligned (B11, decision 0023).
+- ci: Python 3.13 and 3.14 matrix; `ruff format --check`; package job that builds, runs `twine check`, validates the
+  examples against the JSON Schema, installs the wheel in a clean venv and runs it; actions pinned by commit SHA;
+  read-only token permissions.
+- style: code formatted once with `ruff format`.
+- test: CLI, web API, adapters, process runner, platform detection, `dependency_cycle`, `conflict` and a database
+  secret canary; 98 tests, 95 % line coverage.
 
 ## 0.1.0 - 2026-12-17
 - First implementation: portable profiles, planning and execution, APT and Flatpak adapters,

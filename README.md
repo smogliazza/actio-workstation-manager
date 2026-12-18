@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Declarative Linux workstation provisioning with portable profiles. Version 0.1.0 (alpha), for **Ubuntu 26.04** (amd64).
+Declarative Linux workstation provisioning with portable profiles. Version 0.1.1 (alpha), for **Ubuntu 26.04** (amd64).
 See [docs/project/current-status.md](docs/project/current-status.md) for what is verified and what is not.
 
 ## Install
@@ -54,7 +54,7 @@ Start at [docs/README.md](docs/README.md): status and roadmap, design, the profi
 [decision records](docs/decisions/README.md).
 
 ## Development
-    pip install -e '.[dev]' && pytest && ruff check . && mypy
+    pip install -e '.[dev]' && pytest && ruff check . && ruff format --check . && mypy
 
 `tests/e2e/run.sh` installs packages; use a disposable VM. See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
 

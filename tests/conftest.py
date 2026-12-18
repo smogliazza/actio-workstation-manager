@@ -32,7 +32,7 @@ class FakeSystem:
         if cmd == "dpkg-query":
             lines = [f"{p}\t{self.abbrev.get(p, 'ii ')}\t{self.installed[p]}" for p in argv[3:] if p in self.installed]
             return Result(0, "\n".join(lines))
-        if cmd == "apt-cache":
+        if cmd == "apt-cache" and argv[1] == "policy":
             name = argv[2]
             if name not in self.available:
                 return Result(0, "")

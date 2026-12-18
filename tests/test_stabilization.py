@@ -18,8 +18,10 @@ from workstation_manager.errors import WorkstationError
 from workstation_manager.service import Service
 from workstation_manager.system import Result
 
-COMPONENT = "- {{id: {id}, name: n, category: x, platforms: [{{distribution: ubuntu, releases: ['26.04']}}], " \
+COMPONENT = (
+    "- {{id: {id}, name: n, category: x, platforms: [{{distribution: ubuntu, releases: ['26.04']}}], "
     "install: [{{method: apt, package: {package}}}]}}\n"
+)
 
 
 def custom_catalog(directory, *entries):
@@ -178,10 +180,12 @@ class FlatpakRunner:
 def test_flatpak_reasons():
     missing = FlatpakRunner({("flatpak", "--version"): Result(127, "command not found")})
     assert "not installed" in FlatpakAdapter(missing).unavailable_reason()
-    system_only = FlatpakRunner({
-        ("flatpak", "remotes", "--user"): Result(0, ""),
-        ("flatpak", "remotes", "--system"): Result(0, "flathub\n"),
-    })
+    system_only = FlatpakRunner(
+        {
+            ("flatpak", "remotes", "--user"): Result(0, ""),
+            ("flatpak", "remotes", "--system"): Result(0, "flathub\n"),
+        }
+    )
     reason = FlatpakAdapter(system_only).unavailable_reason()
     assert "system-wide" in reason and SETUP in reason
     ready = FlatpakRunner({("flatpak", "remotes", "--user"): Result(0, "flathub\n")})

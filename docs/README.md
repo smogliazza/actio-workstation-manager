@@ -2,7 +2,7 @@
 
 | Folder | Contents |
 |---|---|
-| [project/](project/) | Where the project stands and where it goes: [current status](project/current-status.md), [roadmap](project/roadmap.md), [implementation plan](project/implementation-plan.md), [audits](project/audits/) |
+| [project/](project/) | Where the project stands and where it goes: [current status](project/current-status.md), [roadmap](project/roadmap.md), [implementation plan](project/implementation-plan.md), [audits](project/audits/), [verification checklists](project/verification/) |
 | [design/](design/) | How it is built and why: [vision](design/vision.md), [architecture](design/architecture.md), [domain model](design/domain-model.md), [execution model](design/execution-model.md), [security model](design/security-model.md) |
 | [specs/](specs/) | Public contracts: [profile format and portability](specs/portability.md), [catalog format](specs/catalog.md) |
 | [decisions/](decisions/README.md) | Architecture decision records, one per file |

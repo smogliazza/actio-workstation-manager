@@ -17,4 +17,4 @@ docs/project/implementation-plan.md and the rest of docs/ (index: docs/README.md
 - Flatpak is experimental until verified on a VM (docs/decisions/0022). License: MIT (docs/decisions/0018).
 
 ## Commands
-`pip install -e '.[dev]'`, `pytest`, `ruff check .`, `mypy`. `tests/e2e/run.sh` only in a disposable VM.
+`pip install -e '.[dev]'`, `pytest`, `ruff check .`, `ruff format --check .`, `mypy`. `tests/e2e/run.sh` only in a disposable VM.
