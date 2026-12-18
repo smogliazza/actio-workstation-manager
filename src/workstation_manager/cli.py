@@ -49,15 +49,23 @@ def _plan_lines(plan: Plan) -> list[str]:
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
         lines.append("  nothing to install")
+    lines += [f"  set      {s.module:11} {s.key}: {s.before} -> {s.after}" for s in plan.settings]
     if plan.adopt:
         lines.append("Already installed; apply records these as preexisting (never removed by Workstation Manager):")
         lines += [f"  {o.component} {o.version}" + _custom(o.source) for o in plan.adopt]
+    if plan.settings_adopt:
+        lines.append("Already set as wanted; apply records these as preexisting (never restored):")
+        lines += [f"  {s.module} {s.key}: {s.after}" for s in plan.settings_adopt]
     lines += [f"  deferred: {d}" for d in plan.deferred]
     lines += _findings(plan.findings)
     if plan.blocked:
         lines.append("Plan is blocked.")
     else:
-        lines += [f"{label} packages run their maintainer scripts as root." for label in plan.privileged]
+        lines += [
+            f"{label} are changed as root (through sudo)." if label.endswith(" settings")
+            else f"{label} packages run their maintainer scripts as root."
+            for label in plan.privileged
+        ]  # fmt: skip
         lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
     return lines
 
@@ -167,9 +175,17 @@ def _run(args: argparse.Namespace) -> int:
         changes = service.removal(args.component)
         for change in changes:
             print(f"  remove {change.method} {change.package}")
-        _confirm("Remove? Configuration and data are kept.")
-        service.remove(args.component)
-        print("Removed.")
+        restoring = service.restorations(args.component)
+        for line in restoring:
+            print(f"  restore {line}")
+        if changes:
+            _confirm("Remove? Configuration and data are kept.")
+        else:
+            print("The package was installed before Workstation Manager and stays installed.")
+            _confirm("Restore these settings?")
+        for warning in service.remove(args.component):
+            print(f"  left as is: {warning}", file=sys.stderr)
+        print("Removed." if changes else "Settings restored.")
     elif command == "inspect":
         env = service.inspect()
         lines = [f"{c['component']:22} {c['ownership']:16} {c['status']:9} {c['version']}" for c in env["components"]]

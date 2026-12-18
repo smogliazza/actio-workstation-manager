@@ -106,7 +106,11 @@ def report(ctx: Context, findings: list[Finding], identities: dict[str, str] | N
             "flatpak": _first_line(ctx, ["flatpak", "--version"]),
         },
         "findings": [asdict(f) for f in findings],
-        "state": {"database_version": ctx.store.version(), "profiles": len(ctx.store.profile_names())},
+        "state": {
+            "database_version": ctx.store.version(),
+            "profiles": len(ctx.store.profile_names()),
+            "settings": len(ctx.store.settings()),  # counts only: setting values never go into the report
+        },
         "catalog": {
             "fingerprint": ctx.catalog.fingerprint,
             "components": len(ctx.catalog.components),

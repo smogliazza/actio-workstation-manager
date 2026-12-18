@@ -1,7 +1,7 @@
 # Configuration portability specification (format v2)
 
-Status: format 1 implemented in 0.1.0, format 2 in 0.3.0 (parameters are checked and exported; applying them arrives
-later in 0.3.0), unless [current status](../project/current-status.md) says otherwise. Schema:
+Status: format 1 implemented in 0.1.0, format 2 in 0.3.0 (parameters are checked, exported and applied through
+configuration modules; the first modules arrive in 0.3.0-c), unless [current status](../project/current-status.md) says otherwise. Schema:
 [`schemas/profile-v2.schema.json`](../../schemas/profile-v2.schema.json), generated from the models;
 [`profile-v1.schema.json`](../../schemas/profile-v1.schema.json) describes format 1. Example: [`examples/backend-developer.yaml`](../../examples/backend-developer.yaml).
 
@@ -87,7 +87,7 @@ Warnings: stack definition version differs locally (`stack_changed`); installed 
 names an optional member or a non-member has no effect (`exclude_ineffective`); a package source could not be
 queried (`source_unreachable`, the component is deferred rather than blocked); a package has pending dpkg triggers
 (`package_note`); the profile uses an experimental install method (`experimental`); parameters are checked but not
-yet applied by this build (`configuration_pending`, until 0.3.0-b).
+not applied because this build has no module for them (`configuration_unavailable`).
 
 Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
 
@@ -118,7 +118,7 @@ workstation apply PLAN_ID
 
 **Capture:** inspect, classify, user selects, review, write a profile. Classes: installed by us, detected and in the catalog but unmanaged, unrecognized (listed, not exportable), system configuration (not captured until modelled). `apt-mark showmanual` is only a candidate source and includes base-system packages. Nothing is preselected except components already in managed state.
 
-**Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees). Unmanaged software is not drift. Read-only, always.
+**Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees), setting_mismatch (a setting differs from the profile; messages never show values). Unmanaged software and settings never set by us are not drift. Read-only, always.
 
 ## 10. MVP acceptance criteria
 1. Export, import into an empty store, export again: intent sections are identical.

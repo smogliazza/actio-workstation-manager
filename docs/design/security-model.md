@@ -30,6 +30,9 @@ Package names come from the catalog, match the pattern in the [catalog spec](../
 
 ## Secrets and privacy
 See [portability spec](../specs/portability.md) section 7. Logs are local, mode 0600, and do not dump the environment. No telemetry.
+Setting values (decision 0033): plans, history, logs and the web page show personal and secret values masked; the
+database keeps only a fingerprint of the values Workstation Manager wrote, plus the previous value of public and
+personal settings for restore; the diagnostic report counts settings and never lists them.
 
 ## Not defended against
 A compromised user account, APT source or machine administrator.

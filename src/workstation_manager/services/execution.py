@@ -7,13 +7,15 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import IO
 
-from ..catalog import ordered
+from ..catalog import ordered, resolve
 from ..domain import INSTALLED_BY_US, PREEXISTING, Change, OperationResult, Plan, Request
 from ..errors import EXIT_BLOCKED, EXIT_EXECUTION, WorkstationError
 from ..store import now
+from . import settings
 from .context import Context
 from .inspection import Snapshot, ownership
 from .planning import load_plan
+from .profiles import get_profile
 
 
 @contextmanager
@@ -109,13 +111,25 @@ def _apply(ctx: Context, plan: Plan, run: int, snap: Snapshot) -> None:
                     f"Nothing was rolled back. Log: {log.name}" + (f"\n{audit}" if audit else ""),
                     EXIT_EXECUTION,
                 )
+        if plan.settings or plan.settings_adopt:
+            # Settings come after the packages that provide them. The plan was rebuilt under the lock, so the
+            # profile is the one it was made from (otherwise its digest would differ).
+            selection = resolve(get_profile(ctx, plan.profile), ctx.catalog, ctx.platform)
+            wanted, _ = settings.desired(ctx, selection)
+            settings.apply(ctx, wanted, plan.settings, plan.settings_adopt, run, log)
 
 
 def removal(ctx: Context, component: str) -> list[Change]:
-    """What removing a component would change; refuses anything Workstation Manager did not install."""
+    """Package changes removing a component would make; refuses anything Workstation Manager did not install.
+
+    A component whose package was preexisting but whose settings Workstation Manager changed can still be
+    "removed": its settings are restored and the package stays (an empty list).
+    """
     owned = ownership(ctx.store)
     record = next((r for r in owned.values() if r.component == component), None)
     if record is None or record.ownership != INSTALLED_BY_US:
+        if settings.restorations(ctx, component):
+            return []
         raise WorkstationError("not_removable", f"{component} was not installed by Workstation Manager")
     dependents = [
         r.component
@@ -132,24 +146,41 @@ def removal(ctx: Context, component: str) -> list[Change]:
     return changes
 
 
-def remove(ctx: Context, component: str) -> None:
+def remove(ctx: Context, component: str) -> list[str]:
+    """Restore the component's settings, then remove its package if Workstation Manager installed it.
+
+    Returns warnings about settings that were left alone because someone changed them since.
+    """
     with locked(ctx):
-        if not removal(ctx, component):
+        changes = removal(ctx, component)
+        restoring = settings.restorations(ctx, component)
+        if not changes and not restoring:
             raise WorkstationError("not_removable", f"{component} is not installed")
-        record = next(r for r in ownership(ctx.store).values() if r.component == component)
-        adapter, method, package = ctx.adapters[record.method], record.method, record.package
         run = ctx.store.start_run("remove", component)
-        outcome, after = "failed", record.version
         try:
             with logfile(ctx, "remove") as log:
-                code = adapter.remove(package, log)
-            state = adapter.inspect([package])[package]
-            after = state.version if state.status != "missing" else ""
-            if code == 0 and state.status == "missing":
-                outcome = "success"
-                ctx.store.forget(method, package)
-        finally:
-            _record(ctx, run, OperationResult(component, method, package, "remove", record.version, after, outcome))
-            ctx.store.finish_run(run, outcome)
-        if outcome != "success":
-            raise WorkstationError("execution_failed", f"could not remove {component}", EXIT_EXECUTION)
+                warnings = settings.restore(ctx, component, run, log)
+                if changes:
+                    _remove_package(ctx, component, run, log)
+        except BaseException:
+            ctx.store.finish_run(run, "failed")
+            raise
+        ctx.store.finish_run(run, "success")
+        return warnings
+
+
+def _remove_package(ctx: Context, component: str, run: int, log: IO[str]) -> None:
+    record = next(r for r in ownership(ctx.store).values() if r.component == component)
+    adapter, method, package = ctx.adapters[record.method], record.method, record.package
+    outcome, after = "failed", record.version
+    try:
+        code = adapter.remove(package, log)
+        state = adapter.inspect([package])[package]
+        after = state.version if state.status != "missing" else ""
+        if code == 0 and state.status == "missing":
+            outcome = "success"
+            ctx.store.forget(method, package)
+    finally:
+        _record(ctx, run, OperationResult(component, method, package, "remove", record.version, after, outcome))
+    if outcome != "success":
+        raise WorkstationError("execution_failed", f"could not remove {component}", EXIT_EXECUTION)

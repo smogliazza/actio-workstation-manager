@@ -13,6 +13,8 @@ from typing import Any
 # Ownership of an installed package, as recorded in local state.
 INSTALLED_BY_US = "installed_by_us"  # Workstation Manager installed it, so it may remove it
 PREEXISTING = "preexisting"  # it was there before; never removed by Workstation Manager
+# Ownership of a setting (decision 0032): PREEXISTING when it already had the wanted value, otherwise SET_BY_US.
+SET_BY_US = "set_by_us"  # Workstation Manager changed it and kept the previous value, so it may restore it
 
 EXPERIMENTAL = frozenset({"flatpak"})  # install methods outside the supported feature matrix (docs/decisions/0022)
 
@@ -91,6 +93,40 @@ class Operation:
 
 
 @dataclass(frozen=True)
+class SettingState:
+    """Observed value of one setting. `known` is false when it cannot be read yet (its program is not installed)."""
+
+    known: bool
+    value: str | None = None  # None: not set
+
+
+@dataclass(frozen=True)
+class SettingChange:
+    """A setting a plan changes or adopts. Values are for display: personal and secret ones are masked (0033)."""
+
+    component: str
+    module: str
+    key: str  # the module's own name for the setting, for example "user.email"
+    before: str
+    after: str
+    sensitivity: str  # "public" | "personal" | "secret"
+
+
+@dataclass(frozen=True)
+class SettingRecord:
+    """Ownership of one setting in local state (decision 0032)."""
+
+    module: str
+    key: str
+    component: str
+    ownership: str  # SET_BY_US | PREEXISTING
+    value_hash: str  # fingerprint of the value we wrote or adopted, to tell whether someone changed it since
+    previous: str | None  # value before we changed it; None: it was not set (or not kept, see previous_known)
+    previous_known: bool  # false for secret values, which are never stored
+    sensitivity: str  # of the parameter it came from; decides how values are shown
+
+
+@dataclass(frozen=True)
 class OperationResult:
     """What happened to one package during a run, as recorded in the history."""
 
@@ -114,7 +150,9 @@ class Plan:
     deferred: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     digest: str = ""
-    privileged: list[str] = field(default_factory=list)  # labels of mechanisms whose changes run as root
+    privileged: list[str] = field(default_factory=list)  # mechanism labels, or "<module label> settings", run as root
+    settings: list[SettingChange] = field(default_factory=list)  # settings apply changes, after the packages
+    settings_adopt: list[SettingChange] = field(default_factory=list)  # already as wanted, not yet recorded
 
     @property
     def plan_id(self) -> str:
