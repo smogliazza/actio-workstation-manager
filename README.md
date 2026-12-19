@@ -69,7 +69,8 @@ components:
 ```
 
 The plan picks the newest Node.js 22 release; mise installs it for your user only (no sudo) and records it in
-`~/.config/mise/config.toml`. Not yet verified on Ubuntu 26.04.
+`~/.config/mise/config.toml`. Ubuntu 26.04's archive does not carry mise, so on 26.04 these runtimes
+are deferred; mise stays experimental (decision 0035).
 
 ## Flatpak applications (experimental)
 Flatpak support was exercised once on an Ubuntu 26.04 VM but remains outside the supported feature matrix.

@@ -167,3 +167,12 @@ def test_capture_keeps_the_mise_method(env):
     service.capture("cap", ["golang"])
     (item,) = service.get_profile("cap").components
     assert (item.id, item.method) == ("golang", "mise")
+
+
+def test_doctor_mentions_mise_only_when_a_profile_uses_it(env):
+    service, world = env
+    world.installed_mise = False
+    assert "mise" not in codes(service.doctor())
+    save(service, "- {id: nodejs, method: mise}\n")
+    (finding,) = [f for f in service.doctor() if f.code == "mise"]
+    assert "experimental" in finding.message and "apt install" not in finding.message

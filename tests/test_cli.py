@@ -142,6 +142,9 @@ def test_diff_and_doctor(run, system):
     system.installed["git"] = "1.0-1"
     assert run("diff", "p")[1].strip() == "no drift"
     code, out, _ = run("--json", "doctor")
+    assert code == 0 and json.loads(out) == []  # flatpak is missing, but no profile uses it (decision 0035)
+    run("profile", "create", "apps", "--component", "bruno")
+    code, out, _ = run("--json", "doctor")
     assert code == 0 and {f["code"] for f in json.loads(out)} == {"flatpak"}
 
 

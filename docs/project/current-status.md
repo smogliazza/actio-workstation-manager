@@ -121,7 +121,7 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
-- mise on a real system: it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
+- mise on a real system (stays experimental, decision 0035): it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
   outputs. fish as login shell (zsh was tested). A login shell taking effect in a new session.
 - A real 26.04 desktop or Ubuntu Studio; a second machine.
 - Flathub ids other than Bruno (VS Code, DBeaver, Postman).
@@ -156,5 +156,4 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request for `feat/0.3.0e-release` (CI); decide what to do with mise now that the archive
-  does not carry it; answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); then merge and tag `v0.3.0`.
+- Owner: open the pull request for `feat/0.3.0e-release` (CI); answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); then merge and tag `v0.3.0`.
