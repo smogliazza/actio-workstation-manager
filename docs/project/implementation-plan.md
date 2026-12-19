@@ -8,10 +8,61 @@ Status (2026-12-18):
 - **0.3.0**: released 2026-12-19 (pull requests #7–#12, tag `v0.3.0` on `c35c626`); [exit gate](verification/0.3.0-exit-gate.md)
   passed on CI and the VM, mise skipped (not in the 26.04 archive, decision 0035). The doctor fix `a46bbc0`
   came after the merge and ships with 0.4.0. Question 5 of its plan was answered under decision 0036 (see 0.4.0).
-- **0.4.0**: plan below, written and accepted by Claude under the owner's delegation (decision 0036), 2026-12-19.
-  Checkpoints a–e built on stacked branches up to `feat/0.4.0e-release`; [exit gate](verification/0.4.0-exit-gate.md).
+- **0.4.0**: released 2026-12-19 (pull requests #13, #14; tag `v0.4.0` on `c334dea`); CI passed on the pull
+  request and `main`, including the new GUI job. Plan accepted under decision 0036.
+- **0.5.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## Next milestone: 0.4.0 — GUI product foundation (ACCEPTED, delegated)
+## Next milestone: 0.5.0 — Community catalogs (ACCEPTED, delegated)
+
+Goal: users can add catalogs published by others in Git repositories, safely: fixed content they can review,
+verified on every load, unable to shadow what they already trust, and unable to cause a root operation unless the
+user grants it to that source. Catalog authors get a validation command and documentation. Acceptance criterion 10.
+
+### Contracts that must not change
+- Catalog formats 1–3 and their meaning; bundled and local catalogs behave as in 0.4.0 (local stays trusted).
+- Planning, apply and remove need no network beyond what the package mechanisms need; a remote source's cached copy
+  is enough.
+- The GUI cannot change trust: it lists sources only (0041). CLI commands and `--json` keys are only added.
+
+### Decisions (accepted under 0036)
+| Record | Decision |
+|---|---|
+| [0040](../decisions/0040-remote-catalog-sources-pinned-git.md) | Remote sources are Git repositories pinned to a full commit, fetched into a bare cache without checkout, files copied and verified by SHA-256 on every load; explicit `source update` |
+| [0041](../decisions/0041-catalog-trust-shadowing-and-root.md) | Fixed load order, no shadowing, root installs and root settings only from sources added with `--allow-root`, provenance in every output |
+| [0042](../decisions/0042-catalog-validation-command.md) | `workstation check-catalog PATH...` for authors and CI |
+
+### Checkpoints
+| Checkpoint | Branch | Content |
+|---|---|---|
+| **0.5.0-a** Plan | `docs/0.5.0-plan` | This plan, decisions 0040–0042 |
+| **0.5.0-b** Sources | `feat/0.5.0b-catalog-sources` | Git fetch without checkout, database migration 4 (sources and file digests), verified cache, loading with per-source problems, `source add/list/update/remove` with summary, diff and confirmation |
+| **0.5.0-c** Trust | `feat/0.5.0c-catalog-trust` | Load order and shadowing for remote sources, root grant enforced in planning and execution (`catalog_not_trusted_for_root`), provenance `remote:<name>@<commit>` in previews and plans |
+| **0.5.0-d** Tools | `feat/0.5.0d-catalog-tools` | `check-catalog` (text and JSON), `doctor` reports disabled sources, API `sources` action and provenance in the GUI catalog |
+| **0.5.0-e** Release | `feat/0.5.0e-release` | Contributor guide and CONTRIBUTING.md, an example catalog in `examples/catalog-source/`, security model, CHANGELOG, version 0.5.0, exit-gate checklist |
+
+### Exit gate for 0.5.0
+- CI (four jobs). Tests with real Git against local repositories: add, load offline, tampered cache refused,
+  update with diff, shadowing refused, no root operation from a source without the grant (planner and executor).
+- Owner, optional: add the example catalog from GitHub on the VM (online), plan with and without `--allow-root`.
+
+### Answers that would have been questions (0036)
+1. **Signatures or checksums?** Commit pin plus SHA-256 of each file (0040); signed commits later, with a key story.
+2. **Can a remote catalog install APT packages?** Only with `--allow-root` for that source (0041); without it, user
+   scope only. This keeps the default safe without forbidding useful community catalogs.
+3. **Where does the configuration live?** In the state database (sources, pins, digests) and the state folder
+   (copied files); no new configuration file format.
+4. **GUI management of sources?** Not in 0.5.0: adding a source and granting root are trust decisions made in the
+   terminal, like applying.
+
+### Risks
+| Risk | Mitigation |
+|---|---|
+| Git runs code from the repository | Bare fetch, no checkout; hooks off, no global/system config, only https/file protocols |
+| Cache tampered with locally | Digests in the database checked on every load; a mismatch disables the source |
+| A catalog shadows a trusted component | Fixed load order, duplicates refused |
+| Users never update pinned sources | `source list` shows the pin date; documented update flow |
+
+## Completed: 0.4.0 — GUI product foundation
 
 Goal: a GUI that covers what the brief asks of it (acceptance criterion 9, section 5.8) on top of the same services
 as the CLI, behind a versioned and tested contract: catalog browsing with dependency explanation, profile

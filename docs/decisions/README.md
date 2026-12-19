@@ -44,6 +44,9 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0037](0037-gui-stays-a-local-web-application.md) | The GUI stays a local web application (no Tauri/Vue for 1.0) | Accepted (delegated) | 2026-12-19 |
 | [0038](0038-versioned-local-gui-api.md) | Versioned local API between the GUI and the services | Accepted (delegated) | 2026-12-19 |
 | [0039](0039-gui-reviews-and-reports-the-terminal-applies.md) | The GUI reviews plans and reports runs; applying stays in the terminal | Accepted (delegated) | 2026-12-19 |
+| [0040](0040-remote-catalog-sources-pinned-git.md) | Remote catalog sources are Git repositories pinned to a commit | Accepted (delegated) | 2026-12-19 |
+| [0041](0041-catalog-trust-shadowing-and-root.md) | Catalog trust, shadowing and root installs | Accepted (delegated) | 2026-12-19 |
+| [0042](0042-catalog-validation-command.md) | A validation command for catalog authors | Accepted (delegated) | 2026-12-19 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.
