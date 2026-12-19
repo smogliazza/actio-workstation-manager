@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict
+from typing import Any
 
 from .. import document as doc
 from ..adapters import Unreachable
 from ..catalog import Selection, export_parameters, reasons, resolve, root_needs
 from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
 from ..errors import EXIT_BLOCKED, WorkstationError
-from . import settings
+from . import removal, settings
 from .context import Context
 from .inspection import Snapshot, ownership
 from .profiles import get_profile
@@ -129,7 +130,7 @@ def export_with_omissions(
     return doc.parse_profile(json.dumps(data).encode(), "json"), omitted
 
 
-def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
+def build_plan(ctx: Context, name: str, snap: Snapshot | None = None, prune: bool = False) -> Plan:
     snap = snap or Snapshot(ctx)
     profile = get_profile(ctx, name)
     selection, _ = preview(ctx, profile, snap)
@@ -192,6 +193,37 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         if change.action == "remove":
             label = ctx.adapters[change.method].capabilities.label
             findings.append(Finding("would_remove", f"{label} would remove {change.package}"))
+    removals: list[Operation] = []
+    restores: list[str] = []
+    prunable = removal.candidates(ctx, selection)
+    if prunable and not prune:
+        findings.append(
+            Finding(
+                "prunable",
+                f"no longer requested, installed or changed by Workstation Manager: {', '.join(prunable)}",
+                "warning",
+                f"workstation plan {name} --prune",
+            )
+        )
+    elif prunable:
+        owned = ownership(ctx.store)
+        together = frozenset(prunable)
+        for cid in prunable:
+            try:
+                package_changes = removal.removal(ctx, cid, together)
+            except WorkstationError as exc:
+                findings.append(Finding("not_removable", f"{cid}: {exc.message}"))
+                continue
+            if settings.restorations(ctx, cid):
+                restores.append(cid)
+            record = next((r for r in owned.values() if r.component == cid), None)
+            if package_changes and record is not None:
+                removals.append(
+                    Operation("remove", record.method, record.package, record.version, cid, ctx.source(cid))
+                )
+                changes += [
+                    c for c in package_changes if (c.method, c.package) not in {(x.method, x.package) for x in changes}
+                ]
     body = {
         "profile": doc.dump_profile(profile, "json"),
         "operations": [asdict(o) for o in operations],
@@ -199,6 +231,8 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         "satisfied": [asdict(o) for o in satisfied],
         "deferred": deferred,
         "settings": setting_digest,
+        "removals": [asdict(o) for o in removals],
+        "restores": restores,
     }
     digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     privileged = [
@@ -224,9 +258,13 @@ def build_plan(ctx: Context, name: str, snap: Snapshot | None = None) -> Plan:
         privileged,
         setting_changes,
         setting_adopt,
+        prune,
+        removals,
+        restores,
     )
     if not plan.blocked:
-        ctx.store.save_plan(plan.plan_id, name, {"digest": plan.digest, "catalog": ctx.catalog.fingerprint})
+        saved: dict[str, Any] = {"digest": plan.digest, "catalog": ctx.catalog.fingerprint, "prune": prune}
+        ctx.store.save_plan(plan.plan_id, name, saved)
     return plan
 
 
@@ -243,7 +281,7 @@ def load_plan(ctx: Context, plan_id: str, snap: Snapshot | None = None) -> Plan:
             "options differ); run 'workstation plan' again with the catalog you want",
             EXIT_BLOCKED,
         )
-    plan = build_plan(ctx, profile, snap)
+    plan = build_plan(ctx, profile, snap, bool(body.get("prune", False)))
     if plan.blocked or plan.digest != body["digest"]:
         raise WorkstationError("plan_stale", "the system or profile changed; create a new plan", EXIT_BLOCKED)
     return plan

@@ -529,6 +529,11 @@
           "title": "Message",
           "type": "string"
         },
+        "remedy": {
+          "default": "",
+          "title": "Remedy",
+          "type": "string"
+        },
         "severity": {
           "enum": [
             "error",
@@ -934,9 +939,27 @@
           "title": "Profile",
           "type": "string"
         },
+        "prune": {
+          "title": "Prune",
+          "type": "boolean"
+        },
         "recommends": {
           "title": "Recommends",
           "type": "boolean"
+        },
+        "removals": {
+          "items": {
+            "$ref": "#/$defs/OperationOut"
+          },
+          "title": "Removals",
+          "type": "array"
+        },
+        "restores": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Restores",
+          "type": "array"
         },
         "satisfied": {
           "items": {
@@ -975,9 +998,33 @@
         "privileged",
         "settings",
         "settings_adopt",
+        "prune",
+        "removals",
+        "restores",
         "apply_command"
       ],
       "title": "PlanOut",
+      "type": "object"
+    },
+    "PlanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "prune": {
+          "default": false,
+          "title": "Prune",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PlanRequest",
       "type": "object"
     },
     "PreviewOut": {
@@ -1650,7 +1697,7 @@
     },
     "plan": {
       "request": {
-        "$ref": "#/$defs/NameRequest"
+        "$ref": "#/$defs/PlanRequest"
       },
       "response": {
         "$ref": "#/$defs/PlanOut"

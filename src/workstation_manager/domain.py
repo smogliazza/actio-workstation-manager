@@ -25,6 +25,7 @@ class Finding:
     code: str
     message: str
     severity: str = "error"  # "error" | "warning"
+    remedy: str = ""  # how to fix it, for drift findings (decision 0045): a command or short advice
 
 
 def has_errors(findings: list[Finding]) -> bool:
@@ -86,7 +87,7 @@ class OwnershipRecord:
 class Operation:
     """A step of a plan, for one component."""
 
-    action: str  # "install" | "upgrade" | "keep"
+    action: str  # "install" | "upgrade" | "keep" | "remove"
     method: str
     package: str
     version: str
@@ -155,6 +156,9 @@ class Plan:
     privileged: list[str] = field(default_factory=list)  # mechanism labels, or "<module label> settings", run as root
     settings: list[SettingChange] = field(default_factory=list)  # settings apply changes, after the packages
     settings_adopt: list[SettingChange] = field(default_factory=list)  # already as wanted, not yet recorded
+    prune: bool = False  # made with --prune (decision 0045)
+    removals: list[Operation] = field(default_factory=list)  # packages removed, after installs and settings
+    restores: list[str] = field(default_factory=list)  # components whose settings are restored as they are pruned
 
     @property
     def plan_id(self) -> str:

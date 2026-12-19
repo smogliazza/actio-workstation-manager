@@ -24,7 +24,12 @@ def _emit(args: argparse.Namespace, data: Any, lines: Sequence[str]) -> None:
 
 
 def _findings(findings: list[Finding]) -> list[str]:
-    return [f"{f.severity.upper()} [{f.code}] {f.message}" for f in findings]
+    lines = []
+    for f in findings:
+        lines.append(f"{f.severity.upper()} [{f.code}] {f.message}")
+        if f.remedy:
+            lines.append(f"    fix: {f.remedy}")
+    return lines
 
 
 def _confirm(question: str) -> None:
@@ -112,13 +117,18 @@ def _custom(source: str) -> str:
 def _plan_lines(plan: Plan) -> list[str]:
     lines = [f"Plan for {plan.profile}"]
     requested = {(o.method, o.package): o for o in plan.operations}
+    pruned = {(o.method, o.package) for o in plan.removals}
     for change in plan.changes:
         op = requested.get((change.method, change.package))
-        extra = "  (dependency)" if op is None else _custom(op.source)
+        if (change.method, change.package) in pruned:
+            extra = "  (no longer requested)"
+        else:
+            extra = "  (dependency)" if op is None else _custom(op.source)
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
-        lines.append("  nothing to install")
+        lines.append("  nothing to install or remove" if plan.prune else "  nothing to install")
     lines += [f"  set      {s.module:11} {s.key}: {s.before} -> {s.after}" for s in plan.settings]
+    lines += [f"  restore  settings Workstation Manager changed for {c}" for c in plan.restores]
     if plan.adopt:
         lines.append("Already installed; apply records these as preexisting (never removed by Workstation Manager):")
         lines += [f"  {o.component} {o.version}" + _custom(o.source) for o in plan.adopt]
@@ -261,13 +271,13 @@ def _run(args: argparse.Namespace) -> int:
     elif command == "source":
         return _source(args, service)
     elif command == "plan":
-        plan = service.build_plan(args.name)
+        plan = service.build_plan(args.name, args.prune)
         _emit(args, plan.to_dict(), _plan_lines(plan))
         return EXIT_BLOCKED if plan.blocked else 0
     elif command == "apply":
         plan = service.load_plan(args.plan_id)
         print("\n".join(_plan_lines(plan)))
-        if plan.operations or plan.adopt:
+        if plan.operations or plan.adopt or plan.settings or plan.settings_adopt or plan.removals or plan.restores:
             _confirm("Apply this plan?")
         service.apply(args.plan_id)
         print("Done.")
@@ -418,7 +428,11 @@ def build_parser() -> argparse.ArgumentParser:
     grant.add_argument("--revoke-root", action="store_true")
     source_actions.add_parser("list")
     source_actions.add_parser("remove").add_argument("name")
-    sub.add_parser("plan", help="show what would change").add_argument("name")
+    plan_parser = sub.add_parser("plan", help="show what would change")
+    plan_parser.add_argument("name")
+    plan_parser.add_argument(
+        "--prune", action="store_true", help="also remove what Workstation Manager installed and is no longer requested"
+    )
     sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
     sub.add_parser("remove", help="remove a component we installed").add_argument("component")
     sub.add_parser("inspect", help="inspect this machine").add_argument("--all", action="store_true")

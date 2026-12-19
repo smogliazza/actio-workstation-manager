@@ -147,6 +147,10 @@ out with a note. The CLI prints the proposal (settings masked as in plans) and a
 shows it and saves nothing; the GUI Environment view has the same review.
 
 **Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees), setting_mismatch (a setting differs from the profile; messages never show values). Unmanaged software and settings never set by us are not drift. Read-only, always.
+Since 0.6.0 each finding carries a `remedy` (decision 0045): `workstation plan NAME` for what the next plan fixes,
+`workstation remove ID, or workstation plan NAME --prune` for components no longer requested, the `dpkg --configure
+-a` advice for half-configured packages (never run by Workstation Manager), or a review of the version constraint
+when no available version satisfies it.
 
 ## 10. MVP acceptance criteria
 1. Export, import into an empty store, export again: intent sections are identical.

@@ -40,6 +40,7 @@ same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is in prog
 | 0.6.0-a | Plan, decisions 0043–0046 | Pushed: `docs/0.6.0-plan` |
 | 0.6.0-b | Capture proposal: stacks, settings through module `observe`, `--with-personal`, `--no-stacks`, `--dry-run`; API `capture_proposal`; GUI review | Pushed: `feat/0.6.0b-capture-review` |
 | 0.6.0-c | Compatibility classes, selective import options, `profile compare`, API `compare`, GUI import choices and comparison | Pushed: `feat/0.6.0c-selective-import` |
+| 0.6.0-d | Drift remedies, `plan --prune` (removals and restores in plans), apply confirms any change, GUI | Pushed: `feat/0.6.0d-remediation` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export

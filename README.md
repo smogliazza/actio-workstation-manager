@@ -25,6 +25,7 @@ Run it as your user. It asks for sudo only to execute APT operations.
     workstation apply <plan-id>        # shows the plan again and asks
     workstation diff dev               # drift, read-only
     workstation remove jq              # only what Workstation Manager installed
+    workstation plan dev --prune       # also remove what dev no longer asks for (only what we installed)
     workstation history                # runs and what each changed
     workstation doctor --report r.json # diagnostics to share; personal data removed, review it first
 

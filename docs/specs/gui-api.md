@@ -31,8 +31,8 @@ maps each action to its two models), generated from `src/workstation_manager/api
 | `import` | Same as `inspect`, then save it; `left_out` says what the options left out and why | local state |
 | `compare` | Differences in intent between a saved profile (`name`) and a document; personal and secret values show only "(set)" | — |
 | `export` | A saved profile as YAML or JSON text, with what was left out (personal or secret) | — |
-| `plan` | Build and store a plan; includes `apply_command` to run in a terminal | stored plan |
-| `diff` | Drift findings | — |
+| `plan` | Build and store a plan (`prune` adds removals of what is no longer requested, decision 0045); includes `apply_command` to run in a terminal | stored plan |
+| `diff` | Drift findings, each with a `remedy` | — |
 | `environment` | Installed catalog components with ownership; packages not in the catalog | — |
 | `history` | Recent runs with their operations; whether a run is in progress now | — |
 | `run` | One run with its operations and the last lines of its log (to follow a run in progress) | — |

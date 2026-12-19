@@ -66,6 +66,10 @@ class DocumentRequest(Request):
     format: Format = "yaml"
 
 
+class PlanRequest(NameRequest):
+    prune: bool = False  # also remove what Workstation Manager installed and the profile no longer asks for
+
+
 class ImportRequest(DocumentRequest):
     """Selective import (decision 0044); with no options the whole profile is imported."""
 
@@ -107,6 +111,7 @@ class FindingOut(Model):
     code: str
     message: str
     severity: Literal["error", "warning"]
+    remedy: str = ""  # how to fix it (drift findings, decision 0045)
 
 
 class InstallOut(Model):
@@ -307,6 +312,9 @@ class PlanOut(Model):
     privileged: list[str]
     settings: list[SettingOut]
     settings_adopt: list[SettingOut]
+    prune: bool  # made with --prune (decision 0045)
+    removals: list[OperationOut]  # packages removed after installs and settings: no longer requested, installed by us
+    restores: list[str]  # components whose settings are restored as they are pruned
     apply_command: str  # what to run in a terminal; the GUI cannot apply (decision 0039)
 
 
@@ -512,8 +520,8 @@ def export(service: Service, request: ExportRequest) -> ExportOut:
     )
 
 
-def plan(service: Service, request: NameRequest) -> PlanOut:
-    built = service.build_plan(request.name)
+def plan(service: Service, request: PlanRequest) -> PlanOut:
+    built = service.build_plan(request.name, request.prune)
     return PlanOut(**built.to_dict(), apply_command=f"workstation apply {built.plan_id}")
 
 
@@ -558,7 +566,7 @@ ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Mo
     "import": (ImportRequest, PreviewOut, import_),
     "compare": (CompareRequest, CompareOut, compare),
     "export": (ExportRequest, ExportOut, export),
-    "plan": (NameRequest, PlanOut, plan),
+    "plan": (PlanRequest, PlanOut, plan),
     "diff": (NameRequest, FindingsOut, diff),
     "environment": (Empty, EnvironmentOut, environment),
     "history": (HistoryRequest, HistoryOut, history),

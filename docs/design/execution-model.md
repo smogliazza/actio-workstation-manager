@@ -6,7 +6,12 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 
 ## Planning
 - The plan lists requested packages **and** every transitive change from `apt-get --simulate`.
-- MVP never removes or downgrades. A simulation that would do either blocks the plan.
+- Installing never removes or downgrades: a simulation that would do either blocks the plan.
+- `plan --prune` (0.6.0, decision 0045) adds removals of components Workstation Manager installed that the profile
+  no longer asks for, and restores the settings it changed for them (also for components whose package was
+  preexisting). Each removal follows the rules of `remove`; packages removed in the same plan may depend on each other.
+  Removals are part of the digest and run after installs and settings, dependents first. Without `--prune` such
+  components are reported as `prunable` (warning).
 - An installed version that fails a constraint is upgraded only if the candidate satisfies it; the upgrade is shown explicitly. Otherwise `version_unavailable`.
 - Installed and satisfying: no operation (idempotency).
 - Simulation takes no locks, and as non-root may not see all APT configuration, so it is rechecked before execution.
@@ -17,7 +22,8 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 - Before executing, re-inspect and re-simulate. Any difference aborts with `plan_stale`. A plan made with a
   different catalog (changed file or different `--catalog` options) aborts earlier with `catalog_changed`.
 - Components that are already installed but not yet recorded are listed in the plan as adopted; `apply` records
-  them as preexisting (never removed) and asks for confirmation even when nothing is installed.
+  them as preexisting (never removed). `apply` asks for confirmation whenever the plan changes or records anything
+  (before 0.6.0 a plan with only setting changes did not ask).
 - Operations pin the planned `package=version`.
 - `apt-get install --no-remove` as an argument list, never a shell string. `--no-install-recommends` unless the profile says otherwise.
 - One lock prevents concurrent runs.

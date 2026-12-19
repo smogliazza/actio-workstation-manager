@@ -27,6 +27,7 @@ from .services import (
     migration,
     planning,
     profiles,
+    removal,
     runs,
     settings,
     sources,
@@ -119,8 +120,8 @@ class Service:
     ) -> tuple[doc.Profile, list[str]]:
         return planning.export_with_omissions(self.context, name, resolution, include_personal)
 
-    def build_plan(self, name: str) -> Plan:
-        return planning.build_plan(self.context, name)
+    def build_plan(self, name: str, prune: bool = False) -> Plan:
+        return planning.build_plan(self.context, name, prune=prune)
 
     def load_plan(self, plan_id: str) -> Plan:
         return planning.load_plan(self.context, plan_id)
@@ -131,7 +132,7 @@ class Service:
         return execution.apply(self.context, plan_id)
 
     def removal(self, component: str) -> list[Change]:
-        return execution.removal(self.context, component)
+        return removal.removal(self.context, component)
 
     def restorations(self, component: str) -> list[str]:
         """Settings `remove` would put back, as "key: note" lines (values masked)."""
