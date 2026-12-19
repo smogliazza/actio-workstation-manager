@@ -14,7 +14,20 @@ Status (2026-12-18):
   `main`. Plan accepted under decision 0036.
 - **0.6.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## Next milestone: 0.6.0 — Migration and drift (ACCEPTED, delegated)
+## Next milestone: 0.7.0 — Beta hardening (ACCEPTED, delegated)
+
+One branch, `feat/0.7.0-beta-hardening`, one pull request (decision 0047). Exit gate: CI green; real-system checks go
+to the [1.0 quality gate](verification/1.0-quality-gate.md).
+
+| Area | Work |
+|---|---|
+| Security review | Review the GUI server, file permissions, subprocess calls, imported data and catalog sources; fix what it finds; record the review in `docs/security/review-0.7.0.md` |
+| Performance | One `apt-cache policy` call for all packages of a plan instead of one per package |
+| Packaging | pipx as the supported installation; `workstation desktop install/remove` writes a menu launcher for the GUI (decision 0048) |
+| Accessibility | GUI: skip link, landmarks, labelled controls, table captions; a browser test checks every control has an accessible name |
+| Usability and docs | Getting-started guide, troubleshooting, CLI help examples |
+
+## Completed: 0.6.0 — Migration and drift
 
 Goal: moving a workstation's intent to another machine works and can be checked (acceptance criterion 3: export →
 second clean VM → apply → re-export, intent preserved), and drift can be fixed with one reviewed plan.

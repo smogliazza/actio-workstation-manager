@@ -10,10 +10,11 @@ docs/project/implementation-plan.md and the rest of docs/ (index: docs/README.md
 - Keep document, domain and database models separate.
 - APT knowledge stays in the APT adapter. Never run the app as root.
 - Never claim tests ran unless they did; name the environment (unit, fake system, container, VM, hardware).
-- Work milestone by milestone; start a milestone only after the owner approves its plan (docs/decisions/0019).
-- Delivery: one branch per checkpoint, stacked. Claude commits and pushes the branch; the owner reviews and merges
-  through a pull request. Never merge, force-push, tag or touch `main`. Report branches and commits (docs/decisions/0020, 0030).
-  No ZIP snapshots.
+- Work milestone by milestone. Claude plans and decides each milestone itself and records it (docs/decisions/0036).
+- Delivery: one branch and one pull request per whole milestone (docs/decisions/0047). Claude commits and pushes; the
+  owner reviews and merges. Never merge, force-push, tag or touch `main`. Report the branch and commits. No ZIP snapshots.
+- VM and manual checks are collected in docs/project/verification/1.0-quality-gate.md and run once before 1.0
+  (decision 0047); every milestone still keeps CI green.
 - Record decisions as new files in docs/decisions/ (next number, add to its README); conventional commits.
 - Flatpak is experimental until verified on a VM (docs/decisions/0022). License: MIT (docs/decisions/0018).
 
