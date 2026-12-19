@@ -1,7 +1,9 @@
 """The Git and login-shell configuration modules, against scripted command outputs.
 
-The outputs follow git config(1), getent(1) and usermod(8); they are replaced by outputs recorded on the Ubuntu
-26.04 VM in checkpoint 0.3.0-e. Every module also passes the contract test in test_settings.py.
+The scripted World follows git config(1), getent(1) and usermod(8); the exit codes and formats it relies on were
+confirmed by outputs recorded on the Ubuntu 26.04 VM (tests/fixtures/vm-ubuntu-26.04, checked by the
+`test_recorded_*` tests below). usermod was exercised by the VM e2e run, not recorded. Every module also passes the
+contract test in test_settings.py.
 """
 
 from __future__ import annotations
@@ -261,3 +263,72 @@ def test_bundled_example_with_configuration_plans(svc, system):
     assert not plan.blocked
     assert {s.key for s in plan.settings} == {"init.defaultBranch", "alias.st", "alias.co", "alias.lg", KEY}
     assert world.git == {}  # planning changes nothing
+
+
+# -- recorded on the Ubuntu 26.04 VM (0.3.0 exit gate)
+
+RECORDED = Path(__file__).parent / "fixtures" / "vm-ubuntu-26.04"
+
+
+def vm(name: str) -> Result:
+    *lines, last = (RECORDED / f"{name}.txt").read_text().splitlines()
+    assert last.startswith("exit "), name
+    return Result(int(last.removeprefix("exit ")), "".join(f"{line}\n" for line in lines))
+
+
+class Recorded:
+    def __init__(self, outputs: dict[tuple[str, ...], Result]) -> None:
+        self.outputs = outputs
+
+    def run(self, argv):
+        return self.outputs.get(tuple(argv), Result(1, f"unscripted: {argv}"))
+
+    def stream(self, argv, log):
+        raise AssertionError("modules never stream")
+
+
+def test_recorded_git_outputs_are_read_as_expected():
+    module = GitConfigModule(
+        Recorded(
+            {
+                ("git", "config", "--global", "--get", "init.defaultBranch"): vm("git-get-set"),
+                ("git", "config", "--global", "--get", "alias.lg"): vm("git-get-alias"),
+                ("git", "config", "--global", "--get", "user.name"): vm("git-get-unset"),
+                ("git", "config", "--global", "--unset-all", "user.email"): vm("git-unset-missing"),
+            }
+        )
+    )
+    assert module.read(["init.defaultBranch", "alias.lg", "user.name"]) == {
+        "init.defaultBranch": SettingState(True, "main"),
+        "alias.lg": SettingState(True, "log --oneline --graph"),
+        "user.name": SettingState(True, None),
+    }
+    assert module.write("user.email", None) == (0, "")  # exit 5, "not set", is what unsetting wants
+
+
+def test_recorded_login_shell_and_shells_file(tmp_path):
+    module = LoginShellModule(
+        Recorded({("id", "-un"): vm("id-un"), ("getent", "passwd", "tester"): vm("getent-passwd")}),
+        shells=tmp_path / "shells",
+    )
+    assert module.read([KEY]) == {KEY: SettingState(True, "/bin/bash")}
+    *lines, _ = (RECORDED / "etc-shells.txt").read_text().splitlines()
+    (tmp_path / "shells").write_text("\n".join(lines) + "\n")
+    code, message = module.write(KEY, "/usr/bin/zsh")  # zsh not installed yet: refused before sudo
+    assert code == 1 and "not listed" in message
+
+
+def test_recorded_archive_carries_zsh_and_fish_but_not_mise():
+    from workstation_manager.adapters.apt import AptAdapter
+
+    apt = AptAdapter(
+        Recorded(
+            {
+                ("apt-cache", "policy", "zsh"): vm("apt-cache-policy-zsh"),
+                ("apt-cache", "policy", "fish"): vm("apt-cache-policy-fish"),
+                ("apt-cache", "policy", "mise"): vm("apt-cache-policy-mise"),
+            }
+        ),
+        lists_dir=Path("/nonexistent-apt-lists"),
+    )
+    assert (apt.candidate("zsh"), apt.candidate("fish"), apt.candidate("mise")) == ("5.9-8ubuntu3", "4.2.1-3.2", None)

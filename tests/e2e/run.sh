@@ -6,6 +6,7 @@
 # apt-get --simulate parsing and removal even on images that already ship git, curl, jq and friends.
 # It fails, instead of passing vacuously, if nothing would be installed.
 set -euo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it asks for sudo itself when needed." >&2; exit 1; }
 repo=${1:?repository path}
 export PYTHONPATH="$repo/src"
 work=$(mktemp -d)
@@ -75,5 +76,100 @@ echo "drift reported as expected: $target missing"
 
 step history
 ws history
+
+step "configuration (profile format 2): Git settings and zsh as login shell"
+user=$(id -un)
+login_shell() { getent passwd "$user" | cut -d: -f7; }
+shell_before=$(login_shell)
+branch_before=$(git config --global --get init.defaultBranch || true)
+name_before=$(git config --global --get user.name || true)
+echo "before: login shell $shell_before, init.defaultBranch '${branch_before:-unset}'"
+cat >config.yaml <<'YAML'
+schema_version: 2
+kind: profile
+metadata: {name: config}
+target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}
+components:
+- id: git
+  parameters: {user_name: WM E2E Tester, default_branch: wm-e2e-branch, aliases: {wmst: status --short}}
+- id: zsh
+  parameters: {login_shell: true}
+YAML
+ws profile import config.yaml
+ws plan config
+plan=$(ws --json plan config)
+[ "$(field settings <<<"$plan")" != "[]" ] || fail "the plan changes no settings"
+id=$(field plan_id <<<"$plan" | tr -d '"')
+echo yes | ws apply "$id" | tail -n 20
+[ "$(git config --global --get init.defaultBranch)" = wm-e2e-branch ] || fail "init.defaultBranch was not set"
+[ "$(git config --global --get alias.wmst)" = "status --short" ] || fail "alias.wmst was not set"
+[ "$(login_shell)" = /usr/bin/zsh ] || fail "login shell is $(login_shell), not /usr/bin/zsh"
+plan=$(ws --json plan config)
+[ "$(field settings <<<"$plan")" = "[]" ] || fail "second plan still changes settings"
+[ "$(field operations <<<"$plan")" = "[]" ] || fail "second plan still installs packages"
+ws diff config
+git config --global init.defaultBranch changed-by-hand
+drift=$(ws --json diff config) && fail "diff reports no drift after a setting changed"
+grep -q setting_mismatch <<<"$drift" || fail "diff does not report setting_mismatch: $drift"
+git config --global init.defaultBranch wm-e2e-branch
+echo "settings applied; drift reported as expected"
+
+step "personal values are exported only with --include-personal"
+ws profile export config -o shared.yaml --no-resolution
+if grep -q "WM E2E Tester" shared.yaml; then fail "the personal Git name was exported"; fi
+ws profile export config -o mine.yaml --no-resolution --include-personal
+grep -q "WM E2E Tester" mine.yaml || fail "--include-personal did not export the Git name"
+for file in shared.yaml mine.yaml; do
+    WORKSTATION_HOME="$work/third-$file" ws profile import "$file"
+    WORKSTATION_HOME="$work/third-$file" ws plan config
+done
+echo "export with and without personal values re-imports"
+
+step "remove zsh: the previous login shell comes back first"
+echo yes | ws remove zsh | tail -n 8
+[ "$(login_shell)" = "$shell_before" ] || fail "login shell is $(login_shell), expected $shell_before"
+echo "login shell restored: $shell_before"
+
+step "remove git: Git settings are restored and Git stays"
+echo yes | ws remove git | tail -n 8
+if installed git; then
+    [ "$(git config --global --get init.defaultBranch || true)" = "$branch_before" ] || fail "init.defaultBranch not restored"
+    [ "$(git config --global --get user.name || true)" = "$name_before" ] || fail "user.name not restored"
+    if git config --global --get alias.wmst >/dev/null; then fail "alias.wmst was not removed"; fi
+    echo "Git settings restored"
+else
+    echo "(Git was installed by this test, so it was removed as well)"
+fi
+
+step "mise (experimental)"
+if grep -q 'Candidate: [0-9]' <<<"$(apt-cache policy mise 2>/dev/null)"; then
+    cat >runtimes.yaml <<'YAML'
+schema_version: 2
+kind: profile
+metadata: {name: runtimes}
+target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}
+components:
+- id: mise
+- {id: nodejs, method: mise, version: '>=22,<23'}
+YAML
+    ws profile import runtimes.yaml
+    ws plan runtimes
+    id=$(ws --json plan runtimes | field plan_id | tr -d '"')
+    echo yes | ws apply "$id" | tail -n 20
+    if ! command -v mise >/dev/null; then fail "mise was not installed"; fi
+    # The first apply installs mise; node is deferred until mise exists, so plan again.
+    id=$(ws --json plan runtimes | field plan_id | tr -d '"')
+    ws plan runtimes
+    echo yes | ws apply "$id" | tail -n 20
+    mise ls --global --json
+    ws inspect | grep -E '^nodejs ' || fail "nodejs is not reported as installed"
+    plan=$(ws --json plan runtimes)
+    [ "$(field operations <<<"$plan")" = "[]" ] || fail "second mise plan is not empty"
+    echo yes | ws remove nodejs | tail -n 8
+    if grep -q '"node"' <<<"$(mise ls --global --json)"; then fail "node is still in the global mise config"; fi
+    echo "MISE PASSED (mise stays installed, for record-fixtures.sh)"
+else
+    echo "SKIPPED: mise is not in this system's APT sources"
+fi
 echo
 echo "E2E PASSED"

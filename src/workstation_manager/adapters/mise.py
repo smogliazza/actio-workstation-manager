@@ -19,7 +19,8 @@ from . import Capabilities, Change, PackageState, Request, Unreachable
 
 TOOL = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 VERSION = re.compile(r"^[0-9]+(\.[0-9]+){1,3}$")  # stable releases only: no "22", "3.14.0rc1" or "latest"
-SETUP = "add the mise component to the profile (or 'sudo apt install mise'), apply, then plan again"
+# mise comes only from the distribution's archive (decision 0034); Ubuntu 26.04's archive does not carry it.
+SETUP = "it is installed only from the distribution's archive (the mise component), which may not carry it"
 
 
 class MiseAdapter:

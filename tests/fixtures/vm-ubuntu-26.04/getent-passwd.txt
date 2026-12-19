@@ -1,0 +1,2 @@
+tester:x:1001:1001:,,,:/home/tester:/bin/bash
+exit 0

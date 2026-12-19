@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Upgrade check: a state database written by 0.1.1 keeps working after upgrading to this checkout.
+# Upgrade check: a state database written by the previous release keeps working after upgrading to this checkout.
 # It INSTALLS and REMOVES one package: run only in a disposable Ubuntu 26.04 VM, as a non-root user with sudo.
 # Usage: tests/e2e/upgrade.sh /path/to/repository
+# The previous release defaults to 0.2.0; for 0.1.1: OLD_REF=bfb5b5f OLD_VERSION=0.1.1 tests/e2e/upgrade.sh ...
 set -euo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it asks for sudo itself when needed." >&2; exit 1; }
 repo=$(cd "${1:?usage: upgrade.sh /path/to/repository}" && pwd)
-old_ref=bfb5b5f  # last 0.1.1 commit (merged to main in pull request #2)
+old_ref=${OLD_REF:-025b137}  # 0.2.0 (tag v0.2.0)
+old_version=${OLD_VERSION:-0.2.0}
 work=$(mktemp -d)
 export WORKSTATION_HOME="$work/home"
 
@@ -21,46 +24,60 @@ done
 [ -n "$target" ] || fail "every candidate package is already installed; use a fresh VM snapshot"
 echo "Will install and remove: $target"
 
-step "install 0.1.1 ($old_ref) and the current checkout in separate virtual environments"
+step "install $old_version ($old_ref) and the current checkout in separate virtual environments"
 git -C "$repo" archive --format=tar --prefix=old/ "$old_ref" | tar -x -C "$work"
 python3 -m venv "$work/old-venv" && "$work/old-venv/bin/pip" install -q "$work/old"
 python3 -m venv "$work/new-venv" && "$work/new-venv/bin/pip" install -q "$repo"
 old="$work/old-venv/bin/workstation"
 new="$work/new-venv/bin/workstation"
-[ "$("$old" --version)" = "0.1.1" ] || fail "old version is $("$old" --version)"
+[ "$("$old" --version)" = "$old_version" ] || fail "old version is $("$old" --version)"
 echo "old: $("$old" --version)   new: $("$new" --version)"
 
-step "0.1.1: create, plan and apply (sudo may ask for your password)"
+step "$old_version: create, plan and apply (sudo may ask for your password)"
 "$old" profile create up --component "$target"
 "$old" plan up
 plan_id=$("$old" --json plan up | python3 -c 'import json,sys; print(json.load(sys.stdin)["plan_id"])')
 "$old" apply "$plan_id" <<<yes >/dev/null
-installed "$target" || fail "0.1.1 did not install $target"
+installed "$target" || fail "$old_version did not install $target"
 stale_id=$("$old" --json plan up | python3 -c 'import json,sys; print(json.load(sys.stdin)["plan_id"])')
 
-step "upgrade: the first command migrates the database and keeps a backup"
-"$new" history
-[ -f "$WORKSTATION_HOME/state.db.bak-v0" ] || fail "no backup state.db.bak-v0"
-version=$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("PRAGMA user_version").fetchone()[0])' "$WORKSTATION_HOME/state.db")
-[ "$version" -ge 1 ] || fail "database version is $version"
-echo "database version $version, backup present"
+db_version() {
+  python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("PRAGMA user_version").fetchone()[0])' "$1"
+}
+old_db=$(db_version "$WORKSTATION_HOME/state.db")
 
-step "a plan made by 0.1.1 is refused (the catalog changed)"
+step "upgrade: the first command migrates the database (version $old_db) and keeps a backup"
+"$new" history
+[ -f "$WORKSTATION_HOME/state.db.bak-v$old_db" ] || fail "no backup state.db.bak-v$old_db"
+version=$(db_version "$WORKSTATION_HOME/state.db")
+[ "$version" -gt "$old_db" ] || fail "database version is $version"
+echo "database version $old_db -> $version, backup present"
+
+step "a plan made by $old_version is refused (the catalog changed)"
 if out=$("$new" apply "$stale_id" <<<yes 2>&1); then fail "old plan was accepted: $out"; fi
 grep -q catalog_changed <<<"$out" || fail "expected catalog_changed, got: $out"
 echo "refused: catalog_changed"
 
-step "0.2.0 on the migrated state: plan, diff, ownership"
+step "new version on the migrated state: plan, diff, ownership"
 "$new" plan up | tee "$work/plan.txt"
 grep -q "nothing to install" "$work/plan.txt" || fail "second plan is not empty"
 "$new" diff up || fail "drift reported after the upgrade"
 "$new" inspect | grep -E "^ *$target " || true
 
-step "0.2.0 removes what 0.1.1 installed, and records the operation"
+step "new version removes what $old_version installed, and records the operation"
 "$new" remove "$target" <<<yes
 installed "$target" && fail "$target is still installed"
 "$new" history | tee "$work/history.txt"
 grep -q "remove   apt      $target" "$work/history.txt" || fail "remove operation not in history"
+
+step "a profile exported by the new version is refused cleanly by $old_version"
+"$new" profile export up -o "$work/up.yaml" --no-resolution
+if out=$("$old" profile validate "$work/up.yaml" 2>&1); then
+  echo "$old_version accepts the exported file (expected only if the format did not change): $out"
+else
+  grep -q unsupported_schema_version <<<"$out" || fail "expected unsupported_schema_version, got: $out"
+  echo "refused: unsupported_schema_version"
+fi
 
 step "diagnostic report"
 "$new" doctor --report "$work/report.json" || true
