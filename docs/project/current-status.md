@@ -2,7 +2,8 @@
 
 **Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
 Ubuntu 26.04 VM). 0.1.1 was released the same day. **0.3.0** is complete in code (checkpoints a–d merged, pull requests #7–#11; e pushed); its
-[exit gate](verification/0.3.0-exit-gate.md) on the VM is pending. Updated 2026-12-18.
+[exit gate](verification/0.3.0-exit-gate.md) passed on the VM on 2026-12-19 (mise skipped: not in the
+archive); CI on GitHub for checkpoint e is pending. Updated 2026-12-19.
 The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
 
 | Checkpoint | Scope | State |
@@ -23,7 +24,7 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.3.0-c | Git and login-shell modules; zsh, fish; git parameters | Merged (pull request #10) |
 | 0.3.0-d | mise adapter (experimental), version choice within constraints | Merged (pull request #11); mise outputs synthetic, `mise` in the 26.04 archive not checked |
 | 0.3.0-e | Privacy canaries, e2e/upgrade/fixture scripts for configuration and mise, version 0.3.0 | Pushed: `feat/0.3.0e-release` |
-| 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | Pending: [owner checklist](verification/0.3.0-exit-gate.md) |
+| 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM **passed** 2026-12-19 (mise skipped); CI pending: [owner checklist](verification/0.3.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -34,6 +35,18 @@ capture, drift, doctor, history, custom local catalogs, loopback web interface (
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
+2026-12-19, 0.3.0 exit gate, by the owner, on the same VM, branch `feat/0.3.0e-release` at `637518f`:
+- `tests/e2e/run.sh`: **E2E PASSED**. Git settings (`user.name`, `init.defaultBranch`, an alias) and zsh as login
+  shell applied through `git config` and sudo-rs `usermod`; empty second plan; `setting_mismatch` reported; the Git
+  name exported only with `--include-personal`, both files re-import; removing zsh put `/bin/bash` back before
+  removing the package; removing git restored (unset) the three Git settings and kept Git. mise step skipped.
+- `tests/e2e/upgrade.sh` from 0.2.0: **UPGRADE PASSED**. Database 1 → 2 with backup, old plan refused
+  (`catalog_changed`), empty plan, no drift, removal, 0.2.0 refuses a format 2 export with
+  `unsupported_schema_version`, report version 0.3.0 without user or host name.
+- `tests/e2e/record-fixtures.sh`: Git exit codes (1 unset, 5 for `--unset-all` of a missing key), getent and
+  /etc/shells formats as the modules assumed; zsh 5.9 (main) and fish 4.2.1 (universe) in the archive; **mise is not
+  in the 26.04 archive**.
+
 2026-12-18, 0.2.0 exit gate, by the owner, on the Multipass VM (Ubuntu 26.04.1 LTS, apt 3.2.2, dpkg 1.23.7,
 sudo-rs 0.2.13, Flatpak 1.16.6):
 - `tests/e2e/run.sh` on branch `feat/0.2.0e-diagnostics`: **E2E PASSED**. sudo-rs prompted; ripgrep and zip were
@@ -108,9 +121,8 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
-- Everything new in 0.3.0 on a real system: Git settings, login shell through sudo-rs `usermod`, mise (whether the
-  26.04 archive carries it at all), the 0.2.0 → 0.3.0 database upgrade. Unit and fake-system tests only; the Git,
-  getent and mise outputs in the tests are synthetic.
+- mise on a real system: it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
+  outputs. fish as login shell (zsh was tested). A login shell taking effect in a new session.
 - A real 26.04 desktop or Ubuntu Studio; a second machine.
 - Flathub ids other than Bruno (VS Code, DBeaver, Postman).
 - Installing most of the 52 components; the GitHub Actions workflow on GitHub; arm64.
@@ -144,6 +156,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: run the [0.3.0 exit gate](verification/0.3.0-exit-gate.md) and send the results; answer question 5 of
-  the 0.3.0 plan (scope against the 1.0 brief).
-- Claude: record the results, replace synthetic outputs with recorded ones, fix what the gate finds.
+- Owner: open the pull request for `feat/0.3.0e-release` (CI); decide what to do with mise now that the archive
+  does not carry it; answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); then merge and tag `v0.3.0`.

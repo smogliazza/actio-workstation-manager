@@ -38,6 +38,8 @@
   and restore on `remove`; installs a Node.js runtime with mise when the archive carries mise. `upgrade.sh` upgrades
   from 0.2.0 (0.1.1 with `OLD_REF`/`OLD_VERSION`) and checks that 0.2.0 refuses a format 2 export.
   `record-fixtures.sh` records Git, getent, /etc/shells, zsh/fish/mise availability and mise outputs.
+- test: Git, getent, /etc/shells and archive outputs recorded on Ubuntu 26.04 now back the module tests.
+- fix(mise): the hint for a missing mise no longer suggests `apt install mise`; the 26.04 archive does not carry it.
 - chore: version 0.3.0.
 
 ## 0.2.0 - 2026-12-18
