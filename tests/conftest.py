@@ -49,6 +49,8 @@ class FakeSystem:
             return Result(0, "git\nsecret-internal-tool\n")
         if cmd == "flatpak":
             return Result(127, "not found")
+        if list(argv[:3]) == ["git", "config", "--global"] and argv[3] in ("--get", "--get-regexp"):
+            return Result(1, "")  # nothing set, as on a fresh account (git config exits 1)
         return Result(0, "")
 
     def stream(self, argv, log: IO[str]) -> int:
@@ -80,7 +82,10 @@ def run(service, monkeypatch, capsys):
     monkeypatch.setattr(cli, "Service", lambda **kwargs: service)
 
     def invoke(*argv, answer=None):
-        if answer is not None:
+        if isinstance(answer, list):  # one answer per prompt, in order
+            answers = iter(answer)
+            monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+        elif answer is not None:
             monkeypatch.setattr("builtins.input", lambda prompt: answer)
         code = cli.main(list(argv))
         out, err = capsys.readouterr()

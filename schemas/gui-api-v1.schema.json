@@ -17,6 +17,16 @@
           "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "stacks": {
+          "default": true,
+          "title": "Stacks",
+          "type": "boolean"
+        },
+        "with_personal": {
+          "default": false,
+          "title": "With Personal",
+          "type": "boolean"
         }
       },
       "required": [
@@ -932,6 +942,103 @@
       "title": "ProfilesOut",
       "type": "object"
     },
+    "ProposalOut": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ProposedComponent"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "document": {
+          "additionalProperties": true,
+          "title": "Document",
+          "type": "object"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/ProposedSetting"
+          },
+          "title": "Settings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document",
+        "components",
+        "settings",
+        "notes"
+      ],
+      "title": "ProposalOut",
+      "type": "object"
+    },
+    "ProposedComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "ownership": {
+          "title": "Ownership",
+          "type": "string"
+        },
+        "stack": {
+          "title": "Stack",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "method",
+        "ownership",
+        "stack"
+      ],
+      "title": "ProposedComponent",
+      "type": "object"
+    },
+    "ProposedSetting": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "parameter": {
+          "title": "Parameter",
+          "type": "string"
+        },
+        "sensitivity": {
+          "title": "Sensitivity",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "parameter",
+        "sensitivity",
+        "value"
+      ],
+      "title": "ProposedSetting",
+      "type": "object"
+    },
     "ReportOut": {
       "additionalProperties": false,
       "properties": {
@@ -1279,6 +1386,14 @@
       },
       "response": {
         "$ref": "#/$defs/SavedOut"
+      }
+    },
+    "capture_proposal": {
+      "request": {
+        "$ref": "#/$defs/CaptureRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/ProposalOut"
       }
     },
     "catalog": {

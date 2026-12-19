@@ -86,6 +86,23 @@ def _source(args: argparse.Namespace, service: Service) -> int:
     return 0
 
 
+def _proposal_lines(proposal: Any) -> list[str]:
+    """A capture proposal for review (decision 0043): what goes in, through which stack, which settings, and notes."""
+    lines = [f"Profile {proposal.profile.metadata.name!r} would contain:"]
+    for ref in proposal.profile.stacks:
+        extra = [f"with {', '.join(ref.include)}"] if ref.include else []
+        extra += [f"without {', '.join(ref.exclude)}"] if ref.exclude else []
+        lines.append(f"  stack     {ref.id}" + (f" ({'; '.join(extra)})" if extra else ""))
+    for row in proposal.components:
+        how = f"in stack {row['stack']}" if row["stack"] else "component"
+        lines.append(f"  {row['component']:22} {row['method']:7} {row['ownership']:16} {how}")
+    if proposal.settings:
+        lines.append("Settings, as they are now:")
+        lines += [f"  {s['component']}.{s['parameter']}: {s['value']}" for s in proposal.settings]
+    lines += [f"Note: {n}" for n in proposal.notes]
+    return lines
+
+
 def _custom(source: str) -> str:
     if source == "bundled":
         return ""
@@ -265,8 +282,22 @@ def _run(args: argparse.Namespace) -> int:
                 include = [present[int(n) - 1]["component"] for n in reply.split() if int(n) > 0]
             except (ValueError, IndexError, EOFError) as exc:
                 raise WorkstationError("nothing_selected", "invalid selection; nothing saved") from exc
-        name = service.capture(args.name, include, args.replace)
-        print(f"Saved {name!r} with {len(include)} components. Review: workstation profile show {name!r}")
+        proposal = service.capture_proposal(args.name, include, args.with_personal, not args.no_stacks)
+        if args.dry_run and args.json:
+            shown_proposal = {
+                "document": json.loads(doc.dump_profile(proposal.profile, "json")),
+                "components": proposal.components,
+                "settings": proposal.settings,
+                "notes": proposal.notes,
+            }
+            print(json.dumps(shown_proposal, indent=2))
+            return 0
+        print("\n".join(_proposal_lines(proposal)))
+        if args.dry_run:
+            return 0
+        _confirm(f"Save this as profile {args.name!r}?")
+        name = service.save_proposal(proposal, args.replace)
+        print(f"Saved {name!r}. Nothing was installed. Next: workstation plan {name!r}")
     elif command == "diff":
         findings = service.diff(args.name)
         _emit(args, [asdict(f) for f in findings], _findings(findings) or ["no drift"])
@@ -354,10 +385,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
     sub.add_parser("remove", help="remove a component we installed").add_argument("component")
     sub.add_parser("inspect", help="inspect this machine").add_argument("--all", action="store_true")
-    capture = sub.add_parser("capture", help="create a profile from installed software")
+    capture = sub.add_parser("capture", help="create a profile from installed software (shown before saving)")
     capture.add_argument("name")
     capture.add_argument("--include", type=_ids, default=[], help="comma-separated component ids")
     capture.add_argument("--replace", action="store_true")
+    capture.add_argument("--with-personal", action="store_true", help="also keep personal values (name, e-mail)")
+    capture.add_argument("--no-stacks", action="store_true", help="list components instead of proposing stacks")
+    capture.add_argument("--dry-run", action="store_true", help="show the proposal and save nothing")
     sub.add_parser("diff", help="report drift (read-only)").add_argument("name")
     doctor = sub.add_parser("doctor", help="check the environment")
     doctor.add_argument("--report", type=Path, metavar="FILE", help="also write a diagnostic report to share")

@@ -25,7 +25,8 @@ maps each action to its two models), generated from `src/workstation_manager/api
 | `profile_save` | Save an edited document (`replace` to overwrite); `<secret>` keeps the stored value | local state |
 | `profile_delete` | Delete a saved profile (no software is removed) | local state |
 | `create` | Save a profile from stacks, optional members and components | local state |
-| `capture` | Save a profile from installed components | local state |
+| `capture_proposal` | What capture would save (components, proposed stacks, settings masked, notes); saves nothing (decision 0043) | — |
+| `capture` | Save what `capture_proposal` shows for the same request | local state |
 | `inspect` | Preview a pasted document: per component status, version, source and why it is there | — |
 | `import` | Same as `inspect`, then save it | local state |
 | `export` | A saved profile as YAML or JSON text, with what was left out (personal or secret) | — |

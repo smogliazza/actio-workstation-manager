@@ -54,7 +54,7 @@ changed yourself since is left alone.
 
 ## Capture an existing machine
     workstation inspect --all
-    workstation capture laptop                      # you choose what is included
+    workstation capture laptop                      # you choose, review the proposal, then save
 
 ## Graphical interface
     workstation gui                 # opens your browser; --no-browser only prints the link

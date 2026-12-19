@@ -38,6 +38,7 @@ same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is in prog
 | 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Merged (pull request #15) |
 | 0.5.0 exit gate | CI on the pull request; optional online check on the VM | **Passed** 2026-12-19 (CI on the pull request and `main`); VM check not run |
 | 0.6.0-a | Plan, decisions 0043–0046 | Pushed: `docs/0.6.0-plan` |
+| 0.6.0-b | Capture proposal: stacks, settings through module `observe`, `--with-personal`, `--no-stacks`, `--dry-run`; API `capture_proposal`; GUI review | Pushed: `feat/0.6.0b-capture-review` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export

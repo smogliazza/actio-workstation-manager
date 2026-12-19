@@ -57,6 +57,8 @@ class CreateRequest(Request):
 class CaptureRequest(Request):
     name: Name
     components: Ids
+    with_personal: bool = False  # keep personal values (decision 0043); secrets are never captured
+    stacks: bool = True  # propose stacks whose required members are all selected
 
 
 class DocumentRequest(Request):
@@ -148,6 +150,27 @@ class CatalogOut(Model):
     platform: str
     components: list[ComponentOut]
     stacks: list[StackOut]
+
+
+class ProposedComponent(Model):
+    component: str
+    method: str
+    ownership: str
+    stack: str  # the proposed stack that covers it, or ""
+
+
+class ProposedSetting(Model):
+    component: str
+    parameter: str
+    sensitivity: str
+    value: str  # masked as in plans
+
+
+class ProposalOut(Model):
+    document: dict[str, Any]
+    components: list[ProposedComponent]
+    settings: list[ProposedSetting]
+    notes: list[str]
 
 
 class SourceOut(Model):
@@ -387,8 +410,24 @@ def create(service: Service, request: CreateRequest) -> SavedOut:
     return SavedOut(saved=saved)
 
 
+def _proposal(service: Service, request: CaptureRequest) -> Any:
+    return service.capture_proposal(request.name, request.components, request.with_personal, request.stacks)
+
+
+def capture_proposal(service: Service, request: CaptureRequest) -> ProposalOut:
+    """What capture would save; saves nothing. Personal values appear masked in `settings` and, only when asked
+    for, in `document`, which is the user's own profile."""
+    proposal = _proposal(service, request)
+    return ProposalOut(
+        document=_document(proposal.profile),
+        components=[ProposedComponent(**r) for r in proposal.components],
+        settings=[ProposedSetting(**s) for s in proposal.settings],
+        notes=proposal.notes,
+    )
+
+
 def capture(service: Service, request: CaptureRequest) -> SavedOut:
-    return SavedOut(saved=service.capture(request.name, request.components))
+    return SavedOut(saved=service.save_proposal(_proposal(service, request)))
 
 
 def _preview(service: Service, profile: doc.Profile) -> PreviewOut:
@@ -457,6 +496,7 @@ ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Mo
     "profile_save": (SaveRequest, SavedOut, profile_save),
     "profile_delete": (NameRequest, DeletedOut, profile_delete),
     "create": (CreateRequest, SavedOut, create),
+    "capture_proposal": (CaptureRequest, ProposalOut, capture_proposal),
     "capture": (CaptureRequest, SavedOut, capture),
     "inspect": (DocumentRequest, PreviewOut, inspect),
     "import": (DocumentRequest, PreviewOut, import_),

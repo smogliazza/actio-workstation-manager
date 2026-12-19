@@ -38,6 +38,11 @@ class ConfigModule(Protocol):
         """Set `key` to `value`, or unset it when `value` is None. Returns an exit code and a message without values."""
         ...
 
+    def observe(self, component: Component) -> dict[str, ParameterValue]:
+        """The current settings as this component's parameter values, for capture (decision 0043). Only values that
+        are set and readable; never guessed. Callers check them against the declaration before using them."""
+        ...
+
 
 def fingerprint(value: str | None) -> str:
     return "unset" if value is None else hashlib.sha256(value.encode()).hexdigest()

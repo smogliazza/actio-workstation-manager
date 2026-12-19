@@ -87,6 +87,9 @@ def test_values_appear_only_where_the_user_asked_for_them(env):
     run("diff", "canary")
     assert run("profile", "export", "canary", "-o", str(tmp / "shared.yaml"), "--no-resolution") == 0
     assert run("doctor", "--report", str(tmp / "report.json")) == 0
+    # Capture (decision 0043): the text proposal masks personal values; secrets are never read into a profile.
+    assert run("capture", "captured", "--include", "devgit", "--with-personal", answer="yes") == 0
+    assert run("--json", "capture", "dry", "--include", "devgit", "--dry-run") == 0
     web_outputs = [
         api.handle(service, action, body)
         for action, body in (

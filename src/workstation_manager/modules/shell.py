@@ -49,6 +49,15 @@ class LoginShellModule:
         state = SettingState(True, fields[6]) if len(fields) == 7 else SettingState(False)
         return {key: state for key in keys}
 
+    def observe(self, component: Component) -> dict[str, ParameterValue]:
+        try:
+            wanted = self.settings(component, "login_shell", True)
+        except ValueError:
+            return {}
+        state = self.read([KEY])[KEY]
+        # Only "this is my login shell" is worth capturing; false means "leave it alone", which is the default.
+        return {"login_shell": True} if state.known and state.value == wanted[0][1] else {}
+
     def write(self, key: str, value: str | None) -> tuple[int, str]:
         if key != KEY or value is None:
             return 1, "a login shell cannot be unset"

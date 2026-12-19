@@ -1,14 +1,13 @@
-"""Comparing the machine with a profile, and capturing a profile from the machine."""
+"""Comparing the machine with a profile (capture is in capture.py)."""
 
 from __future__ import annotations
 
 from ..catalog import resolve
 from ..domain import INSTALLED_BY_US, Finding
-from ..errors import WorkstationError
 from . import settings
 from .context import Context
-from .inspection import Snapshot, machine, ownership
-from .profiles import create_profile, get_profile
+from .inspection import Snapshot, ownership
+from .profiles import get_profile
 
 
 def diff(ctx: Context, name: str) -> list[Finding]:
@@ -33,20 +32,3 @@ def diff(ctx: Context, name: str) -> list[Finding]:
         if key not in wanted and record.ownership == INSTALLED_BY_US:
             findings.append(Finding("no_longer_requested", f"{record.component} was installed by us", "warning"))
     return findings + settings.drift(ctx, selection)
-
-
-def capture(ctx: Context, name: str, include: list[str], replace: bool = False) -> str:
-    """Save a profile from an explicit selection of installed components."""
-    found = [c for c in machine(ctx)["components"] if c["status"] == "installed"]
-    present = {c["component"] for c in found}
-    # The method it is installed with; the catalog's first method when several are present.
-    methods: dict[str, str] = {}
-    for c in found:
-        default = ctx.catalog.components[c["component"]].install[0].method
-        if c["method"] == default or c["component"] not in methods:
-            methods[c["component"]] = c["method"]
-    if not include:
-        raise WorkstationError("nothing_selected", "select at least one component")
-    if absent := [c for c in include if c not in present]:
-        raise WorkstationError("component_unknown", f"not installed or not in catalog: {', '.join(absent)}")
-    return create_profile(ctx, name, [], include, replace=replace, methods=methods)

@@ -71,6 +71,10 @@ class FakeModule:
             return {k: SettingState(False) for k in keys}
         return {k: SettingState(True, self.values.get(k)) for k in keys}
 
+    def observe(self, component: Component) -> dict:
+        keys = {"user.name": "user_name", "user.email": "user_email", "init.defaultBranch": "default_branch"}
+        return {keys[k]: v for k, v in self.values.items() if k in keys}
+
     def write(self, key: str, value: str | None) -> tuple[int, str]:
         self.writes.append((key, value))
         if self.fail:

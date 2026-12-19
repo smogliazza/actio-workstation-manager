@@ -118,6 +118,13 @@ workstation apply PLAN_ID
 **JSON:** same document models and schema; reject duplicate keys.
 
 **Capture:** inspect, classify, user selects, review, write a profile. Classes: installed by us, detected and in the catalog but unmanaged, unrecognized (listed, not exportable), system configuration (not captured until modelled). `apt-mark showmanual` is only a candidate source and includes base-system packages. Nothing is preselected except components already in managed state.
+Since 0.6.0 (decision 0043) capture proposes before it saves: a stack replaces its members when all its required
+members are selected (its unselected recommended members are excluded, selected optional ones included; `--no-stacks`
+lists components instead), and the settings the selected components declare are read back through their modules
+(`observe`) and checked like profile values. Personal values are kept only with `--with-personal` and keep their mark;
+secret values are never captured; values a module rejects (for example Git aliases that run shell commands) are left
+out with a note. The CLI prints the proposal (settings masked as in plans) and asks; `capture --dry-run [--json]`
+shows it and saves nothing; the GUI Environment view has the same review.
 
 **Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees), setting_mismatch (a setting differs from the profile; messages never show values). Unmanaged software and settings never set by us are not drift. Read-only, always.
 
