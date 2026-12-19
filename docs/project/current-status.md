@@ -2,7 +2,7 @@
 
 **Version 0.6.0** released 2026-12-19: merged to `main` (pull request #16) without the VM checks, which moved to
 the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047). From 0.7.0 on, each milestone is one branch
-and one pull request. **0.7.0** (beta hardening) is in progress on `feat/0.7.0-beta-hardening`:
+and one pull request. **0.7.0** (beta hardening) is code complete on `feat/0.7.0-beta-hardening`, waiting for its pull request:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -44,7 +44,7 @@ and one pull request. **0.7.0** (beta hardening) is in progress on `feat/0.7.0-b
 | 0.6.0-e | `default-editor` module (Git `core.editor`, `~/.selected_editor`), nano entry, parameters on vim, neovim, nano; tests run with a private HOME | Merged (pull request #16) |
 | 0.6.0-f | `roundtrip.sh` (criterion 3 on two VMs), e2e steps for capture, prune and default editor, fixture recordings, docs, CHANGELOG, version 0.6.0 | Merged (pull request #16) |
 | 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Merged on CI; VM checks moved to the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047) |
-| 0.7.0 | Beta hardening: security review, APT query batching, desktop launcher, accessibility, guides | In progress: `feat/0.7.0-beta-hardening` |
+| 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Pushed: `feat/0.7.0-beta-hardening`; pull request to open |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -180,5 +180,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Claude: finish 0.7.0 on `feat/0.7.0-beta-hardening`; owner: review and merge the pull request.
+- Owner: open, review and merge the pull request from `feat/0.7.0-beta-hardening` once CI is green.
 - Then 0.8.0 (release candidate), then the [1.0 quality gate](verification/1.0-quality-gate.md), run once.

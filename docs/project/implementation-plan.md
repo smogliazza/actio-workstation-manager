@@ -14,7 +14,7 @@ Status (2026-12-18):
   `main`. Plan accepted under decision 0036.
 - **0.6.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## Next milestone: 0.7.0 — Beta hardening (ACCEPTED, delegated)
+## Next milestone: 0.7.0 — Beta hardening (ACCEPTED, delegated; code complete)
 
 One branch, `feat/0.7.0-beta-hardening`, one pull request (decision 0047). Exit gate: CI green; real-system checks go
 to the [1.0 quality gate](verification/1.0-quality-gate.md).

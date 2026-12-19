@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.6.0 - unreleased (exit gate: CI and the VM checks)
+## 0.7.0 - unreleased (exit gate: CI on the pull request, decision 0047)
+- docs: decision 0047 (one branch and pull request per milestone; real-system checks gathered in one 1.0 quality
+  gate, docs/project/verification/1.0-quality-gate.md), decision 0048 (pipx and a desktop launcher). The platform
+  matrix moves into the 1.0 quality gate; 0.8.0 is the release candidate.
+- fix(security): review recorded in docs/security/review-0.7.0.md, no high or critical findings. The GUI server
+  answers unexpected errors with `internal_error` and no details, and sends `Referrer-Policy` and cross-origin
+  isolation headers; a data directory or database readable by other users is made private again; a failed
+  `~/.selected_editor` write leaves no temporary file.
+- perf(apt): one `apt-cache policy` call for every package a run observes, instead of one call per package.
+- feat(packaging): `workstation desktop install/remove` adds or removes an application menu entry that opens the GUI
+  in a terminal; pipx documented as the supported installation, with upgrade and uninstall.
+- feat(gui): accessibility pass: skip link, focus moves to the chosen section, errors announced as alerts, visible
+  focus on every control, badge contrast of at least 4.5:1; a browser test checks every control has a name.
+- docs: getting-started and troubleshooting guides; `workstation --help` ends with examples.
+
+## 0.6.0 - 2026-12-19 (VM checks moved to the 1.0 quality gate)
 - docs: migration and drift plan; decisions 0043 (capture proposes, the user reviews), 0044 (compatibility,
   selective import, profile compare), 0045 (drift remedies, `plan --prune`), 0046 (default editor; general dotfiles
   and editor files after 1.0).
