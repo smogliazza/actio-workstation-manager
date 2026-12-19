@@ -32,7 +32,7 @@ def test_plan_observes_each_package_once(service, system):
     service.create_profile("p", [], ["git", "curl", "jq", "tree"])
     calls = Calls(system)
     service.build_plan("p")
-    assert calls.counts == {"dpkg-query": 1, "apt-cache policy": 3, "apt-get --simulate": 1}
+    assert calls.counts == {"dpkg-query": 1, "apt-cache policy": 1, "apt-get --simulate": 1}
 
 
 def test_apply_observes_before_once_and_after_once(service, system):
@@ -41,7 +41,7 @@ def test_apply_observes_before_once_and_after_once(service, system):
     calls = Calls(system)
     service.apply(plan.plan_id)
     # One observation for the recheck (also the "before" of the history), one after installing.
-    assert calls.counts == {"dpkg-query": 2, "apt-cache policy": 2, "apt-get --simulate": 1}
+    assert calls.counts == {"dpkg-query": 2, "apt-cache policy": 1, "apt-get --simulate": 1}
     ops = service.store.history()[0]["operations"]
     assert [(o["package"], o["version_before"], o["version_after"]) for o in ops] == [
         ("git", "", "1.0-1"),

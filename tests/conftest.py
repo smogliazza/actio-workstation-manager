@@ -34,10 +34,12 @@ class FakeSystem:
             lines = [f"{p}\t{self.abbrev.get(p, 'ii ')}\t{self.installed[p]}" for p in argv[3:] if p in self.installed]
             return Result(0, "\n".join(lines))
         if cmd == "apt-cache" and argv[1] == "policy":
-            name = argv[2]
-            if name not in self.available:
-                return Result(0, "")
-            return Result(0, f"{name}:\n  Installed: (none)\n  Candidate: {self.available[name]}\n")
+            blocks = [
+                f"{name}:\n  Installed: (none)\n  Candidate: {self.available[name]}\n"
+                for name in argv[2:]
+                if name in self.available
+            ]
+            return Result(0, "".join(blocks))
         if cmd == "apt-get":
             if "remove" in argv:
                 return Result(0, "\n".join(f"Remv {p} [1.0]" for p in [argv[-1], *self.removes]))

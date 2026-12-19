@@ -95,3 +95,15 @@ def test_gui_opens_the_browser_unless_told_not_to(service, monkeypatch, capsys):
     monkeypatch.setattr(web.webbrowser, "open", lambda url: False)
     web.serve(service, 0)
     assert "open the link yourself" in capsys.readouterr().out
+
+
+def test_unexpected_errors_reveal_nothing(service, url, monkeypatch, capsys):
+    def boom(*args, **kwargs):
+        raise RuntimeError("secret detail /home/someone")
+
+    monkeypatch.setattr("workstation_manager.api.handle", boom)
+    status, data = call(url, "/api/v1/profiles", {"X-WS-Token": "tok"})
+    assert status == 500 and data["error"] == "internal_error" and "secret" not in json.dumps(data)
+    assert "secret" not in capsys.readouterr().err
+    headers = raw(url, "GET", "/", {})[1]
+    assert headers["Referrer-Policy"] == "no-referrer" and headers["Cross-Origin-Opener-Policy"] == "same-origin"

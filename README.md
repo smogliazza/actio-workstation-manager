@@ -2,14 +2,24 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Declarative Linux workstation provisioning with portable profiles. Version 0.2.0 (alpha), for **Ubuntu 26.04** (amd64).
+Declarative Linux workstation provisioning with portable profiles. Version 0.7.0 (beta), for **Ubuntu 26.04** (amd64).
 See [docs/project/current-status.md](docs/project/current-status.md) for what is verified and what is not.
 
 ## Install
-From a clone of this repository (not yet tested on a clean machine):
+The supported installation is [pipx](https://pipx.pypa.io) ([decision 0048](docs/decisions/0048-packaging-pipx-and-a-desktop-launcher.md)),
+from a clone of this repository or a wheel built from it:
 
-    sudo apt install pipx
-    pipx install .
+    sudo apt install pipx git
+    git clone https://github.com/smogliazza/actio-workstation-manager.git
+    pipx install ./actio-workstation-manager
+    pipx ensurepath                    # once, then open a new terminal
+    workstation doctor
+    workstation desktop install        # optional: "Workstation Manager" in the application menu opens the GUI
+
+Upgrade with `git -C actio-workstation-manager pull && pipx install --force ./actio-workstation-manager`; profiles,
+state and history stay in `~/.local/share/workstation-manager`. Uninstall with `workstation desktop remove` and
+`pipx uninstall workstation-manager` (the data folder is kept; delete it yourself if you want it gone). New here?
+Start with the [getting-started guide](docs/guides/getting-started.md).
 
 Or run from the source tree using distribution packages:
 
@@ -61,6 +71,7 @@ changed yourself since is left alone.
 
 ## Graphical interface
     workstation gui                 # opens your browser; --no-browser only prints the link
+    workstation desktop install     # an application menu entry that runs it in a terminal
 
 A local web page served by Workstation Manager itself, on 127.0.0.1 only, with a key in the link that changes every
 time. It does what the CLI does except changing the system:

@@ -242,6 +242,8 @@ def _run(args: argparse.Namespace) -> int:
         return _profile(args, None)  # type: ignore[arg-type]  # works without a Debian system
     if args.command == "check-catalog":
         return _check_catalog(args)  # needs no state folder (decision 0042)
+    if args.command == "desktop":
+        return _desktop(args)  # needs no state folder
     service = Service(catalog_dirs=args.catalog)
     command = args.command
     if command == "profile":
@@ -356,12 +358,46 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _desktop(args: argparse.Namespace) -> int:
+    from . import desktop
+
+    if args.action == "install":
+        path, argv = desktop.install()
+        data: dict[str, Any] = {"installed": str(path), "command": argv}
+        lines = [
+            f"Launcher written to {path}; it runs: {' '.join(argv)}",
+            "Run this command again if Workstation Manager moves (for example after reinstalling it elsewhere).",
+        ]
+    else:
+        removed = desktop.remove()
+        data = {"removed": str(removed) if removed else None}
+        lines = [f"Removed {removed}" if removed else "No launcher installed."]
+    _emit(args, data, lines)
+    return 0
+
+
 def _ids(value: str) -> list[str]:
     return [v for v in value.split(",") if v]
 
 
+EXAMPLES = """examples:
+  workstation profile create dev --stack cli-essentials   compose a profile
+  workstation plan dev                                     see what would change (read-only)
+  workstation apply PLAN_ID                                apply it (asks first; sudo for APT)
+  workstation diff dev                                     drift, with a suggested fix for each finding
+  workstation profile export dev -o dev.yaml               share it (personal values left out)
+  workstation gui                                          the same in your browser
+
+Guides: docs/guides/getting-started.md and troubleshooting.md in the repository."""
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="workstation", description="Declarative Linux workstation provisioning")
+    parser = argparse.ArgumentParser(
+        prog="workstation",
+        description="Declarative Linux workstation provisioning",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=EXAMPLES,
+    )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--catalog", type=Path, action="append", default=[], help="extra local catalog directory")
@@ -451,6 +487,8 @@ def build_parser() -> argparse.ArgumentParser:
     gui = sub.add_parser("gui", help="local web interface (opens your browser)")
     gui.add_argument("--port", type=int, default=8765)
     gui.add_argument("--no-browser", action="store_true", help="only print the link (for example over SSH)")
+    launcher = sub.add_parser("desktop", help="add or remove the application menu entry for the GUI")
+    launcher.add_argument("action", choices=["install", "remove"])
     return parser
 
 

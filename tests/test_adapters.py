@@ -77,3 +77,17 @@ def test_apt_states_and_commands():
     assert install[:5] == ["sudo", "--", "/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get"]
     assert "--install-recommends" in install and "--no-remove" in install and install[-1] == "a=1.0"
     assert remove[5] == "remove" and remove[-1] == "a" and "--no-remove" not in remove
+
+
+def test_candidates_of_several_packages_in_one_call():
+    policy = (
+        "git:\n  Installed: (none)\n  Candidate: 1:2.53.0-1\n  Version table:\n     1:2.53.0-1 500\n"
+        "git:i386:\n  Installed: (none)\n  Candidate: 1:2.53.0-1\n"
+        "virtual:\n  Installed: (none)\n  Candidate: (none)\n"
+    )
+    recorder = Recorder({("apt-cache", "policy"): Result(0, policy)})
+    assert AptAdapter(recorder).candidates(["git", "virtual", "missing"]) == {
+        "git": "1:2.53.0-1",
+        "virtual": None,
+        "missing": None,
+    }

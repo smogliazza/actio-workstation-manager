@@ -122,3 +122,15 @@ def test_only_one_default_editor_per_profile():
         b"components: [{id: vim, parameters: {default_editor: true}}, {id: nano, parameters: {default_editor: true}}]\n"
     )
     assert [f.code for f in check_parameters(profile, CATALOG)] == ["parameter_conflict"]
+
+
+def test_a_failed_write_leaves_no_temporary_file(editor, monkeypatch):
+    module, _, path = editor
+
+    def refuse(*args):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("workstation_manager.modules.editor.os.replace", refuse)
+    code, message = module.write(FILE_KEY, "/usr/bin/nano")
+    assert code == 1 and "No space left" in message
+    assert sorted(p.name for p in path.parent.iterdir()) == []

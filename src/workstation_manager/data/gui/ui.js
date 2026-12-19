@@ -19,7 +19,14 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function say(text, kind = "") { $("message").textContent = text; $("message").className = kind; }
+export function say(text, kind = "") {
+  const box = $("message");
+  // Errors interrupt a screen reader (alert); progress and results wait for a pause (status).
+  box.setAttribute("role", kind === "error" ? "alert" : "status");
+  box.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+  box.textContent = text;
+  box.className = kind;
+}
 
 export async function api(action, body = {}) {
   const response = await fetch("/api/v1/" + action, {

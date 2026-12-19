@@ -296,3 +296,46 @@ def test_plan_with_prune_lists_removals_and_drift_shows_fixes(gui, service, syst
     sync_api.expect(main).to_contain_text("jq (no longer requested)")
     sync_api.expect(main).to_contain_text("workstation apply")
     assert "jq" in system.installed  # the page applies nothing
+
+
+UNNAMED = """() => [...document.querySelectorAll("input, select, textarea, button, a[href]")]
+  .filter(e => e.offsetParent !== null || e.type === "file")
+  .filter(e => {
+    const by = (e.getAttribute("aria-labelledby") || "").split(" ")
+      .map(i => document.getElementById(i)).filter(Boolean);
+    const name = e.getAttribute("aria-label") || by.map(n => n.textContent).join(" ") || e.closest("label")?.textContent
+      || (e.id && document.querySelector(`label[for="${e.id}"]`)?.textContent)
+      || (["BUTTON", "A"].includes(e.tagName) ? e.textContent : "") || e.title;
+    return !(name || "").trim();
+  })
+  .map(e => e.outerHTML.slice(0, 120))"""
+
+
+def test_every_control_has_an_accessible_name_and_focus_follows_the_section(gui, service, system):
+    page, _, _ = gui
+    system.installed["git"] = "1:2.53.0-1"
+    service.create_profile("a11y", ["cli-essentials"], ["git"])
+    page.reload()
+    for name in ("Catalog", "Profiles", "Plan", "Import / Export", "Environment", "Runs", "Diagnostics"):
+        tab(page, name)
+        sync_api.expect(page.locator("#view")).to_be_focused()
+        sync_api.expect(page.get_by_role("main")).to_have_attribute("aria-label", name)
+        assert page.evaluate(UNNAMED) == [], name
+    tab(page, "Profiles")
+    page.get_by_role("button", name="a11y").click()
+    sync_api.expect(page.get_by_label("Profile name")).to_have_value("a11y")
+    assert page.evaluate(UNNAMED) == []
+    page.reload()
+    sync_api.expect(page.get_by_label("Profile name")).to_be_visible()
+    page.keyboard.press("Tab")
+    sync_api.expect(page.get_by_role("link", name="Skip to content")).to_be_focused()
+    page.keyboard.press("Enter")
+    sync_api.expect(page.locator("#view")).to_be_focused()
+
+
+def test_errors_are_announced_as_alerts(gui):
+    page, _, _ = gui
+    page.evaluate("import('/ui.js').then(m => m.say('boom', 'error'))")
+    sync_api.expect(page.locator("#message")).to_have_attribute("role", "alert")
+    page.evaluate("import('/ui.js').then(m => m.say('done'))")
+    sync_api.expect(page.locator("#message")).to_have_attribute("role", "status")

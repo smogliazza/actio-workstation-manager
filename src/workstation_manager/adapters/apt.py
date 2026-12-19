@@ -86,15 +86,22 @@ class AptAdapter:
         return states
 
     def candidate(self, package: str) -> str | None:
-        out = self.runner.run(["apt-cache", "policy", package]).out
-        lines = out.splitlines()
-        if not lines or lines[0] != f"{package}:":  # exact match only
-            return None
-        for line in lines:
+        return self.candidates([package])[package]
+
+    def candidates(self, packages: list[str]) -> dict[str, str | None]:
+        """Candidates of several packages with one `apt-cache policy` call (it prints one block per known package,
+        headed by the exact name and a colon; unknown names print nothing)."""
+        found: dict[str, str | None] = dict.fromkeys(packages)
+        current: str | None = None
+        for line in self.runner.run(["apt-cache", "policy", *packages]).out.splitlines():
+            if line and not line[0].isspace():
+                name = line[:-1] if line.endswith(":") else None
+                current = name if name in found else None  # exact match only (not git-all, not git:i386)
+                continue
             key, _, value = line.strip().partition(": ")
-            if key == "Candidate" and value != "(none)":
-                return value
-        return None
+            if current is not None and key == "Candidate" and found[current] is None and value != "(none)":
+                found[current] = value
+        return found
 
     def _targets(self, requests: list[Request]) -> list[str]:
         return [f"{r.package}={r.version}" for r in requests]
