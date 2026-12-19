@@ -5,6 +5,12 @@
   logs; `tests/e2e/sources-online.sh` checks a GitHub catalog source (root grant, provenance, tampered copy);
   `upgrade.sh` accepts an older release with the current database version. Step-by-step guide:
   docs/project/verification/1.0-quality-gate-run.md.
+- fix(gui): no Linux browser is started on WSL or without a graphical session (xdg-open printed a screen of errors
+  and reported success); the command says to open the link in the Windows browser or forward the port.
+- test: gate run 1 on two Ubuntu 26.04.1 VMs: unit tests, pipx lifecycle, online sources, fixtures and the
+  two-machine round trip (criterion 3) pass. Fixed two test bugs it found: `run.sh` counted another profile's
+  software as drift; `upgrade.sh` took the distribution id for the user name `ubuntu`. The gate can re-run selected
+  checks and profiles planning time.
 - ci: the pipx lifecycle step removes write permission from the runner's Python folders (pipx refused to trust
   them).
 

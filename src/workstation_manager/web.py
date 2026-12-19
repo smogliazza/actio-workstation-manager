@@ -7,7 +7,9 @@ Loopback only, a token per run, the Host header checked against DNS rebinding, a
 from __future__ import annotations
 
 import json
+import os
 import secrets
+import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -94,6 +96,19 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
     return HTTPServer(("127.0.0.1", port), Handler)
 
 
+def no_browser_reason() -> str | None:
+    """Why no browser should be started here, or None. Without this, Python's webbrowser runs xdg-open, which on WSL
+    and on machines without a desktop prints a screen of errors and still reports success (seen on the 1.0 gate)."""
+    try:
+        if "microsoft" in Path("/proc/version").read_text().lower():
+            return "WSL: open the link in your Windows browser (WSL forwards 127.0.0.1 to Windows)."
+    except OSError:
+        pass
+    if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return "No graphical session here: open the link in a browser (over SSH, forward the port first)."
+    return None
+
+
 def serve(service: Service, port: int, browser: bool = True) -> None:
     token = secrets.token_urlsafe(32)
     try:
@@ -105,6 +120,9 @@ def serve(service: Service, port: int, browser: bool = True) -> None:
     with server:
         link = f"http://127.0.0.1:{server.server_address[1]}/#{token}"
         print(f"Open {link}\nThe link is your key for this session: do not share it. Ctrl+C stops it.", flush=True)
-        if browser and not webbrowser.open(link):
+        reason = no_browser_reason() if browser else None
+        if reason:
+            print(reason, flush=True)
+        elif browser and not webbrowser.open(link):
             print("No browser could be opened; open the link yourself.", flush=True)
         server.serve_forever()

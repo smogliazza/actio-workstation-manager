@@ -4,8 +4,9 @@
 # restores what it changed, except the round trip, which leaves its profile applied). Never run it on a machine
 # you care about. Guide: docs/project/verification/1.0-quality-gate-run.md
 #
-#   first VM:   tests/e2e/quality-gate.sh first  /path/to/repository
+#   first VM:   tests/e2e/quality-gate.sh first  /path/to/repository [CHECK...]
 #   second VM:  tests/e2e/quality-gate.sh second /path/to/repository ~/roundtrip.yaml
+# CHECK limits a re-run to some checks by number, for example: first "$PWD" 02 03 08
 #
 # Every check runs even if an earlier one fails. The result is ~/wm-gate-<phase>-<host>.tar.gz: one log per check,
 # summary.txt (PASS / FAIL / SKIP with durations) and, on the first VM, the recorded fixtures and roundtrip.yaml.
@@ -19,9 +20,17 @@ summary="$out/summary.txt"
 failures=0
 cd "$repo" || exit 1
 
+only=()
+[ "$phase" = first ] && only=("${@:3}")
+
 check() {  # check NAME COMMAND...: runs it, logs it, records the outcome
-    local name=$1 start code
+    local name=$1 start code wanted
     shift
+    if [ "${#only[@]}" -gt 0 ]; then
+        wanted=no
+        for n in "${only[@]}"; do [ "${name%%-*}" = "$n" ] && wanted=yes; done
+        [ "$wanted" = yes ] || return 0
+    fi
     printf '\n######## %s\n' "$name"
     start=$(date +%s)
     "$@" >"$out/$name.log" 2>&1 </dev/null
@@ -67,6 +76,29 @@ plan_time() {  # planning with every stack of the catalog, three times; the firs
     for _ in 1 2 3; do
         time (WORKSTATION_HOME="$home" PYTHONPATH=src python3 -m workstation_manager plan everything >/dev/null || true)
     done
+    # Where the time goes: the slowest functions and every command the plan ran, with its duration.
+    WORKSTATION_HOME="$home" PYTHONPATH=src python3 - <<'PY'
+import cProfile, pstats, subprocess, sys, time
+from workstation_manager import system
+calls = []
+real = subprocess.run
+def timed(argv, *args, **kwargs):
+    start = time.perf_counter()
+    try:
+        return real(argv, *args, **kwargs)
+    finally:
+        calls.append((time.perf_counter() - start, " ".join(argv)[:110]))
+system.subprocess.run = timed
+from workstation_manager.cli import main
+profile = cProfile.Profile()
+sys.stdout = open("/dev/null", "w")
+profile.runcall(main, ["plan", "everything"])
+sys.stdout = sys.__stdout__
+print(f"{len(calls)} commands, {sum(c[0] for c in calls):.2f} s in commands; slowest:")
+for seconds, line in sorted(calls, reverse=True)[:15]:
+    print(f"  {seconds:6.2f} s  {line}")
+pstats.Stats(profile).sort_stats("cumulative").print_stats(25)
+PY
 }
 
 fixtures() {

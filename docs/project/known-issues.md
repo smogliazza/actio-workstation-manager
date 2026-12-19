@@ -15,4 +15,5 @@ added here. Severity uses the security review's scale; none is High or Critical.
 | K7 | GUI | The local server answers one request at a time; a local process can hold it for up to 30 s (review S5) | Info | Restart `workstation gui` |
 | K8 | Inspect | `inspect` runs `flatpak list` twice (state and capture candidates) | Info | None needed |
 | K9 | Desktop launcher | Points to the absolute path of the installed program; moving the installation breaks it | Info | `workstation desktop install` again |
+| K11 | Drift | `diff` and `plan --prune` treat the named profile as the whole machine's intent: software another of your profiles installed is reported as `no_longer_requested` (a warning) and pruned with `--prune` | Low | Keep one profile per machine, or combine profiles before pruning |
 | K10 | Platform | Only Ubuntu 26.04 amd64; other releases are reported as `platform_incompatible` by design | Info | None for 1.0 |
