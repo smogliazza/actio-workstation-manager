@@ -23,7 +23,7 @@ A hostile profile can still ask for unwanted but legitimate catalog software, so
 - APT runs non-interactively and keeps configuration files the administrator changed (`--force-confdef
   --force-confold`, decision 0029); the package's new version is left beside them as `*.dpkg-dist`.
 - Unattended `--yes` is out of the MVP.
-- A narrower polkit helper is reconsidered with the GUI.
+- A narrower polkit helper is reconsidered in 0.8.0, when applying from the GUI is decided (decision 0039).
 
 ## Argument safety
 Package names come from the catalog, match the pattern in the [catalog spec](../specs/catalog.md), and are confirmed to exist exactly before use (APT otherwise may treat input as a glob or regex). `+`/`-` suffixes can change an install into a removal; `--no-remove` is the second barrier.
@@ -38,8 +38,14 @@ personal settings for restore; the diagnostic report counts settings and never l
 A compromised user account, APT source or machine administrator.
 
 ## Web interface
-Binds 127.0.0.1, checks the Host header, requires a random per-run token on every API call, sends a restrictive CSP,
-renders data only as text, and has no endpoint that changes the system. It can create and import profiles.
+Binds 127.0.0.1, checks the Host header (against DNS rebinding), requires the random per-run token on every API call
+(`X-WS-Token`; the token travels in the URL fragment, which browsers do not send to servers or in `Referer`), and
+sends a CSP that allows only its own scripts and styles (no inline code), no framing, no forms to elsewhere. Pages
+insert every value as text, never as HTML. Only a fixed list of package files is served. API requests are strict
+models (decision 0038); there is no action that applies a plan or removes a component (decision 0039), so even a
+compromised page cannot change the system: it can save, import and delete profiles in local state. Run logs are
+opened only by run id, from names Workstation Manager wrote, inside its logs folder. Profiles shown for editing
+mask secret values; saving the mask back keeps the stored value.
 
 ## mise (experimental)
 Installs language runtimes per user (no sudo) with the `mise` program from the Ubuntu archive; no third-party APT

@@ -2,12 +2,12 @@
 # Upgrade check: a state database written by the previous release keeps working after upgrading to this checkout.
 # It INSTALLS and REMOVES one package: run only in a disposable Ubuntu 26.04 VM, as a non-root user with sudo.
 # Usage: tests/e2e/upgrade.sh /path/to/repository
-# The previous release defaults to 0.2.0; for 0.1.1: OLD_REF=bfb5b5f OLD_VERSION=0.1.1 tests/e2e/upgrade.sh ...
+# The previous release defaults to 0.3.0; older: OLD_REF=025b137 OLD_VERSION=0.2.0 (or bfb5b5f and 0.1.1) tests/e2e/upgrade.sh ...
 set -euo pipefail
 [ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it asks for sudo itself when needed." >&2; exit 1; }
 repo=$(cd "${1:?usage: upgrade.sh /path/to/repository}" && pwd)
-old_ref=${OLD_REF:-025b137}  # 0.2.0 (tag v0.2.0)
-old_version=${OLD_VERSION:-0.2.0}
+old_ref=${OLD_REF:-c35c626}  # 0.3.0 (tag v0.3.0)
+old_version=${OLD_VERSION:-0.3.0}
 work=$(mktemp -d)
 export WORKSTATION_HOME="$work/home"
 
@@ -53,10 +53,15 @@ version=$(db_version "$WORKSTATION_HOME/state.db")
 [ "$version" -gt "$old_db" ] || fail "database version is $version"
 echo "database version $old_db -> $version, backup present"
 
-step "a plan made by $old_version is refused (the catalog changed)"
-if out=$("$new" apply "$stale_id" <<<yes 2>&1); then fail "old plan was accepted: $out"; fi
-grep -q catalog_changed <<<"$out" || fail "expected catalog_changed, got: $out"
-echo "refused: catalog_changed"
+catalog=src/workstation_manager/data/catalog.yaml
+if git -C "$repo" diff --quiet "$old_ref" HEAD -- "$catalog"; then
+  step "stale plan check skipped: the catalog did not change since $old_version"
+else
+  step "a plan made by $old_version is refused (the catalog changed)"
+  if out=$("$new" apply "$stale_id" <<<yes 2>&1); then fail "old plan was accepted: $out"; fi
+  grep -q catalog_changed <<<"$out" || fail "expected catalog_changed, got: $out"
+  echo "refused: catalog_changed"
+fi
 
 step "new version on the migrated state: plan, diff, ownership"
 "$new" plan up | tee "$work/plan.txt"

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -88,7 +89,7 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
     return HTTPServer(("127.0.0.1", port), Handler)
 
 
-def serve(service: Service, port: int) -> None:
+def serve(service: Service, port: int, browser: bool = True) -> None:
     token = secrets.token_urlsafe(32)
     try:
         server = make_server(service, port, token)
@@ -97,5 +98,8 @@ def serve(service: Service, port: int) -> None:
             "port_unavailable", f"cannot listen on 127.0.0.1:{port}: {exc.strerror}. Try another --port."
         ) from exc
     with server:
-        print(f"Open http://127.0.0.1:{server.server_address[1]}/#{token}\nCtrl+C stops it.", flush=True)
+        link = f"http://127.0.0.1:{server.server_address[1]}/#{token}"
+        print(f"Open {link}\nThe link is your key for this session: do not share it. Ctrl+C stops it.", flush=True)
+        if browser and not webbrowser.open(link):
+            print("No browser could be opened; open the link yourself.", flush=True)
         server.serve_forever()

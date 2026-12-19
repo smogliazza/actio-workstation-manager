@@ -76,3 +76,22 @@ def test_an_action_through_http(url, system):
     status, plan = call(url, "/api/v1/plan", token, b'{"name": "w"}')
     assert status == 200 and plan["apply_command"] == f"workstation apply {plan['plan_id']}"
     assert not system.streamed
+
+
+def test_gui_opens_the_browser_unless_told_not_to(service, monkeypatch, capsys):
+    from http.server import HTTPServer
+
+    from workstation_manager import web
+
+    opened: list[str] = []
+    monkeypatch.setattr(HTTPServer, "serve_forever", lambda self: None)
+    monkeypatch.setattr(web.webbrowser, "open", lambda url: opened.append(url) or True)
+    web.serve(service, 0)
+    out = capsys.readouterr().out
+    assert len(opened) == 1 and opened[0] in out and opened[0].startswith("http://127.0.0.1:")
+    assert "#" in opened[0] and "do not share it" in out
+    web.serve(service, 0, browser=False)
+    assert len(opened) == 1
+    monkeypatch.setattr(web.webbrowser, "open", lambda url: False)
+    web.serve(service, 0)
+    assert "open the link yourself" in capsys.readouterr().out

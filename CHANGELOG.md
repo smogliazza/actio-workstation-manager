@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 - unreleased (in progress)
+## 0.4.0 - unreleased (exit gate: CI on the pull request)
 - docs: GUI technology decision (0037: the GUI stays a local web application, no Tauri/Vue for 1.0, with a written
   comparison), owner delegation of milestone decisions (0036), versioned GUI API (0038), GUI applies nothing (0039).
 - feat(api): local GUI API version 1 at `POST /api/v1/<action>`: strict request and response models (`api.py`),
@@ -27,6 +27,11 @@
   (`tests/ui`, extra `ui-test`); CI job "GUI in Chromium" fails if the tests are skipped.
 - feat(preview): each component says why it is installed (selected, stack member, or needed by another component):
   `reason` in `profile inspect --json` and in the GUI.
+- feat(cli): `workstation gui` opens the default browser (`--no-browser` only prints the link) and warns that the
+  link is a key for the session.
+- test(e2e): `upgrade.sh` upgrades from 0.3.0 by default and skips the stale-plan step when the catalog did not
+  change since the old release.
+- chore: version 0.4.0.
 - fix(plan): the `experimental` finding names the experimental methods in use (Flatpak, mise), not always Flatpak.
 - fix(doctor): an experimental install method is reported as unavailable only when a saved profile uses it; mise
   stays experimental (decision 0035). Released after the 0.3.0 tag.

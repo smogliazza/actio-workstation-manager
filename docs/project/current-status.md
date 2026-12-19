@@ -2,8 +2,8 @@
 
 **Version 0.3.0** released 2026-12-19: merged to `main` (pull request #12), tag `v0.3.0` on `c35c626`; exit gate
 passed on CI and the Ubuntu 26.04 VM, mise skipped (not in the archive; experimental, decision 0035). 0.2.0 and 0.1.1
-were released on 2026-12-18. **0.4.0** (GUI product foundation) is in progress under the owner's delegation
-(decision 0036): [plan](implementation-plan.md). Updated 2026-12-19.
+were released on 2026-12-18. **0.4.0** (GUI product foundation) is complete in code under the owner's delegation
+(decision 0036): [plan](implementation-plan.md); its [exit gate](verification/0.4.0-exit-gate.md) needs CI on the pull request. Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -26,13 +26,20 @@ were released on 2026-12-18. **0.4.0** (GUI product foundation) is in progress u
 | 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-19: CI on `c35c626`, VM e2e, upgrade, fixtures; mise skipped |
 | post-0.3.0 | Decision 0035; doctor warns only about methods in use | Pushed: `feat/0.3.0e-release` `a46bbc0` (ships with 0.4.0) |
 | 0.4.0-a | Plan, decisions 0036–0039, GUI comparison | Pushed: `docs/0.4.0-plan` |
+| 0.4.0-b | Versioned GUI API v1, models and schema, new read actions | Pushed: `feat/0.4.0b-api-contract` |
+| 0.4.0-c | GUI catalog, profile editor, plan review; Playwright tests in CI | Pushed: `feat/0.4.0c-gui-views` |
+| 0.4.0-d | Runs with live logs, diagnostics view, DB migration 3 | Pushed: `feat/0.4.0d-runs-diagnostics` |
+| 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Pushed: `feat/0.4.0e-release` |
+| 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | Pending: [owner checklist](verification/0.4.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
 (personal values only with `--include-personal`, secrets never), Git and login-shell configuration with ownership,
 restore and drift, APT adapter, Flatpak and mise adapters (experimental), 55 components and
 10 stacks, planning with recheck and stale-plan rejection, apply, remove (only what Workstation Manager installed),
-capture, drift, doctor, history, custom local catalogs, loopback web interface (cannot apply).
+capture, drift, doctor, history, custom local catalogs. GUI (local web application, decision 0037) on a versioned
+API (0038): catalog browser with dependency explanation, profile composer and editor with typed settings, preview,
+plan review with the apply command, import/export, capture, runs with live logs, diagnostics; it cannot apply (0039).
 MIT license, holder Santiago Efrain Mogliazza Pereira, declared in package metadata.
 
 ## Verified
@@ -122,6 +129,8 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
+- The 0.4.0 GUI in Firefox (tested in headless Chromium only) and by a person; the GUI over an SSH port forward;
+  the 0.3.0 → 0.4.0 database upgrade on the VM (unit-tested).
 - mise on a real system (stays experimental, decision 0035): it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
   outputs. fish as login shell (zsh was tested). A login shell taking effect in a new session.
 - A real 26.04 desktop or Ubuntu Studio; a second machine.
@@ -157,5 +166,6 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Claude: 0.4.0 checkpoints b–e on stacked branches, then one pull request for the owner.
-- Owner: nothing pending until the 0.4.0 pull request.
+- Owner: open the pull request `feat/0.4.0e-release` → `main`, check CI, optionally look at the GUI
+  ([checklist](verification/0.4.0-exit-gate.md)), merge and tag `v0.4.0`.
+- Claude: then plan 0.5.0 (community catalogs) under decision 0036.
