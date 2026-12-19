@@ -2,7 +2,7 @@
 
 **Version 0.5.0** released 2026-12-19: merged to `main` (pull request #15), tag `v0.5.0` on `9e6c4f7`; CI passed on
 the pull request and `main` (four jobs). The optional online check on the VM was not run. 0.4.0 was released the
-same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is in progress under decision 0036:
+same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is code complete under decision 0036, waiting for the VM checks and the pull request:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -42,6 +42,8 @@ same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is in prog
 | 0.6.0-c | Compatibility classes, selective import options, `profile compare`, API `compare`, GUI import choices and comparison | Pushed: `feat/0.6.0c-selective-import` |
 | 0.6.0-d | Drift remedies, `plan --prune` (removals and restores in plans), apply confirms any change, GUI | Pushed: `feat/0.6.0d-remediation` |
 | 0.6.0-e | `default-editor` module (Git `core.editor`, `~/.selected_editor`), nano entry, parameters on vim, neovim, nano; tests run with a private HOME | Pushed: `feat/0.6.0e-default-editor` |
+| 0.6.0-f | `roundtrip.sh` (criterion 3 on two VMs), e2e steps for capture, prune and default editor, fixture recordings, docs, CHANGELOG, version 0.6.0 | Pushed: `feat/0.6.0f-release` |
+| 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Pending: [owner checklist](verification/0.6.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -177,5 +179,6 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Claude: 0.6.0 checkpoints b–f on stacked branches, then one pull request (from `feat/0.6.0f-release`).
-- Owner, for the 0.6.0 gate: a second Multipass instance (`wm-test2`, Ubuntu 26.04) for criterion 3.
+- Owner: the [0.6.0 checklist](verification/0.6.0-exit-gate.md): open the pull request from `feat/0.6.0f-release`,
+  check CI, run the VM end-to-end and the two-VM roundtrip, send the logs; then merge and tag `v0.6.0`.
+- Claude: record the results and fixtures, then plan 0.7.0 (platform validation).

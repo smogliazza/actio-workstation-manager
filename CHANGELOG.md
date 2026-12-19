@@ -1,6 +1,32 @@
 # Changelog
 
-## 0.5.0 - unreleased (exit gate: CI on the pull request)
+## 0.6.0 - unreleased (exit gate: CI and the VM checks)
+- docs: migration and drift plan; decisions 0043 (capture proposes, the user reviews), 0044 (compatibility,
+  selective import, profile compare), 0045 (drift remedies, `plan --prune`), 0046 (default editor; general dotfiles
+  and editor files after 1.0).
+- feat(capture): capture proposes a profile before saving it: installed components, a stack wherever all its
+  required members are selected (`--no-stacks` to list components), and current settings read back through the
+  configuration modules (new `observe` operation). Personal values only with `--with-personal`; secrets never;
+  values a module rejects (shell aliases) are left out with a note. `--dry-run [--json]` saves nothing. API
+  `capture_proposal`; the GUI Environment view reviews before saving.
+- feat(import): compatibility class for every component a profile would install here (`ok`, `deferred`,
+  `unchecked`, `unknown`, `not_listed`, `method_unavailable`, `package_unavailable`, `version_unsatisfiable`,
+  `settings_unsupported`, `settings_invalid`) in `profile inspect/import`, `--json`, the API and the GUI.
+- feat(import): `profile import --only/--exclude/--without-settings/--drop-incompatible`; what was left out is
+  printed with its reason; the snapshot keeps only imported components. GUI import options.
+- feat(profile): `profile compare A B` (files or saved names) compares intent; metadata and snapshots are ignored,
+  personal and secret values shown as "(set)"; exit 0 same, 3 different. API `compare`; GUI comparison.
+- feat(plan): drift findings carry a remedy; `plan --prune` removes what Workstation Manager installed and the
+  profile no longer requests (with the rules of `remove`; packages pruned together may depend on each other) and
+  restores the settings it changed for them. Without `--prune` such components are reported as `prunable`.
+- feat(config): `default-editor` module: `default_editor: true` on vim, neovim or the new nano entry sets Git's
+  `core.editor` and the `SELECTED_EDITOR` line of `~/.selected_editor` (other lines kept, unknown lines left alone).
+- fix(apply): `apply` asks for confirmation whenever the plan changes or records anything; a plan with only setting
+  changes used to apply without asking (0.3.0 to 0.5.0).
+- test: `tests/e2e/roundtrip.sh` checks acceptance criterion 3 across two VMs; `run.sh` gains capture, prune and
+  default-editor steps; record-fixtures records the new commands. Non-browser tests run with a private HOME.
+
+## 0.5.0 - 2026-12-19
 - docs: community catalogs plan; decisions 0040 (remote sources pinned to a Git commit, verified copies), 0041
   (load order, no shadowing, root only with a grant per source, provenance), 0042 (`check-catalog`).
 - feat(catalog): `workstation source add/list/update/remove`. A source is a Git repository at a full commit id,

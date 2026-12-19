@@ -74,6 +74,24 @@ drift=$(ws --json diff demo) && fail "diff reports no drift after removing $targ
 grep -q '"missing"' <<<"$drift" || fail "diff does not report $target as missing: $drift"
 echo "drift reported as expected: $target missing"
 
+step "plan --prune removes what the profile no longer asks for (0.6.0)"
+if [ "${#absent[@]}" -ge 2 ]; then
+    second=${absent[1]}
+    ws profile create demo --stack cli-essentials --component python3-venv --replace
+    plan=$(ws --json plan demo)
+    grep -q '"prunable"' <<<"$plan" || fail "the plan does not report $second as prunable: $plan"
+    ws plan demo --prune
+    plan=$(ws --json plan demo --prune)
+    grep -q "\"package\": \"$second\"" <<<"$(field removals <<<"$plan")" || fail "the pruning plan does not remove $second"
+    id=$(field plan_id <<<"$plan" | tr -d '"')
+    echo yes | ws apply "$id" | tail -n 12
+    installed "$second" && fail "$second is still installed after the pruning plan"
+    installed git || fail "git was removed by pruning"
+    echo "pruned $second"
+else
+    echo "SKIPPED: only one absent candidate package on this image"
+fi
+
 step history
 ws history
 
@@ -114,6 +132,13 @@ grep -q setting_mismatch <<<"$drift" || fail "diff does not report setting_misma
 git config --global init.defaultBranch wm-e2e-branch
 echo "settings applied; drift reported as expected"
 
+step "capture proposes the settings in place (0.6.0)"
+proposal=$(ws --json capture captured --include git,zsh --dry-run)
+grep -q '"default_branch": "wm-e2e-branch"' <<<"$proposal" || fail "capture did not propose default_branch: $proposal"
+grep -q '"login_shell": true' <<<"$proposal" || fail "capture did not propose the login shell: $proposal"
+if grep -q "WM E2E Tester" <<<"$proposal"; then fail "capture proposed a personal value without --with-personal"; fi
+echo "capture proposal has the settings, without the personal name"
+
 step "personal values are exported only with --include-personal"
 ws profile export config -o shared.yaml --no-resolution
 if grep -q "WM E2E Tester" shared.yaml; then fail "the personal Git name was exported"; fi
@@ -140,6 +165,32 @@ if installed git; then
 else
     echo "(Git was installed by this test, so it was removed as well)"
 fi
+
+step "default editor: Git core.editor and ~/.selected_editor (0.6.0)"
+editor_before=$(git config --global --get core.editor || true)
+selected_before=$(cat ~/.selected_editor 2>/dev/null || true)
+cat >editor.yaml <<'YAML'
+schema_version: 2
+kind: profile
+metadata: {name: editor}
+target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}
+components:
+- id: nano
+  parameters: {default_editor: true}
+YAML
+ws profile import editor.yaml
+ws plan editor
+id=$(ws --json plan editor | field plan_id | tr -d '"')
+echo yes | ws apply "$id" | tail -n 12
+[ -x /usr/bin/nano ] || fail "/usr/bin/nano does not exist: the editor path in code is wrong"
+[ "$(git config --global --get core.editor)" = /usr/bin/nano ] || fail "core.editor was not set"
+[ "$(bash -c '. ~/.selected_editor; echo "$SELECTED_EDITOR"')" = /usr/bin/nano ] || fail "the .selected_editor file does not select nano"
+ws diff editor
+echo yes | ws remove nano | tail -n 8
+[ "$(git config --global --get core.editor || true)" = "$editor_before" ] || fail "core.editor was not restored"
+[ "$(cat ~/.selected_editor 2>/dev/null | grep SELECTED_EDITOR || true)" = "$(grep SELECTED_EDITOR <<<"$selected_before" || true)" ] \
+    || fail "the .selected_editor file was not restored"
+echo "default editor set and restored"
 
 step "mise (experimental)"
 if grep -q 'Candidate: [0-9]' <<<"$(apt-cache policy mise 2>/dev/null)"; then
