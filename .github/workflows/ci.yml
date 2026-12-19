@@ -106,8 +106,10 @@ jobs:
           python -m pip install pipx
           # pipx refuses to reinstall with an interpreter under a group- or world-writable folder, and the runner's
           # /opt is one; a pipx user's Python (for example /usr/bin) never is.
-          sudo chmod go-w /opt
-          sudo chmod -R go-w "$(dirname "$(dirname "$(python -c 'import sys; print(sys.executable)')")")"
+          prefix=$(python -c 'import sys; print(sys.base_prefix)')
+          sudo chmod -R go-w "$prefix"
+          dir=$prefix
+          while [ "$dir" != / ]; do dir=$(dirname "$dir"); sudo chmod go-w "$dir"; done
           for old in v0.1.1 v0.3.0 v0.5.0 ae992d5; do  # ae992d5: 0.6.0, merged without a tag
             tests/e2e/lifecycle.sh "$GITHUB_WORKSPACE" dist/*.whl "$old"
           done
