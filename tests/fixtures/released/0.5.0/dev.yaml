@@ -1,0 +1,28 @@
+schema_version: 2
+kind: profile
+metadata:
+  name: dev
+target:
+  distributions:
+  - id: ubuntu
+    releases:
+    - '24.04'
+  architectures:
+  - amd64
+stacks:
+- id: cli-essentials
+  version: 1
+components:
+- id: python3-venv
+resolution:
+  components:
+  - id: curl
+    installed_version: 8.5.0-2ubuntu10.17
+  - id: git
+    installed_version: 1:2.43.0-1ubuntu7.5
+  - id: python3
+    installed_version: 3.12.3-0ubuntu2.1
+  - id: python3-venv
+    installed_version: 3.12.3-0ubuntu2.1
+    depends_on:
+    - python3
