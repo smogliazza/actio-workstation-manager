@@ -5,6 +5,8 @@
   logs; `tests/e2e/sources-online.sh` checks a GitHub catalog source (root grant, provenance, tampered copy);
   `upgrade.sh` accepts an older release with the current database version. Step-by-step guide:
   docs/project/verification/1.0-quality-gate-run.md.
+- fix(gui): a page opened without its key, or with the key of an earlier run, explains what to open instead of
+  failing with `forbidden`; a browser closing a connection no longer prints a traceback in the terminal.
 - fix(gui): no Linux browser is started on WSL or without a graphical session (xdg-open printed a screen of errors
   and reported success); the command says to open the link in the Windows browser or forward the port.
 - test: gate run 1 on two Ubuntu 26.04.1 VMs: unit tests, pipx lifecycle, online sources, fixtures and the

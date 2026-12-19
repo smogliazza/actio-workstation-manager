@@ -129,3 +129,16 @@ def test_no_browser_is_attempted_on_wsl_or_without_a_desktop(service, monkeypatc
     assert web.no_browser_reason() is None
     monkeypatch.setattr(web.Path, "read_text", lambda self, *a, **k: "Linux version 6.18-microsoft-standard-WSL2")
     assert "WSL" in (web.no_browser_reason() or "")
+
+
+def test_a_dropped_connection_prints_no_traceback(url, capsys):
+    import socket
+
+    host, port = url.removeprefix("http://").split(":")
+    for _ in range(3):
+        sock = socket.create_connection((host, int(port)))
+        sock.sendall(f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n".encode())
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b"\x01\x00\x00\x00\x00\x00\x00\x00")
+        sock.close()  # reset at once, before the page is sent
+    assert raw(url, "GET", "/", {})[0] == 200
+    assert "Traceback" not in capsys.readouterr().err

@@ -54,7 +54,10 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
                 "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
-            self.wfile.write(content)
+            try:
+                self.wfile.write(content)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the browser closed the connection (a reload, a closed tab): nothing to report
 
         def _json(self, status: int, data: dict[str, Any]) -> None:
             self._send(status, json.dumps(data).encode(), "application/json")
@@ -93,7 +96,14 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             except Exception:  # noqa: BLE001 - never a traceback in the terminal or the response
                 self._json(500, {"error": "internal_error", "message": "unexpected error; see 'workstation report'"})
 
-    return HTTPServer(("127.0.0.1", port), Handler)
+    class Server(HTTPServer):
+        def handle_error(self, request: Any, client_address: Any) -> None:
+            # A dropped connection is normal for a browser; anything else is reported in one line, not a traceback.
+            error = sys.exc_info()[1]
+            if not isinstance(error, (BrokenPipeError, ConnectionResetError)):
+                print(f"request failed: {type(error).__name__}", file=sys.stderr, flush=True)
+
+    return Server(("127.0.0.1", port), Handler)
 
 
 def no_browser_reason() -> str | None:

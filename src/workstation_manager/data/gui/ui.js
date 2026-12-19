@@ -3,6 +3,9 @@
 "use strict";
 
 const token = location.hash.slice(1);
+export const KEY_HELP = "This page needs the key from the terminal: open the whole link that 'workstation gui' printed " +
+  "last, including the part after #. Each start of 'workstation gui' makes a new key, so links from earlier runs stop working.";
+export const hasKey = () => token.length > 0;
 
 const ATTRIBUTES = new Set(["for", "role", "list", "scope"]);
 
@@ -33,6 +36,7 @@ export async function api(action, body = {}) {
     method: "POST", headers: { "X-WS-Token": token, "Content-Type": "application/json" }, body: JSON.stringify(body)
   });
   const data = await response.json();
+  if (response.status === 403) throw new Error(KEY_HELP);
   if (!response.ok) throw new Error(`[${data.error}] ${data.message || ""}`);
   return data;
 }

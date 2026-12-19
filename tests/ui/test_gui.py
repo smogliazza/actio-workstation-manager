@@ -339,3 +339,15 @@ def test_errors_are_announced_as_alerts(gui):
     sync_api.expect(page.locator("#message")).to_have_attribute("role", "alert")
     page.evaluate("import('/ui.js').then(m => m.say('done'))")
     sync_api.expect(page.locator("#message")).to_have_attribute("role", "status")
+
+
+def test_a_missing_or_old_key_is_explained(gui, browser):
+    page, _, _ = gui
+    base = page.url.split("#")[0]
+    page.goto(base)
+    page.reload()
+    sync_api.expect(page.locator("#message")).to_contain_text("including the part after #")
+    sync_api.expect(page.get_by_role("navigation").get_by_role("button")).to_have_count(0)
+    page.goto(base + "#an-old-key")
+    page.reload()
+    sync_api.expect(page.locator("#message")).to_contain_text("links from earlier runs stop working")
