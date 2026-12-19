@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from test_modules import World
 
-from workstation_manager import cli, web
+from workstation_manager import api, cli
 from workstation_manager.service import Service
 from workstation_manager.system import Platform
 
@@ -88,9 +88,20 @@ def test_values_appear_only_where_the_user_asked_for_them(env):
     assert run("profile", "export", "canary", "-o", str(tmp / "shared.yaml"), "--no-resolution") == 0
     assert run("doctor", "--report", str(tmp / "report.json")) == 0
     web_outputs = [
-        web.handle(service, action, {"name": "canary", "format": "yaml", "resolution": False})
-        for action in ("state", "plan", "diff", "export")
+        api.handle(service, action, body)
+        for action, body in (
+            ("catalog", {}),
+            ("profiles", {}),
+            ("plan", {"name": "canary"}),
+            ("diff", {"name": "canary"}),
+            ("export", {"name": "canary", "resolution": False}),
+            ("history", {}),
+            ("environment", {}),
+            ("doctor", {}),
+        )
     ]
+    shown = api.handle(service, "profile_get", {"name": "canary"})
+    assert SECRET not in json.dumps(shown) and PERSONAL in json.dumps(shown)  # the owner's own view: personal shown
 
     everywhere = "\n".join(seen) + json.dumps(web_outputs)
     everywhere += (tmp / "shared.yaml").read_text() + (tmp / "report.json").read_text()

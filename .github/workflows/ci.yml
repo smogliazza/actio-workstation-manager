@@ -66,6 +66,9 @@ jobs:
           bundled = pathlib.Path("src/workstation_manager/data/catalog.yaml")
           jsonschema.validate(yaml.safe_load(bundled.read_text()), catalog)
           print("valid:", bundled)
+          api = json.loads(pathlib.Path("schemas/gui-api-v1.schema.json").read_text())
+          jsonschema.Draft202012Validator.check_schema(api)
+          print("valid schema: gui-api-v1")
           EOF
       - name: Install the wheel in a clean environment and run it
         run: |

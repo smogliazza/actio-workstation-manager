@@ -364,6 +364,34 @@ def export_parameters(
     return kept, omitted
 
 
+def reasons(profile: Profile, catalog: Catalog) -> dict[str, list[str]]:
+    """Why each component would be installed: selected directly, a stack member, or needed by another component."""
+    why: dict[str, list[str]] = {}
+    for ref in profile.stacks:
+        stack = catalog.stacks.get(ref.id)
+        if stack is None:
+            continue
+        members = [(c, "required") for c in stack.required]
+        members += [(c, "recommended") for c in stack.recommended if c not in ref.exclude]
+        members += [(c, "included") for c in ref.include if c in stack.optional]
+        for cid, role in members:
+            why.setdefault(cid, []).append(f"stack {ref.id} ({role})")
+    for item in profile.components:
+        why.setdefault(item.id, []).append("selected")
+    queue = list(why)
+    while queue:
+        cid = queue.pop(0)
+        component = catalog.components.get(cid)
+        for dep in component.dependencies if component else []:
+            reason = f"needed by {cid}"
+            if dep not in why:
+                why[dep] = []
+                queue.append(dep)
+            if reason not in why[dep]:
+                why[dep].append(reason)
+    return why
+
+
 @dataclass
 class Selection:
     items: list[Selected]

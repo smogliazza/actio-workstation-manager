@@ -27,14 +27,20 @@ def call(url, path, headers, body=b"{}"):
 
 
 def test_token_and_host_are_required(url):
-    assert call(url, "/api/state", {})[0] == 403
-    assert call(url, "/api/state", {"X-WS-Token": "tok", "Host": "evil.example"})[0] == 403
-    assert call(url, "/api/state", {"X-WS-Token": "tok"})[0] == 200
+    assert call(url, "/api/v1/profiles", {})[0] == 403
+    assert call(url, "/api/v1/profiles", {"X-WS-Token": "tok", "Host": "evil.example"})[0] == 403
+    assert call(url, "/api/v1/profiles", {"X-WS-Token": "wrong"})[0] == 403
+    assert call(url, "/api/v1/profiles", {"X-WS-Token": "tok"}) == (200, {"profiles": []})
 
 
-def test_there_is_no_apply_endpoint(url):
-    status, data = call(url, "/api/apply", {"X-WS-Token": "tok"})
-    assert status == 400 and data["error"] == "bad_request"
+def test_there_is_no_apply_or_remove_action(url):
+    for action in ("apply", "remove", "state"):
+        status, data = call(url, f"/api/v1/{action}", {"X-WS-Token": "tok"})
+        assert status == 404 and data["error"] == "not_found"
+
+
+def test_unversioned_api_is_gone(url):
+    assert call(url, "/api/profiles", {"X-WS-Token": "tok"})[0] == 404
 
 
 def raw(url, method, path, headers, body=None):
@@ -55,35 +61,18 @@ def test_page_is_served_with_restrictive_headers(url):
 
 def test_malformed_and_oversized_requests(url):
     token = {"X-WS-Token": "tok"}
-    assert call(url, "/api/state", token, b"not json")[0] == 400
-    assert call(url, "/api/state", token, b"[1, 2]")[0] == 400
-    assert call(url, "/state", token)[0] == 400
-    status, data = call(url, "/api/state", {**token, "Content-Length": str(10**9)}, b"{}")
+    assert call(url, "/api/v1/profiles", token, b"not json")[0] == 400
+    assert call(url, "/api/v1/profiles", token, b"[1, 2]")[0] == 400
+    assert call(url, "/api/v1/profiles", token, b'{"unexpected": 1}')[0] == 400
+    assert call(url, "/state", token)[0] == 404
+    status, data = call(url, "/api/v1/profiles", {**token, "Content-Length": str(10**9)}, b"{}")
     assert status == 400 and data["error"] == "limit_exceeded"
 
 
-def test_actions_through_the_api(url, system):
+def test_an_action_through_http(url, system):
     token = {"X-WS-Token": "tok"}
-
-    def api(action, **body):
-        return call(url, "/api/" + action, token, json.dumps(body).encode())
-
-    status, state = api("state")
-    assert status == 200 and {s["id"] for s in state["stacks"]} >= {"cli-essentials"}
-    assert api("create", name="w", stacks=[], components=["git"], include=[]) == (200, {"saved": "w"})
-    assert api("create", name="x", stacks="git", components=[], include=[])[1]["error"] == "bad_request"
-    status, plan = api("plan", name="w")
-    assert status == 200 and plan["operations"][0]["package"] == "git" and not system.streamed
-    assert api("diff", name="w")[1]["findings"][0]["code"] == "missing"
-    status, exported = api("export", name="w", format="json", resolution=False)
-    assert status == 200 and json.loads(exported["text"])["metadata"]["name"] == "w"
-    assert exported["omitted"] == []
-    text = exported["text"].replace('"name": "w"', '"name": "v"')
-    status, preview = api("inspect", text=text, format="json")
-    assert status == 200 and "saved" not in preview and preview["components"][0]["component"] == "git"
-    assert api("import", text=text, format="json")[1]["saved"] == "v"
-    assert api("import", text="schema_version: 9", format="yaml")[1]["error"] == "unsupported_schema_version"
-    system.installed["git"] = "1.0-1"
-    status, environment = api("environment")
-    assert status == 200 and environment["components"][0]["component"] == "git"
-    assert api("capture", name="c", components=["git"]) == (200, {"saved": "c"})
+    body = json.dumps({"name": "w", "components": ["git"]}).encode()
+    assert call(url, "/api/v1/create", token, body) == (200, {"saved": "w"})
+    status, plan = call(url, "/api/v1/plan", token, b'{"name": "w"}')
+    assert status == 200 and plan["apply_command"] == f"workstation apply {plan['plan_id']}"
+    assert not system.streamed

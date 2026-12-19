@@ -27,8 +27,32 @@ def shown_profile(ctx: Context, name: str) -> doc.Profile:
         for key in item.get("parameters", {}):
             spec = configuration.parameter(key) if configuration else None
             if spec is not None and spec.sensitivity == "secret":
-                item["parameters"][key] = "<secret>"
+                item["parameters"][key] = MASKED
     return doc.parse_profile(json.dumps(data).encode(), "json")
+
+
+MASKED = "<secret>"
+
+
+def keep_masked_secrets(ctx: Context, profile: doc.Profile) -> doc.Profile:
+    """An edited profile whose secret values are still "<secret>" (as shown_profile gave them) gets the stored values
+    back, so editing a profile in the GUI never replaces a secret with its mask. A mask with no stored value to
+    restore is rejected."""
+    data = profile.model_dump(mode="json", exclude_defaults=True, exclude_none=True)
+    stored_doc = ctx.store.profile(profile.metadata.name)
+    stored = doc.parse_profile(stored_doc.encode(), "json") if stored_doc else None
+    previous = {item.id: item.parameters for item in stored.components} if stored else {}
+    changed = False
+    for item in data.get("components", []):
+        for key, value in item.get("parameters", {}).items():
+            if value != MASKED:
+                continue
+            original = previous.get(item["id"], {}).get(key)
+            if original is None:
+                raise WorkstationError("parameter_invalid", f"{item['id']}.{key}: enter a value instead of {MASKED}")
+            item["parameters"][key] = original
+            changed = True
+    return doc.parse_profile(json.dumps(data).encode(), "json") if changed else profile
 
 
 def save_profile(ctx: Context, profile: doc.Profile, name: str | None = None, replace: bool = False) -> str:

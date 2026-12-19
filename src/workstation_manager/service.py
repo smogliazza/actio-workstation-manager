@@ -77,6 +77,9 @@ class Service:
     def shown_profile(self, name: str) -> doc.Profile:
         return profiles.shown_profile(self.context, name)
 
+    def keep_masked_secrets(self, profile: doc.Profile) -> doc.Profile:
+        return profiles.keep_masked_secrets(self.context, profile)
+
     def save_profile(self, profile: doc.Profile, name: str | None = None, replace: bool = False) -> str:
         return profiles.save_profile(self.context, profile, name, replace)
 

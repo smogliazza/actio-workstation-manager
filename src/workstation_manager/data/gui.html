@@ -41,7 +41,7 @@ function el(tag, props = {}, ...children) {
 function say(text, kind = "") { $("message").textContent = text; $("message").className = kind; }
 
 async function api(action, body = {}) {
-  const response = await fetch("/api/" + action, {
+  const response = await fetch("/api/v1/" + action, {
     method: "POST", headers: { "X-WS-Token": token }, body: JSON.stringify(body)
   });
   const data = await response.json();
@@ -59,13 +59,13 @@ const check = (value, label) => el("label", {}, el("input", { type: "checkbox", 
 const checked = box => [...box.querySelectorAll("input:checked")].map(i => i.value);
 
 async function profileSelect() {
-  const { profiles } = await api("state");
+  const { profiles } = await api("profiles");
   return el("select", { ariaLabel: "Profile" }, ...profiles.map(p => el("option", { value: p }, p)));
 }
 
 const views = {
   async Compose(view) {
-    const state = await api("state");
+    const state = await api("catalog");
     const name = el("input", { placeholder: "Profile name", maxLength: 80 });
     const stacks = el("div", { className: "grid" }, ...state.stacks.map(s => check(s.id, s.name)));
     const include = el("div", { className: "grid" });
@@ -114,7 +114,7 @@ const views = {
           findings(plan.findings),
           el("p", {}, plan.blocked ? "Plan is blocked."
             : plan.changes.length || plan.adopt.length || plan.settings.length || plan.settings_adopt.length
-              ? `To apply, run in a terminal: workstation apply ${plan.plan_id}`
+              ? `To apply, run in a terminal: ${plan.apply_command}`
             : "Nothing to change."));
       }),
       button("Check drift", async () => {
@@ -181,9 +181,9 @@ const views = {
   },
 
   async History(view) {
-    const state = await api("state");
+    const { runs } = await api("history");
     view.append(table(["When", "Action", "Detail", "Outcome"],
-      state.history.map(h => [h.at, h.action, h.detail, h.outcome])));
+      runs.map(h => [h.at, h.action, h.detail, h.outcome])));
   }
 };
 
