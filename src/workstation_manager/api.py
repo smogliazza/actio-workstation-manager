@@ -80,6 +80,11 @@ class HistoryRequest(Request):
     limit: Annotated[int, Field(ge=1, le=200)] = 20
 
 
+class RunRequest(Request):
+    run: Annotated[int, Field(ge=1)]
+    lines: Annotated[int, Field(ge=1, le=2000)] = 200
+
+
 # -- responses ------------------------------------------------------------------------------------------------------
 
 
@@ -265,6 +270,18 @@ class RunOut(Model):
 
 class HistoryOut(Model):
     runs: list[RunOut]
+    busy: bool  # a run is in progress now; a run still "running" while busy is false was interrupted
+
+
+class RunDetailOut(Model):
+    run: RunOut
+    busy: bool
+    log: list[str] | None  # the last lines of the run's log; None when the run has no log
+    log_truncated: bool  # earlier lines were left out
+
+
+class ReportOut(Model):
+    text: str  # the diagnostic report (JSON), personal data and secrets removed, as `doctor --report` writes it
 
 
 # -- actions --------------------------------------------------------------------------------------------------------
@@ -388,7 +405,17 @@ def environment(service: Service, _: Empty) -> EnvironmentOut:
 
 
 def history(service: Service, request: HistoryRequest) -> HistoryOut:
-    return HistoryOut(runs=[RunOut(**r) for r in service.store.history(request.limit)])
+    return HistoryOut(runs=[RunOut(**r) for r in service.store.history(request.limit)], busy=service.busy())
+
+
+def run(service: Service, request: RunRequest) -> RunDetailOut:
+    found = service.run(request.run)
+    lines, truncated = service.run_log(request.run, request.lines)
+    return RunDetailOut(run=RunOut(**found), busy=service.busy(), log=lines, log_truncated=truncated)
+
+
+def report(service: Service, _: Empty) -> ReportOut:
+    return ReportOut(text=service.report(service.doctor()))
 
 
 def doctor(service: Service, _: Empty) -> FindingsOut:
@@ -411,6 +438,8 @@ ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Mo
     "diff": (NameRequest, FindingsOut, diff),
     "environment": (Empty, EnvironmentOut, environment),
     "history": (HistoryRequest, HistoryOut, history),
+    "run": (RunRequest, RunDetailOut, run),
+    "report": (Empty, ReportOut, report),
     "doctor": (Empty, FindingsOut, doctor),
 }
 

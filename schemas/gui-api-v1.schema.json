@@ -466,6 +466,10 @@
     "HistoryOut": {
       "additionalProperties": false,
       "properties": {
+        "busy": {
+          "title": "Busy",
+          "type": "boolean"
+        },
         "runs": {
           "items": {
             "$ref": "#/$defs/RunOut"
@@ -475,7 +479,8 @@
         }
       },
       "required": [
-        "runs"
+        "runs",
+        "busy"
       ],
       "title": "HistoryOut",
       "type": "object"
@@ -919,6 +924,58 @@
       "title": "ProfilesOut",
       "type": "object"
     },
+    "ReportOut": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "ReportOut",
+      "type": "object"
+    },
+    "RunDetailOut": {
+      "additionalProperties": false,
+      "properties": {
+        "busy": {
+          "title": "Busy",
+          "type": "boolean"
+        },
+        "log": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Log"
+        },
+        "log_truncated": {
+          "title": "Log Truncated",
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/$defs/RunOut"
+        }
+      },
+      "required": [
+        "run",
+        "busy",
+        "log",
+        "log_truncated"
+      ],
+      "title": "RunDetailOut",
+      "type": "object"
+    },
     "RunOut": {
       "additionalProperties": false,
       "properties": {
@@ -959,6 +1016,28 @@
         "operations"
       ],
       "title": "RunOut",
+      "type": "object"
+    },
+    "RunRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "default": 200,
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Lines",
+          "type": "integer"
+        },
+        "run": {
+          "minimum": 1,
+          "title": "Run",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "title": "RunRequest",
       "type": "object"
     },
     "SaveRequest": {
@@ -1230,6 +1309,22 @@
       },
       "response": {
         "$ref": "#/$defs/ProfilesOut"
+      }
+    },
+    "report": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/ReportOut"
+      }
+    },
+    "run": {
+      "request": {
+        "$ref": "#/$defs/RunRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/RunDetailOut"
       }
     }
   }

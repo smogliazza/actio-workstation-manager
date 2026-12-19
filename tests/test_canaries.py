@@ -98,8 +98,11 @@ def test_values_appear_only_where_the_user_asked_for_them(env):
             ("history", {}),
             ("environment", {}),
             ("doctor", {}),
+            ("report", {}),
         )
     ]
+    for entry in service.store.history():
+        web_outputs.append(api.handle(service, "run", {"run": entry["run"]}))
     shown = api.handle(service, "profile_get", {"name": "canary"})
     assert SECRET not in json.dumps(shown) and PERSONAL in json.dumps(shown)  # the owner's own view: personal shown
 

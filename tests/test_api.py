@@ -142,3 +142,47 @@ def test_plan_export_diff_environment_history_doctor(service, system):
     assert runs[0]["action"] == "apply" and runs[0]["operations"][0]["package"] == "git"
     assert call(service, "doctor") == {"findings": []}
     assert call(service, "capture", name="c", components=["git"]) == {"saved": "c"}
+
+
+def test_runs_show_operations_and_their_log(service, system):
+    call(service, "create", name="w", components=["git"])
+    service.apply(call(service, "plan", name="w")["plan_id"])
+    history = call(service, "history")
+    assert history["busy"] is False
+    first = history["runs"][0]
+    detail = call(service, "run", run=first["run"])
+    assert detail["run"] == first and detail["busy"] is False and detail["log_truncated"] is False
+    assert detail["log"] is not None  # the fake system writes nothing, but the file exists
+    name = service.store.run_log(first["run"])
+    assert name and name.endswith(f"-apply-{first['run']}.log")
+    (service.home / "logs" / name).write_text("".join(f"line {i}\n" for i in range(500)))
+    tail = call(service, "run", run=first["run"], lines=3)
+    assert tail["log"] == ["line 497", "line 498", "line 499"] and tail["log_truncated"] is True
+    assert error(service, "run", run=999) == "run_unknown"
+    assert error(service, "run", run=0) == "bad_request"
+
+
+def test_run_log_is_never_opened_from_an_unexpected_name(service, tmp_path):
+    secret = tmp_path / "outside.log"
+    secret.write_text("not for the GUI\n")
+    run_id = service.store.log("apply", "x", "success")
+    for name in ("../../outside.log", str(secret), "20261219T000000+0000-apply-1.log/../../x", "notes.txt"):
+        service.store.set_run_log(run_id, name)
+        assert call(service, "run", run=run_id)["log"] is None
+    service.store.set_run_log(run_id, None)  # type: ignore[arg-type]
+    assert call(service, "run", run=run_id)["log"] is None
+
+
+def test_a_run_in_progress_is_reported_busy(service):
+    import fcntl
+
+    (service.home / "lock").touch()
+    with (service.home / "lock").open("w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert call(service, "history")["busy"] is True
+    assert call(service, "history")["busy"] is False
+
+
+def test_report_is_the_redacted_diagnostic_report(service):
+    report = json.loads(call(service, "report")["text"])
+    assert report["report"] == "workstation-manager diagnostics" and report["state"]["database_version"] == 3

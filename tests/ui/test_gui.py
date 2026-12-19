@@ -161,8 +161,50 @@ def test_export_and_import(gui, service):
 def test_page_works_with_the_api_only(gui):
     """No inline script or style is needed (the CSP forbids them), and the page talks only to /api/v1."""
     page, requests, _ = gui
-    for name in ("Catalog", "Plan", "Import / Export", "Environment", "History", "Profiles"):
+    for name in ("Catalog", "Plan", "Import / Export", "Environment", "Runs", "Diagnostics", "Profiles"):
         tab(page, name)
         page.wait_for_load_state("networkidle")
     assert any(r == "/api/v1/catalog" for r in requests)
     assert json.loads(page.evaluate("JSON.stringify(document.querySelectorAll('script:not([src])').length)")) == 0
+
+
+def test_runs_follow_a_run_in_progress(gui, service):
+    import fcntl
+
+    page, _, _ = gui
+    run = service.store.start_run("apply", "abc123")
+    name = f"20261219T120000+0000-apply-{run}.log"
+    logs = service.home / "logs"
+    logs.mkdir(exist_ok=True)
+    (logs / name).write_text("$ sudo apt-get install ripgrep\nUnpacking ripgrep ...\n")
+    service.store.set_run_log(run, name)
+    with (service.home / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # as `workstation apply` holds it
+        tab(page, "Runs")
+        sync_api.expect(page.get_by_text("following the log")).to_be_visible()
+        sync_api.expect(page.get_by_label("Log")).to_contain_text("Unpacking ripgrep")
+        with (logs / name).open("a") as log:
+            log.write("Setting up ripgrep ...\n")
+        service.store.record_operation(run, "ripgrep", "apt", "ripgrep", "install", "-", "15.1.0-1", "success")
+        service.store.finish_run(run, "success")
+    sync_api.expect(page.get_by_label("Log")).to_contain_text("Setting up ripgrep", timeout=10_000)
+    sync_api.expect(page.get_by_label("Run details")).to_contain_text("success")
+    sync_api.expect(page.get_by_role("cell", name="15.1.0-1")).to_be_visible()
+
+
+def test_an_interrupted_run_is_called_so(gui, service):
+    page, _, _ = gui
+    service.store.start_run("remove", "jq")  # left "running", but nothing holds the lock
+    tab(page, "Runs")
+    sync_api.expect(page.get_by_text("This run stopped before it finished")).to_be_visible()
+    sync_api.expect(page.get_by_text("No log for this run.")).to_be_visible()
+
+
+def test_diagnostics_and_report_download(gui):
+    page, _, _ = gui
+    tab(page, "Diagnostics")
+    sync_api.expect(page.get_by_text("No problems found.")).to_be_visible()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Download report").click()
+    path = download.value.path()
+    assert json.loads(open(path).read())["report"] == "workstation-manager diagnostics"

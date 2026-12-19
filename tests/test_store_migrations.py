@@ -178,7 +178,7 @@ def test_0_2_0_database_gains_settings_and_keeps_its_data(tmp_path):
     home = old_home(tmp_path)
     Store(home)  # brings it to the current version
     db = sqlite3.connect(home / "state.db")
-    db.executescript("DROP TABLE settings; PRAGMA user_version = 1;")  # as 0.2.0 left it
+    db.executescript("DROP TABLE settings; ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 1;")  # 0.2.0
     db.close()
     s = Store(home)
     assert user_version(s.path) == SCHEMA_VERSION and s.settings() == []
@@ -186,3 +186,19 @@ def test_0_2_0_database_gains_settings_and_keeps_its_data(tmp_path):
     assert user_version(home / "state.db.bak-v1") == 1
     s.record_setting("git-config", "init.defaultBranch", "git", "set_by_us", "h", "master", True, "public")
     assert s.settings() == [("git-config", "init.defaultBranch", "git", "set_by_us", "h", "master", 1, "public")]
+
+
+def test_0_3_0_database_gains_run_logs_and_keeps_its_history(tmp_path):
+    """A database at version 2 (written by 0.3.0) gets the log column; earlier runs have no log."""
+    home = old_home(tmp_path)
+    s = Store(home)
+    old_run = s.log("apply", "abc", "success")
+    db = sqlite3.connect(home / "state.db")
+    db.executescript("ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 2;")  # as 0.3.0 left it
+    db.close()
+    s = Store(home)
+    assert user_version(s.path) == SCHEMA_VERSION == 3 and user_version(home / "state.db.bak-v2") == 2
+    assert s.run_log(old_run) is None and s.history(run=old_run)[0]["detail"] == "abc"
+    new_run = s.start_run("remove", "jq")
+    s.set_run_log(new_run, "20261219T000000+0000-remove-2.log")
+    assert s.run_log(new_run) == "20261219T000000+0000-remove-2.log"

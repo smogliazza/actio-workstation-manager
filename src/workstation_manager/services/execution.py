@@ -28,13 +28,28 @@ def locked(ctx: Context) -> Iterator[None]:
         yield
 
 
+def busy(ctx: Context) -> bool:
+    """Whether a run holds the lock now. A run recorded as "running" while nothing holds it was interrupted."""
+    path = ctx.home / "lock"
+    if not path.exists():
+        return False
+    with path.open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        fcntl.flock(handle, fcntl.LOCK_UN)
+        return False
+
+
 @contextmanager
-def logfile(ctx: Context, action: str) -> Iterator[IO[str]]:
+def logfile(ctx: Context, action: str, run: int) -> Iterator[IO[str]]:
     logs = ctx.home / "logs"
     logs.mkdir(mode=0o700, exist_ok=True)
-    path = logs / f"{now().replace(':', '')}-{action}.log"
+    path = logs / f"{now().replace(':', '')}-{action}-{run}.log"
     with path.open("a", encoding="utf-8") as handle:
         path.chmod(0o600)
+        ctx.store.set_run_log(run, path.name)
         yield handle
 
 
@@ -77,7 +92,7 @@ def _apply(ctx: Context, plan: Plan, run: int, snap: Snapshot) -> None:
                 OperationResult(op.component, op.method, op.package, "adopt", op.version, op.version, "success"),
             )
     pending = list(plan.operations)
-    with logfile(ctx, "apply") as log:
+    with logfile(ctx, "apply", run) as log:
         for method, adapter in ctx.adapters.items():
             ops = [o for o in pending if o.method == method]
             if not ops:
@@ -158,7 +173,7 @@ def remove(ctx: Context, component: str) -> list[str]:
             raise WorkstationError("not_removable", f"{component} is not installed")
         run = ctx.store.start_run("remove", component)
         try:
-            with logfile(ctx, "remove") as log:
+            with logfile(ctx, "remove", run) as log:
                 warnings = settings.restore(ctx, component, run, log)
                 if changes:
                     _remove_package(ctx, component, run, log)

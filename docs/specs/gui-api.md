@@ -31,7 +31,9 @@ maps each action to its two models), generated from `src/workstation_manager/api
 | `plan` | Build and store a plan; includes `apply_command` to run in a terminal | stored plan |
 | `diff` | Drift findings | — |
 | `environment` | Installed catalog components with ownership; packages not in the catalog | — |
-| `history` | Recent runs with their operations | — |
+| `history` | Recent runs with their operations; whether a run is in progress now | — |
+| `run` | One run with its operations and the last lines of its log (to follow a run in progress) | — |
+| `report` | The diagnostic report text, personal data and secrets removed (as `doctor --report`) | — |
 | `doctor` | Health findings | — |
 
 No action applies a plan or removes a component ([0039](../decisions/0039-gui-reviews-and-reports-the-terminal-applies.md)).

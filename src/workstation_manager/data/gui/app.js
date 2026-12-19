@@ -6,7 +6,8 @@ import { profilesView } from "./profiles.js";
 import { planView } from "./plan.js";
 import { transferView } from "./transfer.js";
 import { environmentView } from "./environment.js";
-import { historyView } from "./history.js";
+import { runsView } from "./runs.js";
+import { diagnosticsView } from "./diagnostics.js";
 
 const views = {
   Catalog: catalogView,
@@ -14,7 +15,8 @@ const views = {
   Plan: planView,
   "Import / Export": transferView,
   Environment: environmentView,
-  History: historyView,
+  Runs: runsView,
+  Diagnostics: diagnosticsView,
 };
 
 export function open(name, params = {}) {

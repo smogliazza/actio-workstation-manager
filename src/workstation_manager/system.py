@@ -38,6 +38,7 @@ class SystemRunner:
 
     def stream(self, argv: Sequence[str], log: IO[str]) -> int:
         log.write(f"$ {shlex.join(argv)}\n")
+        log.flush()  # the GUI follows the log while a run is in progress
         try:
             process = subprocess.Popen(
                 list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace"
@@ -49,6 +50,7 @@ class SystemRunner:
         for line in process.stdout:
             print(line, end="", flush=True)
             log.write(line)
+            log.flush()
         return process.wait()
 
 

@@ -15,6 +15,14 @@
   typed settings, personal/secret marks, preview with the reason for each component, save, delete), Plan view
   (packages, settings, already as wanted, deferred, root notice, the apply command with a copy button, drift).
   Saving or previewing a profile changes nothing on the machine.
+- feat(gui): Runs view (replaces History): runs with each operation and their log; a run in progress is followed
+  live (the page polls every two seconds); a run left "running" with nothing holding the lock is shown as
+  interrupted. Diagnostics view: `doctor` findings and the redacted report as a download.
+- feat(api): actions `run` (one run, its operations and the last lines of its log) and `report`; `history` says
+  whether a run is in progress. A log is opened only by run id, from the name recorded in the database, and only
+  inside the logs folder.
+- feat(store): database migration 3 records the log file of each run (backup `state.db.bak-v2` first). Log files
+  are named `<time>-<action>-<run>.log` and written line by line as the run goes.
 - test(gui): Playwright drives the page in headless Chromium against a real server on the fake system
   (`tests/ui`, extra `ui-test`); CI job "GUI in Chromium" fails if the tests are skipped.
 - feat(preview): each component says why it is installed (selected, stack member, or needed by another component):
