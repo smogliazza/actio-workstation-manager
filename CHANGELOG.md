@@ -1,6 +1,27 @@
 # Changelog
 
-## 0.4.0 - unreleased (exit gate: CI on the pull request)
+## 0.5.0 - unreleased (exit gate: CI on the pull request)
+- docs: community catalogs plan; decisions 0040 (remote sources pinned to a Git commit, verified copies), 0041
+  (load order, no shadowing, root only with a grant per source, provenance), 0042 (`check-catalog`).
+- feat(catalog): `workstation source add/list/update/remove`. A source is a Git repository at a full commit id,
+  fetched without your Git configuration, hooks or checkout, over https or a local path only; at most 50 files of
+  256 KiB. Adding or updating shows the components, what changed and what runs as root, then asks.
+- feat(store): database migration 4 records sources and the SHA-256 of their copied files (backup
+  `state.db.bak-v3` first). Every start checks the copies; a changed, missing or extra file disables the source
+  (`catalog_source_invalid`, shown by `source list`, `doctor` and the GUI). Loading needs no network.
+- feat(catalog): sources load after the bundled and local catalogs, by name, and cannot redefine a component, stack
+  or package already loaded.
+- feat(plan): a component from a source added without `--allow-root` that installs an APT package or changes the
+  login shell blocks the plan (`catalog_not_trusted_for_root`); apply checks again. The grant is part of the catalog
+  fingerprint, so changing it invalidates saved plans. Plans say which catalog source each package comes from.
+- feat(cli): `workstation check-catalog PATH...` validates catalog files for authors and CI (text or `--json`, exit
+  0 or 2, no state folder, no network) and lists what needs the root grant.
+- feat(api, gui): read-only `sources` action; components carry `root_refused`. The GUI catalog shows each
+  component's source, warns when its root parts are refused, and lists the sources.
+- docs: [catalog sources guide](docs/guides/catalog-sources.md) for users and authors, an example source in
+  `examples/catalog-source/` (checked in CI), security model and catalog spec updated.
+
+## 0.4.0 - 2026-12-19
 - docs: GUI technology decision (0037: the GUI stays a local web application, no Tauri/Vue for 1.0, with a written
   comparison), owner delegation of milestone decisions (0036), versioned GUI API (0038), GUI applies nothing (0039).
 - feat(api): local GUI API version 1 at `POST /api/v1/<action>`: strict request and response models (`api.py`),

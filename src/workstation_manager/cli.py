@@ -14,7 +14,7 @@ from typing import Any
 
 from . import __version__
 from . import document as doc
-from .catalog import Component, Stack
+from .catalog import Component, Stack, check_catalog
 from .errors import EXIT_BLOCKED, EXIT_EXECUTION, EXIT_INPUT, Finding, WorkstationError, has_errors
 from .service import Plan, Service
 
@@ -36,8 +36,60 @@ def _confirm(question: str) -> None:
         raise WorkstationError("aborted", "nothing was changed", EXIT_BLOCKED)
 
 
+def _check_catalog(args: argparse.Namespace) -> int:
+    result = check_catalog(args.paths)
+    lines = [
+        f"Checked {len(result.files)} file(s): {len(result.components)} component(s), {len(result.stacks)} stack(s)"
+    ]
+    lines += [f"ERROR {p}" for p in result.problems]
+    if result.root:
+        lines.append("Needs the root grant (users must add the source with --allow-root):")
+        lines += [f"  {cid}: {', '.join(needs)}" for cid, needs in sorted(result.root.items())]
+    lines.append("Catalog is valid." if result.ok else "Catalog is not valid.")
+    _emit(args, {**asdict(result), "ok": result.ok}, lines)
+    return 0 if result.ok else EXIT_INPUT
+
+
+def _source(args: argparse.Namespace, service: Service) -> int:
+    """Remote catalog sources (decisions 0040, 0041). Adding, updating and granting root always ask first."""
+    action = args.action
+    if action == "list":
+        rows = service.catalog_sources()
+        lines = [
+            f"{r['name']:16} {r['commit'][:12]}  {'root allowed' if r['allow_root'] else 'user only':12}  "
+            f"{len(r['files'])} file(s)  updated {r['updated']}\n{'':16} {r['url']} ({r['path']}/)"
+            for r in rows
+        ] or ["No catalog sources. Add one with: workstation source add NAME URL --commit SHA"]
+        lines += [f"WARNING [{p.code}] {p.message}" for p in service.catalog.problems]
+        _emit(args, rows, lines)
+        return 0
+    if action == "remove":
+        _confirm(f"Forget catalog source {args.name!r}? Installed software is not removed.")
+        service.remove_source(args.name)
+        print("Source removed.")
+        return 0
+    if action == "update":
+        existing = {r["name"]: r for r in service.catalog_sources()}.get(args.name)
+        if existing is None:
+            raise WorkstationError("source_unknown", f"no catalog source named {args.name!r}")
+        grant = True if args.allow_root else False if args.revoke_root else None
+        pending = service.prepare_source(args.name, existing["url"], args.commit, existing["path"], grant)
+    else:
+        if args.name in {r["name"] for r in service.catalog_sources()}:
+            raise WorkstationError("source_exists", f"{args.name!r} exists; use 'workstation source update'")
+        pending = service.prepare_source(args.name, args.url, args.commit, args.path, args.allow_root)
+    print("\n".join(pending.summary()))
+    print("Catalogs contain no commands: components name packages from your configured sources, shown in every plan.")
+    _confirm("Use this catalog source?")
+    service.save_source(pending)
+    print("Saved. Nothing was installed; plan a profile to use its components.")
+    return 0
+
+
 def _custom(source: str) -> str:
-    return "" if source == "bundled" else f"  (custom catalog: {source})"
+    if source == "bundled":
+        return ""
+    return f"  (catalog source {source[7:]})" if source.startswith("remote:") else f"  (custom catalog: {source})"
 
 
 def _plan_lines(plan: Plan) -> list[str]:
@@ -45,7 +97,7 @@ def _plan_lines(plan: Plan) -> list[str]:
     requested = {(o.method, o.package): o for o in plan.operations}
     for change in plan.changes:
         op = requested.get((change.method, change.package))
-        extra = "  (dependency)" if op is None else "" if op.source == "bundled" else f"  (custom catalog: {op.source})"
+        extra = "  (dependency)" if op is None else _custom(op.source)
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
         lines.append("  nothing to install")
@@ -66,6 +118,11 @@ def _plan_lines(plan: Plan) -> list[str]:
             else f"{label} packages run their maintainer scripts as root."
             for label in plan.privileged
         ]  # fmt: skip
+        remote: dict[str, list[str]] = {}
+        for op in plan.operations:
+            if op.source.startswith("remote:"):
+                remote.setdefault(op.source[7:], []).append(f"{op.method} {op.package}")
+        lines += [f"From catalog source {name}: {', '.join(items)}" for name, items in sorted(remote.items())]
         lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
     return lines
 
@@ -132,6 +189,8 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
 def _run(args: argparse.Namespace) -> int:
     if args.command == "profile" and args.action == "validate":
         return _profile(args, None)  # type: ignore[arg-type]  # works without a Debian system
+    if args.command == "check-catalog":
+        return _check_catalog(args)  # needs no state folder (decision 0042)
     service = Service(catalog_dirs=args.catalog)
     command = args.command
     if command == "profile":
@@ -158,6 +217,8 @@ def _run(args: argparse.Namespace) -> int:
                 for c in sorted(catalog.components.values(), key=lambda c: (c.category, c.id))
             ]
             _emit(args, data, lines)
+    elif command == "source":
+        return _source(args, service)
     elif command == "plan":
         plan = service.build_plan(args.name)
         _emit(args, plan.to_dict(), _plan_lines(plan))
@@ -271,6 +332,24 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("show").add_argument("name")
     actions.add_parser("delete").add_argument("name")
 
+    checker = sub.add_parser("check-catalog", help="validate catalog files for publishing (no state, no network)")
+    checker.add_argument("paths", nargs="+", type=Path, metavar="PATH", help="catalog file or folder")
+    source = sub.add_parser("source", help="remote catalog sources (Git, pinned to a commit)")
+    source_actions = source.add_subparsers(dest="action", required=True)
+    add = source_actions.add_parser("add", help="add a catalog from a Git repository at a commit")
+    add.add_argument("name")
+    add.add_argument("url", help="https://… or an absolute path")
+    add.add_argument("--commit", required=True, help="full 40-character commit id")
+    add.add_argument("--path", default="catalog", help="folder with the catalog files (default: catalog)")
+    add.add_argument("--allow-root", action="store_true", help="allow its APT packages and root settings")
+    update = source_actions.add_parser("update", help="move a source to another commit (shows what changes)")
+    update.add_argument("name")
+    update.add_argument("--commit", required=True)
+    grant = update.add_mutually_exclusive_group()
+    grant.add_argument("--allow-root", action="store_true")
+    grant.add_argument("--revoke-root", action="store_true")
+    source_actions.add_parser("list")
+    source_actions.add_parser("remove").add_argument("name")
     sub.add_parser("plan", help="show what would change").add_argument("name")
     sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
     sub.add_parser("remove", help="remove a component we installed").add_argument("component")

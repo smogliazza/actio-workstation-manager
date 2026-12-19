@@ -1,7 +1,7 @@
 // Catalog browser: search, filter by category, and the details of a component, including why it would be pulled
 // in (its dependencies and the components that depend on it) and what it installs as root.
 "use strict";
-import { badge, catalog, el, table } from "./ui.js";
+import { api, badge, catalog, el, table } from "./ui.js";
 
 export async function catalogView(view, params) {
   const data = await catalog();
@@ -35,7 +35,7 @@ export async function catalogView(view, params) {
   fill();
   view.append(el("p", { className: "muted" }, `${data.components.length} components and ${data.stacks.length} stacks` +
     ` for ${data.platform}.`), el("div", { className: "row" }, search, category),
-  el("div", { className: "split" }, list, details));
+  el("div", { className: "split" }, list, details), sourcesSection(await api("sources")));
   show(current && data.byId.has(current) ? current : data.components[0].id);
 }
 
@@ -59,7 +59,9 @@ export function componentDetails(data, c, show) {
     el("h2", {}, c.name, " ", el("code", { className: "muted" }, c.id)),
     !c.supported ? el("p", { className: "warning" }, `Not listed for ${data.platform}.`) : null,
     el("p", {}, `Category: ${c.category}. License: ${c.license || "see the package's copyright file"}`,
-      c.proprietary ? badge("proprietary", "personal") : null, c.source !== "bundled" ? badge(`custom: ${c.source}`) : null),
+      c.proprietary ? badge("proprietary", "personal") : null, sourceBadge(c.source)),
+    c.root_refused.length ? el("p", { className: "warning" }, `Plans refuse its root parts (${c.root_refused.join(", ")}): ` +
+      "its catalog source was added without --allow-root.") : null,
     homepage ? el("p", {}, "Homepage: ", homepage) : null,
     el("h3", {}, "How it is installed"), methods,
     el("h3", {}, "Dependencies"),
@@ -69,4 +71,22 @@ export function componentDetails(data, c, show) {
     el("p", {}, "In stacks: ", c.stacks.length ? c.stacks.map(s => `${s.stack} (${s.role})`).join(", ")
       : el("span", { className: "muted" }, "none")),
     el("h3", {}, "Settings"), parameters);
+}
+
+function sourceBadge(source) {
+  if (source === "bundled") return null;
+  return source.startsWith("remote:") ? badge(`catalog source: ${source.slice(7)}`) : badge(`custom: ${source}`);
+}
+
+// Read only: adding a source, updating it and granting root are trust decisions made in the terminal.
+function sourcesSection(data) {
+  const rows = data.sources.map(s => [s.name, el("code", {}, s.commit.slice(0, 12)),
+    s.allow_root ? "root allowed" : "user only", s.url, `${s.files} file(s)`, s.updated]);
+  return el("details", { open: data.problems.length > 0 },
+    el("summary", {}, `Catalog sources: ${data.sources.length}`),
+    ...data.problems.map(p => el("p", { className: "warning" }, p.message)),
+    data.sources.length
+      ? table(["Name", "Commit", "Trust", "Repository", "Files", "Updated"], rows)
+      : el("p", { className: "muted" }, "None."),
+    el("p", { className: "muted" }, "Add, update or remove sources in a terminal: workstation source --help"));
 }

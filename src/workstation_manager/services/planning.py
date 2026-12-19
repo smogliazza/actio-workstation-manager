@@ -8,7 +8,7 @@ from dataclasses import asdict
 
 from .. import document as doc
 from ..adapters import Unreachable
-from ..catalog import Selection, export_parameters, reasons, resolve
+from ..catalog import Selection, export_parameters, reasons, resolve, root_needs
 from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
 from ..errors import EXIT_BLOCKED, WorkstationError
 from . import settings
@@ -21,6 +21,7 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
     """Everything an import checks, without changing anything."""
     snap = snap or Snapshot(ctx)
     selection = resolve(profile, ctx.catalog, ctx.platform)
+    selection.findings += untrusted_root(ctx, [i.component.id for i in selection.items])
     states = snap.states(selection.items)
     snapshot = {c.id: c.installed_version for c in profile.resolution.components} if profile.resolution else {}
     rows = []
@@ -77,6 +78,22 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
             Finding("experimental", f"{labels} support is experimental: not yet verified on a real system", "warning")
         )
     return selection, rows
+
+
+def untrusted_root(ctx: Context, components: list[str]) -> list[Finding]:
+    """Components from a catalog source without the root grant that would run something as root (decision 0041).
+    Their dependencies from the bundled or local catalogs are trusted on their own."""
+    findings = []
+    for cid in sorted(set(components) & ctx.catalog.user_only):
+        if needs := root_needs(ctx.catalog.components[cid]):
+            findings.append(
+                Finding(
+                    "catalog_not_trusted_for_root",
+                    f"{cid} from catalog source {ctx.source(cid).removeprefix('remote:')} needs root "
+                    f"({', '.join(needs)}); that source was added without --allow-root",
+                )
+            )
+    return findings
 
 
 def export_document(ctx: Context, name: str, resolution: bool = True) -> doc.Profile:

@@ -10,9 +10,12 @@ Status: implemented in 0.1.0 unless [current status](../project/current-status.m
 | Resolution snapshot | Untrusted | Display and comparison only |
 | Bundled catalog | Trusted through code review | Schema validation, restricted fields |
 | Local custom catalog | Trusted by explicit user choice | Same schema; cannot redefine a bundled package; source file shown in previews and plans |
+| Remote catalog source (0.5.0) | Untrusted until added; root only if granted | Pinned commit; Git without user configuration, hooks or checkout, https/file only; files copied with SHA-256 checked on every load; cannot shadow earlier catalogs; APT installs and root settings refused in planning and apply unless added with `--allow-root`; shown as `catalog source name@commit` in previews, plans and the GUI ([guide](../guides/catalog-sources.md)) |
 | APT sources and packages | Trusted as the OS already trusts them | Maintainer scripts run as root; the plan says so |
 
 A hostile profile can still ask for unwanted but legitimate catalog software, so the full plan and confirmation are mandatory.
+A hostile catalog source can offer harmful archive packages under friendly names; without the root grant it cannot
+cause any root operation, and with it every package is still listed, with its source, before apply.
 
 ## Privilege
 - The application runs as the user and refuses to run as root.

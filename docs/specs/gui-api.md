@@ -18,7 +18,8 @@ maps each action to its two models), generated from `src/workstation_manager/api
 
 | Action | Does | Changes |
 |---|---|---|
-| `catalog` | Components with install methods, license, parameters, dependencies, dependants, stack roles; stacks | — |
+| `catalog` | Components with install methods, license, parameters, dependencies, dependants, stack roles, source and refused root parts; stacks | — |
+| `sources` | Remote catalog sources (pin, root grant, files) and the problems of disabled ones; read only (decision 0041) | — |
 | `profiles` | Names of saved profiles | — |
 | `profile_get` | A saved profile as a format 2 document; secret values shown as `<secret>` | — |
 | `profile_save` | Save an edited document (`replace` to overwrite); `<secret>` keeps the stored value | local state |

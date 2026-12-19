@@ -46,6 +46,7 @@ def doctor(ctx: Context) -> list[Finding]:
             label = adapter.capabilities.label
             suffix = f" ({label} support is experimental)" if method in EXPERIMENTAL else ""
             findings.append(Finding(method, f"{reason}{suffix}", "warning"))
+    findings += [Finding(p.code, p.message, "warning") for p in ctx.catalog.problems]
     if not any(c.supports(ctx.platform) for c in ctx.catalog.components.values()):
         findings.append(Finding("platform_untested", "no catalog entry lists this distribution release"))
     return findings

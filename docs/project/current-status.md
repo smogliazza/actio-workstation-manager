@@ -1,9 +1,9 @@
 # Current status
 
-**Version 0.3.0** released 2026-12-19: merged to `main` (pull request #12), tag `v0.3.0` on `c35c626`; exit gate
-passed on CI and the Ubuntu 26.04 VM, mise skipped (not in the archive; experimental, decision 0035). 0.2.0 and 0.1.1
-were released on 2026-12-18. **0.4.0** (GUI product foundation) is complete in code under the owner's delegation
-(decision 0036): [plan](implementation-plan.md); its [exit gate](verification/0.4.0-exit-gate.md) needs CI on the pull request. Updated 2026-12-19.
+**Version 0.4.0** released 2026-12-19: merged to `main` (pull requests #13, #14), tag `v0.4.0` on `c334dea`; CI passed
+on the pull request and `main` (four jobs, GUI in Chromium included). 0.3.0 was released the same day (mise
+experimental, decision 0035). **0.5.0** (community catalogs) is code complete under decision 0036, waiting for the pull request:
+[plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -24,13 +24,19 @@ were released on 2026-12-18. **0.4.0** (GUI product foundation) is complete in c
 | 0.3.0-d | mise adapter (experimental), version choice within constraints | Merged (pull request #11); mise outputs synthetic, `mise` in the 26.04 archive not checked |
 | 0.3.0-e | Privacy canaries, e2e/upgrade/fixture scripts for configuration and mise, version 0.3.0 | Merged (pull request #12) |
 | 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-19: CI on `c35c626`, VM e2e, upgrade, fixtures; mise skipped |
-| post-0.3.0 | Decision 0035; doctor warns only about methods in use | Pushed: `feat/0.3.0e-release` `a46bbc0` (ships with 0.4.0) |
-| 0.4.0-a | Plan, decisions 0036–0039, GUI comparison | Pushed: `docs/0.4.0-plan` |
-| 0.4.0-b | Versioned GUI API v1, models and schema, new read actions | Pushed: `feat/0.4.0b-api-contract` |
-| 0.4.0-c | GUI catalog, profile editor, plan review; Playwright tests in CI | Pushed: `feat/0.4.0c-gui-views` |
-| 0.4.0-d | Runs with live logs, diagnostics view, DB migration 3 | Pushed: `feat/0.4.0d-runs-diagnostics` |
-| 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Pushed: `feat/0.4.0e-release` |
-| 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | Pending: [owner checklist](verification/0.4.0-exit-gate.md) |
+| post-0.3.0 | Decision 0035; doctor warns only about methods in use | Merged (pull request #13) |
+| 0.4.0-a | Plan, decisions 0036–0039, GUI comparison | Merged (pull request #13) |
+| 0.4.0-b | Versioned GUI API v1, models and schema, new read actions | Merged (pull request #14) |
+| 0.4.0-c | GUI catalog, profile editor, plan review; Playwright tests in CI | Merged (pull request #14) |
+| 0.4.0-d | Runs with live logs, diagnostics view, DB migration 3 | Merged (pull request #14) |
+| 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Merged (pull request #14) |
+| 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | **Passed** 2026-12-19 on the pull request and `main` |
+| 0.5.0-a | Plan, decisions 0040–0042 | Pushed: `docs/0.5.0-plan` |
+| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
+| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Pushed: `feat/0.5.0c-catalog-trust` |
+| 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Pushed: `feat/0.5.0d-catalog-tools` |
+| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Pushed: `feat/0.5.0e-release` |
+| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | Pending: [owner checklist](verification/0.5.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -166,6 +172,6 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request `feat/0.4.0e-release` → `main`, check CI, optionally look at the GUI
-  ([checklist](verification/0.4.0-exit-gate.md)), merge and tag `v0.4.0`.
-- Claude: then plan 0.5.0 (community catalogs) under decision 0036.
+- Owner: open the pull request from `feat/0.5.0e-release`, check CI, merge, tag `v0.5.0` on the merge commit;
+  optionally the online check on the VM ([checklist](verification/0.5.0-exit-gate.md)).
+- Claude: then plan 0.6.0.

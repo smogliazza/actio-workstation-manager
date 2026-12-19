@@ -178,7 +178,9 @@ def test_0_2_0_database_gains_settings_and_keeps_its_data(tmp_path):
     home = old_home(tmp_path)
     Store(home)  # brings it to the current version
     db = sqlite3.connect(home / "state.db")
-    db.executescript("DROP TABLE settings; ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 1;")  # 0.2.0
+    db.executescript(
+        "DROP TABLE settings; DROP TABLE catalog_sources; ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 1;"
+    )  # 0.2.0
     db.close()
     s = Store(home)
     assert user_version(s.path) == SCHEMA_VERSION and s.settings() == []
@@ -194,11 +196,31 @@ def test_0_3_0_database_gains_run_logs_and_keeps_its_history(tmp_path):
     s = Store(home)
     old_run = s.log("apply", "abc", "success")
     db = sqlite3.connect(home / "state.db")
-    db.executescript("ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 2;")  # as 0.3.0 left it
+    db.executescript(
+        "DROP TABLE catalog_sources; ALTER TABLE history DROP COLUMN log; PRAGMA user_version = 2;"
+    )  # 0.3.0
     db.close()
     s = Store(home)
-    assert user_version(s.path) == SCHEMA_VERSION == 3 and user_version(home / "state.db.bak-v2") == 2
+    assert user_version(s.path) == SCHEMA_VERSION and user_version(home / "state.db.bak-v2") == 2
     assert s.run_log(old_run) is None and s.history(run=old_run)[0]["detail"] == "abc"
     new_run = s.start_run("remove", "jq")
     s.set_run_log(new_run, "20261219T000000+0000-remove-2.log")
     assert s.run_log(new_run) == "20261219T000000+0000-remove-2.log"
+
+
+def test_0_4_0_database_gains_catalog_sources(tmp_path):
+    home = old_home(tmp_path)
+    Store(home)
+    db = sqlite3.connect(home / "state.db")
+    db.executescript("DROP TABLE catalog_sources; PRAGMA user_version = 3;")  # as 0.4.0 left it
+    db.close()
+    s = Store(home)
+    assert user_version(s.path) == SCHEMA_VERSION == 4 and user_version(home / "state.db.bak-v3") == 3
+    assert s.catalog_sources() == []
+    s.save_catalog_source("community", "https://example.org/c.git", "a" * 40, "catalog", False, {"x.yaml": "b" * 64})
+    s.save_catalog_source("community", "https://example.org/c.git", "c" * 40, "catalog", True, {"y.yaml": "d" * 64})
+    (row,) = s.catalog_sources()
+    assert (row["commit"], row["allow_root"], row["files"]) == ("c" * 40, True, {"y.yaml": "d" * 64})
+    assert row["added"] <= row["updated"]
+    s.forget_catalog_source("community")
+    assert s.catalog_sources() == []

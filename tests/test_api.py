@@ -185,4 +185,4 @@ def test_a_run_in_progress_is_reported_busy(service):
 
 def test_report_is_the_redacted_diagnostic_report(service):
     report = json.loads(call(service, "report")["text"])
-    assert report["report"] == "workstation-manager diagnostics" and report["state"]["database_version"] == 3
+    assert report["report"] == "workstation-manager diagnostics" and report["state"]["database_version"] == 4

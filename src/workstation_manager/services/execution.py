@@ -71,6 +71,7 @@ def apply(ctx: Context, plan_id: str) -> Plan:
     with locked(ctx):
         snap = Snapshot(ctx)
         plan = load_plan(ctx, plan_id, snap)
+        _refuse_untrusted_root(ctx, plan)
         run = ctx.store.start_run("apply", plan_id)
         try:
             _apply(ctx, plan, run, snap)
@@ -79,6 +80,25 @@ def apply(ctx: Context, plan_id: str) -> Plan:
             raise
         ctx.store.finish_run(run, "success")
     return plan
+
+
+def _refuse_untrusted_root(ctx: Context, plan: Plan) -> None:
+    """Second barrier after planning (decision 0041): nothing from a source without the root grant runs as root."""
+    untrusted = {
+        o.component
+        for o in plan.operations
+        if o.component in ctx.catalog.user_only and ctx.adapters[o.method].capabilities.privileged
+    }
+    untrusted |= {
+        s.component for s in plan.settings if s.component in ctx.catalog.user_only and ctx.modules[s.module].privileged
+    }
+    if untrusted:
+        raise WorkstationError(
+            "catalog_not_trusted_for_root",
+            f"{', '.join(sorted(untrusted))} would run as root, but their catalog source was added without "
+            "--allow-root; nothing was changed",
+            EXIT_BLOCKED,
+        )
 
 
 def _apply(ctx: Context, plan: Plan, run: int, snap: Snapshot) -> None:
