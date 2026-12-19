@@ -27,8 +27,11 @@ export function open(name, params = {}) {
   });
   const view = el("div");
   $("view").replaceChildren(view);
+  $("view").setAttribute("aria-label", name);
   return run(() => views[name](view, params, open))();
 }
 
-$("tabs").append(...Object.keys(views).map(n => el("button", { type: "button", onclick: () => open(n) }, n)));
+// Choosing a section moves keyboard and screen-reader focus to its content.
+const choose = name => open(name).then(() => $("view").focus());
+$("tabs").append(...Object.keys(views).map(n => el("button", { type: "button", onclick: () => choose(n) }, n)));
 open("Profiles");
