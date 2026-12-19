@@ -239,3 +239,60 @@ def test_diagnostics_and_report_download(gui):
         page.get_by_role("button", name="Download report").click()
     path = download.value.path()
     assert json.loads(open(path).read())["report"] == "workstation-manager diagnostics"
+
+
+def test_capture_shows_a_proposal_before_saving(gui, service, system):
+    for package in ("git", "curl", "jq"):
+        system.installed[package] = "1.0-1"
+    page, _, _ = gui
+    tab(page, "Environment")
+    main = page.get_by_role("main")
+    for component in ("git", "curl", "jq"):
+        main.get_by_label(component, exact=False).first.check()
+    main.get_by_label("New profile name").fill("captured")
+    main.get_by_role("button", name="Review").click()
+    review = page.get_by_label("Capture review")
+    sync_api.expect(review).to_contain_text("Stack cli-essentials without tree, unzip")
+    sync_api.expect(review).to_contain_text("stack cli-essentials")
+    assert "captured" not in service.store.profile_names()
+    review.get_by_role("button", name="Save this profile").click()
+    sync_api.expect(page.get_by_role("status")).to_contain_text("Saved “captured”")
+    assert service.get_profile("captured").stacks[0].id == "cli-essentials"
+
+
+def test_import_with_options_and_compare(gui, service):
+    service.create_profile("mine", [], ["git"])
+    page, _, _ = gui
+    tab(page, "Import / Export")
+    main = page.get_by_role("main")
+    text = (
+        "schema_version: 2\nkind: profile\nmetadata: {name: other}\n"
+        "target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}\n"
+        "components: [{id: git}, {id: fish}]\n"
+    )
+    main.get_by_label("Profile text").fill(text)
+    main.get_by_role("button", name="Compare with the selected profile").click()
+    sync_api.expect(main).to_contain_text("component fish")
+    main.get_by_role("button", name="Preview").click()
+    sync_api.expect(main).to_contain_text("package_unavailable")
+    main.get_by_label("leave out what this machine cannot install").check()
+    main.get_by_role("button", name="Import", exact=True).click()
+    sync_api.expect(main).to_contain_text("Left out")
+    sync_api.expect(page.get_by_role("status")).to_contain_text("Saved “other”")
+    assert [c.id for c in service.get_profile("other").components] == ["git"]
+
+
+def test_plan_with_prune_lists_removals_and_drift_shows_fixes(gui, service, system):
+    service.create_profile("p", [], ["git", "jq"])
+    service.apply(service.build_plan("p").plan_id)
+    service.create_profile("p", [], ["git"], replace=True)
+    page, _, _ = gui
+    tab(page, "Plan")
+    main = page.get_by_role("main")
+    main.get_by_role("button", name="Check drift").click()
+    sync_api.expect(main).to_contain_text("Fix: workstation remove jq")
+    main.get_by_label("Also remove what is no longer requested").check()
+    main.get_by_role("button", name="Plan", exact=True).click()
+    sync_api.expect(main).to_contain_text("jq (no longer requested)")
+    sync_api.expect(main).to_contain_text("workstation apply")
+    assert "jq" in system.installed  # the page applies nothing

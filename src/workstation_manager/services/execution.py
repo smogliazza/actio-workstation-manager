@@ -7,8 +7,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import IO
 
-from ..catalog import ordered, resolve
-from ..domain import INSTALLED_BY_US, PREEXISTING, Change, OperationResult, Plan, Request
+from ..catalog import resolve
+from ..domain import INSTALLED_BY_US, PREEXISTING, OperationResult, Plan, Request
 from ..errors import EXIT_BLOCKED, EXIT_EXECUTION, WorkstationError
 from ..store import now
 from . import settings
@@ -16,6 +16,7 @@ from .context import Context
 from .inspection import Snapshot, ownership
 from .planning import load_plan
 from .profiles import get_profile
+from .removal import in_removal_order, removal
 
 
 @contextmanager
@@ -152,33 +153,13 @@ def _apply(ctx: Context, plan: Plan, run: int, snap: Snapshot) -> None:
             selection = resolve(get_profile(ctx, plan.profile), ctx.catalog, ctx.platform)
             wanted, _ = settings.desired(ctx, selection)
             settings.apply(ctx, wanted, plan.settings, plan.settings_adopt, run, log)
-
-
-def removal(ctx: Context, component: str) -> list[Change]:
-    """Package changes removing a component would make; refuses anything Workstation Manager did not install.
-
-    A component whose package was preexisting but whose settings Workstation Manager changed can still be
-    "removed": its settings are restored and the package stays (an empty list).
-    """
-    owned = ownership(ctx.store)
-    record = next((r for r in owned.values() if r.component == component), None)
-    if record is None or record.ownership != INSTALLED_BY_US:
-        if settings.restorations(ctx, component):
-            return []
-        raise WorkstationError("not_removable", f"{component} was not installed by Workstation Manager")
-    dependents = [
-        r.component
-        for r in owned.values()
-        if r.component != component
-        and r.component in ctx.catalog.components
-        and component in ordered(ctx.catalog, {r.component})
-    ]
-    if dependents:
-        raise WorkstationError("not_removable", f"required by {', '.join(dependents)}", EXIT_BLOCKED)
-    changes = ctx.adapters[record.method].simulate_remove(record.package)
-    if extra := [c.package for c in changes if c.package != record.package]:
-        raise WorkstationError("not_removable", f"would also change: {', '.join(extra)}", EXIT_BLOCKED)
-    return changes
+        # Pruning (decision 0045) comes last: the plan was rebuilt under the lock, so the removal simulation is current.
+        removed = {o.component for o in plan.removals}
+        for component in in_removal_order(ctx, set(plan.restores) | removed):
+            for warning in settings.restore(ctx, component, run, log):
+                log.write(f"warning: {warning}\n")
+            if component in removed:
+                _remove_package(ctx, component, run, log)
 
 
 def remove(ctx: Context, component: str) -> list[str]:

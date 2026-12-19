@@ -92,6 +92,26 @@ not applied because this build has no module for them (`configuration_unavailabl
 
 Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
 
+**Compatibility report (0.6.0, decision 0044).** `profile inspect` and `profile import` also print, for every
+component the profile would install here, a class: `ok`, `deferred` (its install mechanism is installed first by the
+same plan), `unchecked` (the source could not be queried), `unknown` (stack or component not in the loaded catalogs),
+`not_listed` (release or architecture), `method_unavailable`, `package_unavailable`, `version_unsatisfiable`,
+`settings_unsupported` or `settings_invalid`, with the reason it is in the selection. `--json` adds `compatibility`.
+
+**Selective import.** `profile import FILE` accepts `--only ID[,ID]` (stacks or components to keep; a stack member
+named alone becomes a listed component), `--exclude ID[,ID]` (a stack, a component, or a stack member, which is
+excluded from its stack; a required member cannot be excluded by hand: leave out its stack), `--without-settings`
+and `--drop-incompatible` (leaves out everything in the incompatible classes, the components that depend on them,
+and invalid or unsupported settings; a stack whose required member is left out is replaced by its other members).
+What was left out is printed with its reason; the resolution snapshot keeps only the imported components. Unknown ids
+are never mapped to other ids.
+
+**Comparison.** `profile compare A B` compares two profiles (an existing file is read; any other argument is a saved
+profile name) by intent: target, preferences, stacks (version, include, exclude), components (method, with the
+catalog default filled in; version constraint) and parameters. Metadata and resolution snapshots are ignored.
+Personal and secret values, and values of parameters the catalog does not declare, are compared but shown as
+"(set)". Exit 0 when the intent is the same, 3 when it differs.
+
 ## 7. Export
 - Built field by field from an allowlist, never by dumping database rows or the environment.
 - Never includes host name, user name, paths, IDs, history, environment variables or credentials.
@@ -118,8 +138,19 @@ workstation apply PLAN_ID
 **JSON:** same document models and schema; reject duplicate keys.
 
 **Capture:** inspect, classify, user selects, review, write a profile. Classes: installed by us, detected and in the catalog but unmanaged, unrecognized (listed, not exportable), system configuration (not captured until modelled). `apt-mark showmanual` is only a candidate source and includes base-system packages. Nothing is preselected except components already in managed state.
+Since 0.6.0 (decision 0043) capture proposes before it saves: a stack replaces its members when all its required
+members are selected (its unselected recommended members are excluded, selected optional ones included; `--no-stacks`
+lists components instead), and the settings the selected components declare are read back through their modules
+(`observe`) and checked like profile values. Personal values are kept only with `--with-personal` and keep their mark;
+secret values are never captured; values a module rejects (for example Git aliases that run shell commands) are left
+out with a note. The CLI prints the proposal (settings masked as in plans) and asks; `capture --dry-run [--json]`
+shows it and saves nothing; the GUI Environment view has the same review.
 
 **Drift:** `diff NAME` reuses the planner's comparison. Findings: missing, version_mismatch, partial, no_longer_requested (managed by us, absent from profile), inconsistent (state says installed, system disagrees), setting_mismatch (a setting differs from the profile; messages never show values). Unmanaged software and settings never set by us are not drift. Read-only, always.
+Since 0.6.0 each finding carries a `remedy` (decision 0045): `workstation plan NAME` for what the next plan fixes,
+`workstation remove ID, or workstation plan NAME --prune` for components no longer requested, the `dpkg --configure
+-a` advice for half-configured packages (never run by Workstation Manager), or a review of the version constraint
+when no available version satisfies it.
 
 ## 10. MVP acceptance criteria
 1. Export, import into an empty store, export again: intent sections are identical.

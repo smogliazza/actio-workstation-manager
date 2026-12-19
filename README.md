@@ -25,13 +25,15 @@ Run it as your user. It asks for sudo only to execute APT operations.
     workstation apply <plan-id>        # shows the plan again and asks
     workstation diff dev               # drift, read-only
     workstation remove jq              # only what Workstation Manager installed
+    workstation plan dev --prune       # also remove what dev no longer asks for (only what we installed)
     workstation history                # runs and what each changed
     workstation doctor --report r.json # diagnostics to share; personal data removed, review it first
 
 ## Move a configuration to another machine
     workstation profile export dev -o dev.yaml      # or dev.json
     workstation profile inspect dev.yaml            # on the other machine
-    workstation profile import dev.yaml             # saves it; changes nothing
+    workstation profile import dev.yaml             # saves it; changes nothing (--exclude, --drop-incompatible…)
+    workstation profile compare dev dev.yaml        # same intent? (exit 0) or the differences (exit 3)
     workstation plan dev
 
 Your Git name and e-mail stay out of the file unless you add `--include-personal`.
@@ -48,13 +50,14 @@ components:
     parameters: {login_shell: true}       # changed with sudo usermod
 ```
 
-The plan shows each setting with its current and new value. `workstation remove zsh` puts your previous login
+Editors (vim, neovim, nano) take `default_editor: true`, which sets Git's `core.editor` and the editor
+`sensible-editor` uses (`~/.selected_editor`, other lines kept). The plan shows each setting with its current and new value. `workstation remove zsh` puts your previous login
 shell back first; `workstation remove git` restores Git settings and keeps Git if it was there before. A setting you
 changed yourself since is left alone.
 
 ## Capture an existing machine
     workstation inspect --all
-    workstation capture laptop                      # you choose what is included
+    workstation capture laptop                      # you choose, review the proposal, then save
 
 ## Graphical interface
     workstation gui                 # opens your browser; --no-browser only prints the link

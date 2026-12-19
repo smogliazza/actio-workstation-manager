@@ -43,7 +43,8 @@ export const table = (heads, rows) => el("table", {},
   el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, c instanceof Node ? c : String(c ?? "")))))));
 
 export const findings = list => el("div", {}, ...list.map(f =>
-  el("div", { className: f.severity }, `${f.severity === "error" ? "Error" : "Warning"} [${f.code}] ${f.message}`)));
+  el("div", { className: f.severity }, `${f.severity === "error" ? "Error" : "Warning"} [${f.code}] ${f.message}`,
+    f.remedy ? el("div", { className: "muted" }, "Fix: ", el("code", {}, f.remedy)) : null)));
 
 export function check(value, label, checked = false) {
   const box = el("input", { type: "checkbox", value, checked });

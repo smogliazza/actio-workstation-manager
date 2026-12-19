@@ -49,6 +49,14 @@ env HOME="$scratch" git config --global --replace-all alias.lg "log --oneline --
 rec git-get-set env HOME="$scratch" git config --global --get init.defaultBranch
 rec git-get-alias env HOME="$scratch" git config --global --get alias.lg
 rec git-unset-missing env HOME="$scratch" git config --global --unset-all user.email
+# 0.6.0: capture reads aliases; the default-editor module relies on these program paths and select-editor's file.
+rec git-get-regexp-alias env HOME="$scratch" git config --global --get-regexp '^alias\.'
+rec git-get-regexp-none env HOME="$scratch" git config --global --get-regexp '^nosuchsection\.'
+rec apt-cache-policy-nano apt-cache policy nano
+rec apt-cache-policy-vim apt-cache policy vim
+rec apt-cache-policy-neovim apt-cache policy neovim
+rec dpkg-l-nano dpkg -L nano
+rec selected-editor-home sh -c 'cat ~/.selected_editor 2>/dev/null || echo "(no ~/.selected_editor)"'
 if command -v mise >/dev/null; then
   rec mise-version mise --version
   rec mise-ls-empty env HOME="$scratch" mise ls --global --json

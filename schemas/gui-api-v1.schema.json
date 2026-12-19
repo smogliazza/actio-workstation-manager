@@ -17,6 +17,16 @@
           "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "stacks": {
+          "default": true,
+          "title": "Stacks",
+          "type": "boolean"
+        },
+        "with_personal": {
+          "default": false,
+          "title": "With Personal",
+          "type": "boolean"
         }
       },
       "required": [
@@ -83,6 +93,88 @@
         "method"
       ],
       "title": "ChangeOut",
+      "type": "object"
+    },
+    "CompareOut": {
+      "additionalProperties": false,
+      "properties": {
+        "differences": {
+          "items": {
+            "$ref": "#/$defs/DifferenceOut"
+          },
+          "title": "Differences",
+          "type": "array"
+        },
+        "same": {
+          "title": "Same",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "same",
+        "differences"
+      ],
+      "title": "CompareOut",
+      "type": "object"
+    },
+    "CompareRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "default": "yaml",
+          "enum": [
+            "yaml",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 262144,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "name"
+      ],
+      "title": "CompareRequest",
+      "type": "object"
+    },
+    "CompatibilityOut": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "kind",
+        "detail",
+        "reason"
+      ],
+      "title": "CompatibilityOut",
       "type": "object"
     },
     "ComponentOut": {
@@ -264,28 +356,28 @@
       "title": "DeletedOut",
       "type": "object"
     },
-    "DocumentRequest": {
+    "DifferenceOut": {
       "additionalProperties": false,
       "properties": {
-        "format": {
-          "default": "yaml",
-          "enum": [
-            "yaml",
-            "json"
-          ],
-          "title": "Format",
+        "left": {
+          "title": "Left",
           "type": "string"
         },
-        "text": {
-          "maxLength": 262144,
-          "title": "Text",
+        "right": {
+          "title": "Right",
+          "type": "string"
+        },
+        "where": {
+          "title": "Where",
           "type": "string"
         }
       },
       "required": [
-        "text"
+        "where",
+        "left",
+        "right"
       ],
-      "title": "DocumentRequest",
+      "title": "DifferenceOut",
       "type": "object"
     },
     "Empty": {
@@ -437,6 +529,11 @@
           "title": "Message",
           "type": "string"
         },
+        "remedy": {
+          "default": "",
+          "title": "Remedy",
+          "type": "string"
+        },
         "severity": {
           "enum": [
             "error",
@@ -507,6 +604,61 @@
       "title": "HistoryRequest",
       "type": "object"
     },
+    "ImportRequest": {
+      "additionalProperties": false,
+      "description": "Selective import (decision 0044); with no options the whole profile is imported.",
+      "properties": {
+        "drop_incompatible": {
+          "default": false,
+          "title": "Drop Incompatible",
+          "type": "boolean"
+        },
+        "exclude": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Exclude",
+          "type": "array"
+        },
+        "format": {
+          "default": "yaml",
+          "enum": [
+            "yaml",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "only": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Only",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 262144,
+          "title": "Text",
+          "type": "string"
+        },
+        "without_settings": {
+          "default": false,
+          "title": "Without Settings",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "ImportRequest",
+      "type": "object"
+    },
     "InstallOut": {
       "additionalProperties": false,
       "properties": {
@@ -539,6 +691,25 @@
         "removal"
       ],
       "title": "InstallOut",
+      "type": "object"
+    },
+    "LeftOut": {
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "title": "What",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "why"
+      ],
+      "title": "LeftOut",
       "type": "object"
     },
     "NameRequest": {
@@ -768,9 +939,27 @@
           "title": "Profile",
           "type": "string"
         },
+        "prune": {
+          "title": "Prune",
+          "type": "boolean"
+        },
         "recommends": {
           "title": "Recommends",
           "type": "boolean"
+        },
+        "removals": {
+          "items": {
+            "$ref": "#/$defs/OperationOut"
+          },
+          "title": "Removals",
+          "type": "array"
+        },
+        "restores": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Restores",
+          "type": "array"
         },
         "satisfied": {
           "items": {
@@ -809,14 +998,45 @@
         "privileged",
         "settings",
         "settings_adopt",
+        "prune",
+        "removals",
+        "restores",
         "apply_command"
       ],
       "title": "PlanOut",
       "type": "object"
     },
+    "PlanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "prune": {
+          "default": false,
+          "title": "Prune",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PlanRequest",
+      "type": "object"
+    },
     "PreviewOut": {
       "additionalProperties": false,
       "properties": {
+        "compatibility": {
+          "items": {
+            "$ref": "#/$defs/CompatibilityOut"
+          },
+          "title": "Compatibility",
+          "type": "array"
+        },
         "components": {
           "items": {
             "$ref": "#/$defs/PreviewRow"
@@ -829,6 +1049,14 @@
             "$ref": "#/$defs/FindingOut"
           },
           "title": "Findings",
+          "type": "array"
+        },
+        "left_out": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LeftOut"
+          },
+          "title": "Left Out",
           "type": "array"
         },
         "name": {
@@ -851,7 +1079,8 @@
       "required": [
         "name",
         "components",
-        "findings"
+        "findings",
+        "compatibility"
       ],
       "title": "PreviewOut",
       "type": "object"
@@ -930,6 +1159,103 @@
         "profiles"
       ],
       "title": "ProfilesOut",
+      "type": "object"
+    },
+    "ProposalOut": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ProposedComponent"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "document": {
+          "additionalProperties": true,
+          "title": "Document",
+          "type": "object"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/ProposedSetting"
+          },
+          "title": "Settings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document",
+        "components",
+        "settings",
+        "notes"
+      ],
+      "title": "ProposalOut",
+      "type": "object"
+    },
+    "ProposedComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "ownership": {
+          "title": "Ownership",
+          "type": "string"
+        },
+        "stack": {
+          "title": "Stack",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "method",
+        "ownership",
+        "stack"
+      ],
+      "title": "ProposedComponent",
+      "type": "object"
+    },
+    "ProposedSetting": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "parameter": {
+          "title": "Parameter",
+          "type": "string"
+        },
+        "sensitivity": {
+          "title": "Sensitivity",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "parameter",
+        "sensitivity",
+        "value"
+      ],
+      "title": "ProposedSetting",
       "type": "object"
     },
     "ReportOut": {
@@ -1281,12 +1607,28 @@
         "$ref": "#/$defs/SavedOut"
       }
     },
+    "capture_proposal": {
+      "request": {
+        "$ref": "#/$defs/CaptureRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/ProposalOut"
+      }
+    },
     "catalog": {
       "request": {
         "$ref": "#/$defs/Empty"
       },
       "response": {
         "$ref": "#/$defs/CatalogOut"
+      }
+    },
+    "compare": {
+      "request": {
+        "$ref": "#/$defs/CompareRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/CompareOut"
       }
     },
     "create": {
@@ -1339,7 +1681,7 @@
     },
     "import": {
       "request": {
-        "$ref": "#/$defs/DocumentRequest"
+        "$ref": "#/$defs/ImportRequest"
       },
       "response": {
         "$ref": "#/$defs/PreviewOut"
@@ -1347,7 +1689,7 @@
     },
     "inspect": {
       "request": {
-        "$ref": "#/$defs/DocumentRequest"
+        "$ref": "#/$defs/ImportRequest"
       },
       "response": {
         "$ref": "#/$defs/PreviewOut"
@@ -1355,7 +1697,7 @@
     },
     "plan": {
       "request": {
-        "$ref": "#/$defs/NameRequest"
+        "$ref": "#/$defs/PlanRequest"
       },
       "response": {
         "$ref": "#/$defs/PlanOut"

@@ -1,8 +1,8 @@
 # Current status
 
-**Version 0.4.0** released 2026-12-19: merged to `main` (pull requests #13, #14), tag `v0.4.0` on `c334dea`; CI passed
-on the pull request and `main` (four jobs, GUI in Chromium included). 0.3.0 was released the same day (mise
-experimental, decision 0035). **0.5.0** (community catalogs) is code complete under decision 0036, waiting for the pull request:
+**Version 0.5.0** released 2026-12-19: merged to `main` (pull request #15), tag `v0.5.0` on `9e6c4f7`; CI passed on
+the pull request and `main` (four jobs). The optional online check on the VM was not run. 0.4.0 was released the
+same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is code complete under decision 0036, waiting for the VM checks and the pull request:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -31,12 +31,19 @@ experimental, decision 0035). **0.5.0** (community catalogs) is code complete un
 | 0.4.0-d | Runs with live logs, diagnostics view, DB migration 3 | Merged (pull request #14) |
 | 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Merged (pull request #14) |
 | 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | **Passed** 2026-12-19 on the pull request and `main` |
-| 0.5.0-a | Plan, decisions 0040–0042 | Pushed: `docs/0.5.0-plan` |
-| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
-| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Pushed: `feat/0.5.0c-catalog-trust` |
-| 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Pushed: `feat/0.5.0d-catalog-tools` |
-| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Pushed: `feat/0.5.0e-release` |
-| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | Pending: [owner checklist](verification/0.5.0-exit-gate.md) |
+| 0.5.0-a | Plan, decisions 0040–0042 | Merged (pull request #15) |
+| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Merged (pull request #15) |
+| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Merged (pull request #15) |
+| 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Merged (pull request #15) |
+| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Merged (pull request #15) |
+| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | **Passed** 2026-12-19 (CI on the pull request and `main`); VM check not run |
+| 0.6.0-a | Plan, decisions 0043–0046 | Pushed: `docs/0.6.0-plan` |
+| 0.6.0-b | Capture proposal: stacks, settings through module `observe`, `--with-personal`, `--no-stacks`, `--dry-run`; API `capture_proposal`; GUI review | Pushed: `feat/0.6.0b-capture-review` |
+| 0.6.0-c | Compatibility classes, selective import options, `profile compare`, API `compare`, GUI import choices and comparison | Pushed: `feat/0.6.0c-selective-import` |
+| 0.6.0-d | Drift remedies, `plan --prune` (removals and restores in plans), apply confirms any change, GUI | Pushed: `feat/0.6.0d-remediation` |
+| 0.6.0-e | `default-editor` module (Git `core.editor`, `~/.selected_editor`), nano entry, parameters on vim, neovim, nano; tests run with a private HOME | Pushed: `feat/0.6.0e-default-editor` |
+| 0.6.0-f | `roundtrip.sh` (criterion 3 on two VMs), e2e steps for capture, prune and default editor, fixture recordings, docs, CHANGELOG, version 0.6.0 | Pushed: `feat/0.6.0f-release` |
+| 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Pending: [owner checklist](verification/0.6.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -172,6 +179,6 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request from `feat/0.5.0e-release`, check CI, merge, tag `v0.5.0` on the merge commit;
-  optionally the online check on the VM ([checklist](verification/0.5.0-exit-gate.md)).
-- Claude: then plan 0.6.0.
+- Owner: the [0.6.0 checklist](verification/0.6.0-exit-gate.md): open the pull request from `feat/0.6.0f-release`,
+  check CI, run the VM end-to-end and the two-VM roundtrip, send the logs; then merge and tag `v0.6.0`.
+- Claude: record the results and fixtures, then plan 0.7.0 (platform validation).

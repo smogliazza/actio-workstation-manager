@@ -57,11 +57,30 @@ class CreateRequest(Request):
 class CaptureRequest(Request):
     name: Name
     components: Ids
+    with_personal: bool = False  # keep personal values (decision 0043); secrets are never captured
+    stacks: bool = True  # propose stacks whose required members are all selected
 
 
 class DocumentRequest(Request):
     text: Text
     format: Format = "yaml"
+
+
+class PlanRequest(NameRequest):
+    prune: bool = False  # also remove what Workstation Manager installed and the profile no longer asks for
+
+
+class ImportRequest(DocumentRequest):
+    """Selective import (decision 0044); with no options the whole profile is imported."""
+
+    only: Ids = []
+    exclude: Ids = []
+    without_settings: bool = False
+    drop_incompatible: bool = False
+
+
+class CompareRequest(DocumentRequest):
+    name: Name  # a saved profile, compared with the document in `text`
 
 
 class SaveRequest(Request):
@@ -92,6 +111,7 @@ class FindingOut(Model):
     code: str
     message: str
     severity: Literal["error", "warning"]
+    remedy: str = ""  # how to fix it (drift findings, decision 0045)
 
 
 class InstallOut(Model):
@@ -150,6 +170,27 @@ class CatalogOut(Model):
     stacks: list[StackOut]
 
 
+class ProposedComponent(Model):
+    component: str
+    method: str
+    ownership: str
+    stack: str  # the proposed stack that covers it, or ""
+
+
+class ProposedSetting(Model):
+    component: str
+    parameter: str
+    sensitivity: str
+    value: str  # masked as in plans
+
+
+class ProposalOut(Model):
+    document: dict[str, Any]
+    components: list[ProposedComponent]
+    settings: list[ProposedSetting]
+    notes: list[str]
+
+
 class SourceOut(Model):
     name: str
     url: str
@@ -192,11 +233,37 @@ class PreviewRow(Model):
     reason: str  # why it is installed: selected, a stack member, or needed by another component
 
 
+class CompatibilityOut(Model):
+    component: str
+    kind: str  # ok | deferred | unchecked | unknown | not_listed | method_unavailable | package_unavailable
+    #            | version_unsatisfiable | settings_unsupported | settings_invalid
+    detail: str
+    reason: str
+
+
+class LeftOut(Model):
+    what: str
+    why: str
+
+
 class PreviewOut(Model):
     name: str
     components: list[PreviewRow]
     findings: list[FindingOut]
+    compatibility: list[CompatibilityOut]
+    left_out: list[LeftOut] = []
     saved: str | None = None
+
+
+class DifferenceOut(Model):
+    where: str
+    left: str  # the saved profile; personal and secret values show only "(set)"
+    right: str  # the document
+
+
+class CompareOut(Model):
+    same: bool
+    differences: list[DifferenceOut]
 
 
 class ExportOut(Model):
@@ -245,6 +312,9 @@ class PlanOut(Model):
     privileged: list[str]
     settings: list[SettingOut]
     settings_adopt: list[SettingOut]
+    prune: bool  # made with --prune (decision 0045)
+    removals: list[OperationOut]  # packages removed after installs and settings: no longer requested, installed by us
+    restores: list[str]  # components whose settings are restored as they are pruned
     apply_command: str  # what to run in a terminal; the GUI cannot apply (decision 0039)
 
 
@@ -387,27 +457,60 @@ def create(service: Service, request: CreateRequest) -> SavedOut:
     return SavedOut(saved=saved)
 
 
+def _proposal(service: Service, request: CaptureRequest) -> Any:
+    return service.capture_proposal(request.name, request.components, request.with_personal, request.stacks)
+
+
+def capture_proposal(service: Service, request: CaptureRequest) -> ProposalOut:
+    """What capture would save; saves nothing. Personal values appear masked in `settings` and, only when asked
+    for, in `document`, which is the user's own profile."""
+    proposal = _proposal(service, request)
+    return ProposalOut(
+        document=_document(proposal.profile),
+        components=[ProposedComponent(**r) for r in proposal.components],
+        settings=[ProposedSetting(**s) for s in proposal.settings],
+        notes=proposal.notes,
+    )
+
+
 def capture(service: Service, request: CaptureRequest) -> SavedOut:
-    return SavedOut(saved=service.capture(request.name, request.components))
+    return SavedOut(saved=service.save_proposal(_proposal(service, request)))
 
 
-def _preview(service: Service, profile: doc.Profile) -> PreviewOut:
+def _preview(service: Service, profile: doc.Profile, left: list[tuple[str, str]] | None = None) -> PreviewOut:
     selection, rows = service.preview(profile)
     return PreviewOut(
         name=profile.metadata.name,
         components=[PreviewRow(**row) for row in rows],
         findings=_findings(selection.findings),
+        compatibility=[CompatibilityOut(**asdict(c)) for c in service.compatibility(profile)],
+        left_out=[LeftOut(what=what, why=why) for what, why in left or []],
     )
 
 
-def inspect(service: Service, request: DocumentRequest) -> PreviewOut:
-    return _preview(service, doc.parse_profile(request.text.encode(), request.format))
-
-
-def import_(service: Service, request: DocumentRequest) -> PreviewOut:
+def _selected(service: Service, request: ImportRequest) -> tuple[doc.Profile, list[tuple[str, str]]]:
     profile = doc.parse_profile(request.text.encode(), request.format)
-    result = _preview(service, profile)
+    return service.select_profile(
+        profile, request.only, request.exclude, request.without_settings, request.drop_incompatible
+    )
+
+
+def inspect(service: Service, request: ImportRequest) -> PreviewOut:
+    """What an import with these options would save; saves nothing."""
+    return _preview(service, *_selected(service, request))
+
+
+def import_(service: Service, request: ImportRequest) -> PreviewOut:
+    profile, left = _selected(service, request)
+    result = _preview(service, profile, left)
     return result.model_copy(update={"saved": service.save_profile(profile)})
+
+
+def compare(service: Service, request: CompareRequest) -> CompareOut:
+    differences = service.compare(
+        service.get_profile(request.name), doc.parse_profile(request.text.encode(), request.format)
+    )
+    return CompareOut(same=not differences, differences=[DifferenceOut(**asdict(d)) for d in differences])
 
 
 def export(service: Service, request: ExportRequest) -> ExportOut:
@@ -417,8 +520,8 @@ def export(service: Service, request: ExportRequest) -> ExportOut:
     )
 
 
-def plan(service: Service, request: NameRequest) -> PlanOut:
-    built = service.build_plan(request.name)
+def plan(service: Service, request: PlanRequest) -> PlanOut:
+    built = service.build_plan(request.name, request.prune)
     return PlanOut(**built.to_dict(), apply_command=f"workstation apply {built.plan_id}")
 
 
@@ -457,11 +560,13 @@ ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Mo
     "profile_save": (SaveRequest, SavedOut, profile_save),
     "profile_delete": (NameRequest, DeletedOut, profile_delete),
     "create": (CreateRequest, SavedOut, create),
+    "capture_proposal": (CaptureRequest, ProposalOut, capture_proposal),
     "capture": (CaptureRequest, SavedOut, capture),
-    "inspect": (DocumentRequest, PreviewOut, inspect),
-    "import": (DocumentRequest, PreviewOut, import_),
+    "inspect": (ImportRequest, PreviewOut, inspect),
+    "import": (ImportRequest, PreviewOut, import_),
+    "compare": (CompareRequest, CompareOut, compare),
     "export": (ExportRequest, ExportOut, export),
-    "plan": (NameRequest, PlanOut, plan),
+    "plan": (PlanRequest, PlanOut, plan),
     "diff": (NameRequest, FindingsOut, diff),
     "environment": (Empty, EnvironmentOut, environment),
     "history": (HistoryRequest, HistoryOut, history),

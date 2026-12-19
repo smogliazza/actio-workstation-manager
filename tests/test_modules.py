@@ -50,6 +50,9 @@ class World:
                 return Result(0, "")
             if option == "--unset-all":
                 return Result(0, "") if self.git.pop(key, None) is not None else Result(5, "")
+            if option == "--get-regexp" and key == r"^alias\.":
+                lines = [f"{k} {v}" for k, v in sorted(self.git.items()) if k.startswith("alias.")]
+                return Result(0, "".join(f"{line}\n" for line in lines)) if lines else Result(1, "")
         if argv == ["id", "-un"]:
             return Result(0, "tester\n")
         if argv == ["getent", "passwd", "tester"]:

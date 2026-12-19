@@ -10,27 +10,34 @@ export async function planView(view, params) {
     view.append(el("p", {}, "No saved profile yet. Create one in the Profiles tab."));
     return;
   }
-  const plan = async () => out.replaceChildren(planReport(await api("plan", { name: select.value })));
+  const prune = el("input", { type: "checkbox" });
+  const plan = async () =>
+    out.replaceChildren(planReport(await api("plan", { name: select.value, prune: prune.checked })));
   const drift = async () => {
     const result = await api("diff", { name: select.value });
     out.replaceChildren(el("h2", {}, "Drift"), result.findings.length ? findings(result.findings)
       : el("p", {}, "No drift: this machine matches the profile."));
   };
-  view.append(el("div", { className: "row" }, select, button("Plan", plan, { className: "primary" }),
-    button("Check drift", drift)), out);
+  view.append(el("div", { className: "row" }, select,
+    el("label", {}, prune, " Also remove what is no longer requested"),
+    button("Plan", plan, { className: "primary" }), button("Check drift", drift)), out);
   if (params.profile) await plan();
 }
 
 export function planReport(plan) {
   const requested = new Map(plan.operations.map(o => [`${o.method}:${o.package}`, o]));
+  const pruned = new Map(plan.removals.map(o => [`${o.method}:${o.package}`, o]));
   const packages = plan.changes.map(c => {
-    const op = requested.get(`${c.method}:${c.package}`);
-    return [c.action, c.method, el("code", {}, c.package), c.version,
-      op ? op.component + (op.source !== "bundled" ? ` (custom: ${op.source})` : "") : el("span", { className: "muted" }, "dependency")];
+    const key = `${c.method}:${c.package}`, op = requested.get(key), gone = pruned.get(key);
+    const why = gone ? `${gone.component} (no longer requested)`
+      : op ? op.component + (op.source !== "bundled" ? ` (custom: ${op.source})` : "")
+      : el("span", { className: "muted" }, "dependency");
+    return [c.action, c.method, el("code", {}, c.package), c.version, why];
   });
   const settings = plan.settings.map(s => [s.module, el("code", {}, s.key), s.before, s.after,
     s.sensitivity === "public" ? "" : badge(s.sensitivity, s.sensitivity)]);
-  const nothing = !plan.changes.length && !plan.settings.length && !plan.adopt.length && !plan.settings_adopt.length;
+  const nothing = !plan.changes.length && !plan.settings.length && !plan.adopt.length && !plan.settings_adopt.length &&
+    !plan.restores.length;
   const command = el("code", { className: "mono" }, plan.apply_command);
   const copy = button("Copy command", async () => {
     await navigator.clipboard.writeText(plan.apply_command);
@@ -42,6 +49,7 @@ export function planReport(plan) {
     plan.blocked ? el("p", { className: "error" }, "This plan is blocked: fix the errors above, then plan again.") : null,
     packages.length ? el("div", {}, el("h3", {}, "Packages"), table(["Action", "Method", "Package", "Version", "For"], packages)) : null,
     settings.length ? el("div", {}, el("h3", {}, "Settings"), table(["Module", "Setting", "Now", "After", ""], settings)) : null,
+    plan.restores.length ? el("p", {}, `Settings Workstation Manager changed are restored for: ${plan.restores.join(", ")}.`) : null,
     plan.adopt.length || plan.settings_adopt.length ? el("div", {}, el("h3", {}, "Already as wanted"),
       el("p", { className: "muted" }, "Apply records these as preexisting: they are never removed or restored by Workstation Manager."),
       el("p", {}, [...plan.adopt.map(o => `${o.component} ${o.version}`),

@@ -127,12 +127,14 @@ def test_capture_interactive_and_explicit(run, system):
     system.installed.update(git="1.0-1", jq="1.0-1")
     code, out, _ = run("inspect", "--all")
     assert code == 0 and "apt:secret-internal-tool" in out
-    code, out, _ = run("capture", "c", answer="1")
-    assert code == 0 and "with 1 components" in out
+    code, out, _ = run("capture", "c", answer=["1", "yes"])
+    assert code == 0 and "Saved 'c'" in out
     code, _, err = run("capture", "d", answer="x")
     assert code == 2 and "nothing_selected" in err
-    code, out, _ = run("capture", "e", "--include", "git,jq")
-    assert code == 0 and "with 2 components" in out
+    code, out, _ = run("capture", "e", "--include", "git,jq", answer="yes")
+    assert code == 0 and "git" in out and "jq" in out and "Saved 'e'" in out
+    code, out, _ = run("capture", "f", "--include", "git", answer="no")
+    assert code == 3 and "f" not in run("profile", "list")[1].split()
 
 
 def test_diff_and_doctor(run, system):

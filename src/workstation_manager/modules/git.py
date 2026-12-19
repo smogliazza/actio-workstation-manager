@@ -45,6 +45,25 @@ class GitConfigModule:
                 states[key] = SettingState(False)
         return states
 
+    def observe(self, component: Component) -> dict[str, ParameterValue]:
+        found: dict[str, ParameterValue] = {}
+        states = self.read(list(_KEYS.values()))
+        for parameter, key in _KEYS.items():
+            value = states[key].value
+            if states[key].known and value is not None:
+                found[parameter] = value
+        # Exit 0 with "alias.NAME VALUE" lines; 1 when none is set. A multi-valued alias keeps its last value, as Git.
+        result = self.runner.run([*_GIT, "--get-regexp", r"^alias\."])
+        if result.code == 0:
+            aliases: dict[str, str] = {}
+            for line in result.out.splitlines():
+                key, _, value = line.partition(" ")
+                if key.startswith("alias.") and len(key) > len("alias."):
+                    aliases[key.removeprefix("alias.")] = value
+            if aliases:
+                found["aliases"] = aliases
+        return found
+
     def write(self, key: str, value: str | None) -> tuple[int, str]:
         if value is None:
             result = self.runner.run([*_GIT, "--unset-all", key])

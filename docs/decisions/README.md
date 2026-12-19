@@ -47,6 +47,10 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0040](0040-remote-catalog-sources-pinned-git.md) | Remote catalog sources are Git repositories pinned to a commit | Accepted (delegated) | 2026-12-19 |
 | [0041](0041-catalog-trust-shadowing-and-root.md) | Catalog trust, shadowing and root installs | Accepted (delegated) | 2026-12-19 |
 | [0042](0042-catalog-validation-command.md) | A validation command for catalog authors | Accepted (delegated) | 2026-12-19 |
+| [0043](0043-capture-proposes-the-user-reviews.md) | Capture proposes a profile; the user reviews it before it is saved | Accepted (delegated) | 2026-12-19 |
+| [0044](0044-selective-import-compatibility-and-compare.md) | Selective import, compatibility report and profile comparison | Accepted (delegated) | 2026-12-19 |
+| [0045](0045-remediation-plans-may-remove-what-we-installed.md) | Remediation: drift remedies, and plans that may remove what Workstation Manager installed | Accepted (delegated) | 2026-12-19 |
+| [0046](0046-default-editor-module-dotfiles-after-1.0.md) | Default editor as a typed setting; general dotfiles and editor files after 1.0 | Accepted (delegated) | 2026-12-19 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

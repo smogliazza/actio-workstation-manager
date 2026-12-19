@@ -24,7 +24,12 @@ def _emit(args: argparse.Namespace, data: Any, lines: Sequence[str]) -> None:
 
 
 def _findings(findings: list[Finding]) -> list[str]:
-    return [f"{f.severity.upper()} [{f.code}] {f.message}" for f in findings]
+    lines = []
+    for f in findings:
+        lines.append(f"{f.severity.upper()} [{f.code}] {f.message}")
+        if f.remedy:
+            lines.append(f"    fix: {f.remedy}")
+    return lines
 
 
 def _confirm(question: str) -> None:
@@ -86,6 +91,23 @@ def _source(args: argparse.Namespace, service: Service) -> int:
     return 0
 
 
+def _proposal_lines(proposal: Any) -> list[str]:
+    """A capture proposal for review (decision 0043): what goes in, through which stack, which settings, and notes."""
+    lines = [f"Profile {proposal.profile.metadata.name!r} would contain:"]
+    for ref in proposal.profile.stacks:
+        extra = [f"with {', '.join(ref.include)}"] if ref.include else []
+        extra += [f"without {', '.join(ref.exclude)}"] if ref.exclude else []
+        lines.append(f"  stack     {ref.id}" + (f" ({'; '.join(extra)})" if extra else ""))
+    for row in proposal.components:
+        how = f"in stack {row['stack']}" if row["stack"] else "component"
+        lines.append(f"  {row['component']:22} {row['method']:7} {row['ownership']:16} {how}")
+    if proposal.settings:
+        lines.append("Settings, as they are now:")
+        lines += [f"  {s['component']}.{s['parameter']}: {s['value']}" for s in proposal.settings]
+    lines += [f"Note: {n}" for n in proposal.notes]
+    return lines
+
+
 def _custom(source: str) -> str:
     if source == "bundled":
         return ""
@@ -95,13 +117,18 @@ def _custom(source: str) -> str:
 def _plan_lines(plan: Plan) -> list[str]:
     lines = [f"Plan for {plan.profile}"]
     requested = {(o.method, o.package): o for o in plan.operations}
+    pruned = {(o.method, o.package) for o in plan.removals}
     for change in plan.changes:
         op = requested.get((change.method, change.package))
-        extra = "  (dependency)" if op is None else _custom(op.source)
+        if (change.method, change.package) in pruned:
+            extra = "  (no longer requested)"
+        else:
+            extra = "  (dependency)" if op is None else _custom(op.source)
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
-        lines.append("  nothing to install")
+        lines.append("  nothing to install or remove" if plan.prune else "  nothing to install")
     lines += [f"  set      {s.module:11} {s.key}: {s.before} -> {s.after}" for s in plan.settings]
+    lines += [f"  restore  settings Workstation Manager changed for {c}" for c in plan.restores]
     if plan.adopt:
         lines.append("Already installed; apply records these as preexisting (never removed by Workstation Manager):")
         lines += [f"  {o.component} {o.version}" + _custom(o.source) for o in plan.adopt]
@@ -129,14 +156,28 @@ def _plan_lines(plan: Plan) -> list[str]:
 
 def _report(args: argparse.Namespace, service: Service, profile: doc.Profile) -> int:
     selection, rows = service.preview(profile)
-    data = {"components": rows, "findings": [asdict(f) for f in selection.findings]}
+    compatibility = service.compatibility(profile)
+    data = {
+        "components": rows,
+        "findings": [asdict(f) for f in selection.findings],
+        "compatibility": [asdict(c) for c in compatibility],
+    }
     lines = [f"Profile: {profile.metadata.name}"]
     if profile.metadata.description:
         lines.append(profile.metadata.description)
     lines += [f"  {r['component']:20} {r['method']:7} {r['status']:9} {r['installed']}" for r in rows]
+    if problems := [c for c in compatibility if c.kind not in ("ok", "deferred")]:
+        lines.append("Compatibility with this machine:")
+        lines += [f"  {c.component:20} {c.kind:21} {c.detail}" for c in problems]
     lines += _findings(selection.findings)
     _emit(args, data, lines)
     return EXIT_BLOCKED if has_errors(selection.findings) else 0
+
+
+def _profile_arg(service: Service, value: str) -> doc.Profile:
+    """An existing file is read as a profile document; anything else is a saved profile name."""
+    path = Path(value)
+    return doc.read_profile(path) if path.is_file() else service.get_profile(value)
 
 
 def _profile(args: argparse.Namespace, service: Service) -> int:
@@ -147,11 +188,21 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
     elif action == "inspect":
         return _report(args, service, doc.read_profile(args.file))
     elif action == "import":
-        profile = doc.read_profile(args.file)
+        profile, left = service.select_profile(
+            doc.read_profile(args.file), args.only, args.exclude, args.without_settings, args.drop_incompatible
+        )
         code = _report(args, service, profile)
+        if left:
+            print("Left out:\n" + "\n".join(f"  {what}: {why}" for what, why in left), file=sys.stderr)
         name = service.save_profile(profile, args.name, args.replace)
         print(f"Saved as {name!r}. The system was not changed.", file=sys.stderr)
         return code
+    elif action == "compare":
+        left_profile, right_profile = _profile_arg(service, args.left), _profile_arg(service, args.right)
+        differences = service.compare(left_profile, right_profile)
+        lines = [f"  {d.where}: {d.left} -> {d.right}" for d in differences]
+        _emit(args, [asdict(d) for d in differences], ["Intent differs:", *lines] if lines else ["Same intent."])
+        return EXIT_BLOCKED if differences else 0
     elif action == "export":
         profile, omitted = service.export_with_omissions(args.name, not args.no_resolution, args.include_personal)
         if flagged := doc.sensitive_findings(profile):
@@ -220,13 +271,13 @@ def _run(args: argparse.Namespace) -> int:
     elif command == "source":
         return _source(args, service)
     elif command == "plan":
-        plan = service.build_plan(args.name)
+        plan = service.build_plan(args.name, args.prune)
         _emit(args, plan.to_dict(), _plan_lines(plan))
         return EXIT_BLOCKED if plan.blocked else 0
     elif command == "apply":
         plan = service.load_plan(args.plan_id)
         print("\n".join(_plan_lines(plan)))
-        if plan.operations or plan.adopt:
+        if plan.operations or plan.adopt or plan.settings or plan.settings_adopt or plan.removals or plan.restores:
             _confirm("Apply this plan?")
         service.apply(args.plan_id)
         print("Done.")
@@ -265,8 +316,22 @@ def _run(args: argparse.Namespace) -> int:
                 include = [present[int(n) - 1]["component"] for n in reply.split() if int(n) > 0]
             except (ValueError, IndexError, EOFError) as exc:
                 raise WorkstationError("nothing_selected", "invalid selection; nothing saved") from exc
-        name = service.capture(args.name, include, args.replace)
-        print(f"Saved {name!r} with {len(include)} components. Review: workstation profile show {name!r}")
+        proposal = service.capture_proposal(args.name, include, args.with_personal, not args.no_stacks)
+        if args.dry_run and args.json:
+            shown_proposal = {
+                "document": json.loads(doc.dump_profile(proposal.profile, "json")),
+                "components": proposal.components,
+                "settings": proposal.settings,
+                "notes": proposal.notes,
+            }
+            print(json.dumps(shown_proposal, indent=2))
+            return 0
+        print("\n".join(_proposal_lines(proposal)))
+        if args.dry_run:
+            return 0
+        _confirm(f"Save this as profile {args.name!r}?")
+        name = service.save_proposal(proposal, args.replace)
+        print(f"Saved {name!r}. Nothing was installed. Next: workstation plan {name!r}")
     elif command == "diff":
         findings = service.diff(args.name)
         _emit(args, [asdict(f) for f in findings], _findings(findings) or ["no drift"])
@@ -314,6 +379,19 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "import":
             p.add_argument("--name")
             p.add_argument("--replace", action="store_true")
+            p.add_argument(
+                "--only", type=_ids, action="extend", default=[], help="stacks or components to keep (comma-separated)"
+            )
+            p.add_argument(
+                "--exclude", type=_ids, action="extend", default=[], help="stacks or components to leave out"
+            )
+            p.add_argument("--without-settings", action="store_true", help="leave out every setting")
+            p.add_argument(
+                "--drop-incompatible", action="store_true", help="leave out what cannot be installed on this machine"
+            )
+    compare = actions.add_parser("compare", help="compare the intent of two profiles (saved names or files)")
+    compare.add_argument("left")
+    compare.add_argument("right")
     export = actions.add_parser("export")
     export.add_argument("name")
     export.add_argument("-o", "--output", type=Path, required=True, help=".yaml or .json")
@@ -350,14 +428,21 @@ def build_parser() -> argparse.ArgumentParser:
     grant.add_argument("--revoke-root", action="store_true")
     source_actions.add_parser("list")
     source_actions.add_parser("remove").add_argument("name")
-    sub.add_parser("plan", help="show what would change").add_argument("name")
+    plan_parser = sub.add_parser("plan", help="show what would change")
+    plan_parser.add_argument("name")
+    plan_parser.add_argument(
+        "--prune", action="store_true", help="also remove what Workstation Manager installed and is no longer requested"
+    )
     sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
     sub.add_parser("remove", help="remove a component we installed").add_argument("component")
     sub.add_parser("inspect", help="inspect this machine").add_argument("--all", action="store_true")
-    capture = sub.add_parser("capture", help="create a profile from installed software")
+    capture = sub.add_parser("capture", help="create a profile from installed software (shown before saving)")
     capture.add_argument("name")
     capture.add_argument("--include", type=_ids, default=[], help="comma-separated component ids")
     capture.add_argument("--replace", action="store_true")
+    capture.add_argument("--with-personal", action="store_true", help="also keep personal values (name, e-mail)")
+    capture.add_argument("--no-stacks", action="store_true", help="list components instead of proposing stacks")
+    capture.add_argument("--dry-run", action="store_true", help="show the proposal and save nothing")
     sub.add_parser("diff", help="report drift (read-only)").add_argument("name")
     doctor = sub.add_parser("doctor", help="check the environment")
     doctor.add_argument("--report", type=Path, metavar="FILE", help="also write a diagnostic report to share")

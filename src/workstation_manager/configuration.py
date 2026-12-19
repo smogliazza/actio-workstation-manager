@@ -5,7 +5,7 @@ uses and declares its parameters, but it can only declare parameters the module 
 and scope and at least the same sensitivity. Profiles only supply values, which are checked here. Nothing in a
 catalog or profile can add a command, a file or a configuration key.
 
-Applying them is the job of `modules/` (git.py, shell.py) and `services/settings.py`.
+Applying them is the job of `modules/` (git.py, shell.py, editor.py) and `services/settings.py`.
 """
 
 from __future__ import annotations
@@ -72,11 +72,19 @@ MODULES: dict[str, dict[str, Accepts]] = {
     "login-shell": {
         "login_shell": Accepts("boolean", "system", "public", exclusive=True),
     },
+    # The user's default editor: Git's core.editor and ~/.selected_editor (decision 0046).
+    "default-editor": {
+        "default_editor": Accepts("boolean", "user", "public", exclusive=True),
+    },
 }
 
 # Login shells the login-shell module can set: APT package -> path, as the package installs it and adds it to
 # /etc/shells. A component using the module must install one of these packages.
 LOGIN_SHELLS: dict[str, str] = {"bash": "/usr/bin/bash", "zsh": "/usr/bin/zsh", "fish": "/usr/bin/fish"}
+
+# Editors the default-editor module can select: APT package -> program, as the package installs it. A component
+# using the module must install one of these packages.
+EDITORS: dict[str, str] = {"vim": "/usr/bin/vim.basic", "neovim": "/usr/bin/nvim", "nano": "/usr/bin/nano"}
 
 Value = str | bool | dict[str, str]
 

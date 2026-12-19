@@ -25,12 +25,14 @@ maps each action to its two models), generated from `src/workstation_manager/api
 | `profile_save` | Save an edited document (`replace` to overwrite); `<secret>` keeps the stored value | local state |
 | `profile_delete` | Delete a saved profile (no software is removed) | local state |
 | `create` | Save a profile from stacks, optional members and components | local state |
-| `capture` | Save a profile from installed components | local state |
-| `inspect` | Preview a pasted document: per component status, version, source and why it is there | — |
-| `import` | Same as `inspect`, then save it | local state |
+| `capture_proposal` | What capture would save (components, proposed stacks, settings masked, notes); saves nothing (decision 0043) | — |
+| `capture` | Save what `capture_proposal` shows for the same request | local state |
+| `inspect` | Preview a pasted document: per component status, version, source, why it is there, and its compatibility class; with the selective import options, what an import would save (decision 0044) | — |
+| `import` | Same as `inspect`, then save it; `left_out` says what the options left out and why | local state |
+| `compare` | Differences in intent between a saved profile (`name`) and a document; personal and secret values show only "(set)" | — |
 | `export` | A saved profile as YAML or JSON text, with what was left out (personal or secret) | — |
-| `plan` | Build and store a plan; includes `apply_command` to run in a terminal | stored plan |
-| `diff` | Drift findings | — |
+| `plan` | Build and store a plan (`prune` adds removals of what is no longer requested, decision 0045); includes `apply_command` to run in a terminal | stored plan |
+| `diff` | Drift findings, each with a `remedy` | — |
 | `environment` | Installed catalog components with ownership; packages not in the catalog | — |
 | `history` | Recent runs with their operations; whether a run is in progress now | — |
 | `run` | One run with its operations and the last lines of its log (to follow a run in progress) | — |

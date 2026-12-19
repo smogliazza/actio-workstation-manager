@@ -38,6 +38,11 @@ class ConfigModule(Protocol):
         """Set `key` to `value`, or unset it when `value` is None. Returns an exit code and a message without values."""
         ...
 
+    def observe(self, component: Component) -> dict[str, ParameterValue]:
+        """The current settings as this component's parameter values, for capture (decision 0043). Only values that
+        are set and readable; never guessed. Callers check them against the declaration before using them."""
+        ...
+
 
 def fingerprint(value: str | None) -> str:
     return "unset" if value is None else hashlib.sha256(value.encode()).hexdigest()
@@ -55,8 +60,9 @@ def shown(value: str | None, sensitivity: str) -> str:
 
 
 def all_modules(runner: Runner) -> dict[str, ConfigModule]:
+    from .editor import DefaultEditorModule
     from .git import GitConfigModule
     from .shell import LoginShellModule
 
-    modules: list[ConfigModule] = [GitConfigModule(runner), LoginShellModule(runner)]
+    modules: list[ConfigModule] = [GitConfigModule(runner), LoginShellModule(runner), DefaultEditorModule(runner)]
     return {m.name: m for m in modules}

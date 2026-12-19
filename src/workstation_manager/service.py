@@ -17,7 +17,21 @@ from .adapters.mise import MiseAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
 from .modules import ConfigModule, all_modules
-from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, runs, settings, sources
+from .services import (
+    Context,
+    capture,
+    diagnostics,
+    drift,
+    execution,
+    inspection,
+    migration,
+    planning,
+    profiles,
+    removal,
+    runs,
+    settings,
+    sources,
+)
 from .store import Store, default_home
 from .system import Platform, Runner, SystemRunner, detect_platform
 
@@ -106,8 +120,8 @@ class Service:
     ) -> tuple[doc.Profile, list[str]]:
         return planning.export_with_omissions(self.context, name, resolution, include_personal)
 
-    def build_plan(self, name: str) -> Plan:
-        return planning.build_plan(self.context, name)
+    def build_plan(self, name: str, prune: bool = False) -> Plan:
+        return planning.build_plan(self.context, name, prune=prune)
 
     def load_plan(self, plan_id: str) -> Plan:
         return planning.load_plan(self.context, plan_id)
@@ -118,7 +132,7 @@ class Service:
         return execution.apply(self.context, plan_id)
 
     def removal(self, component: str) -> list[Change]:
-        return execution.removal(self.context, component)
+        return removal.removal(self.context, component)
 
     def restorations(self, component: str) -> list[str]:
         """Settings `remove` would put back, as "key: note" lines (values masked)."""
@@ -131,8 +145,33 @@ class Service:
     def inspect(self) -> dict[str, Any]:
         return inspection.machine(self.context)
 
-    def capture(self, name: str, include: list[str], replace: bool = False) -> str:
-        return drift.capture(self.context, name, include, replace)
+    def compatibility(self, profile: doc.Profile) -> list[migration.Compatibility]:
+        return migration.report(self.context, profile)
+
+    def select_profile(
+        self,
+        profile: doc.Profile,
+        only: list[str] | None = None,
+        exclude: list[str] | None = None,
+        without_settings: bool = False,
+        drop_incompatible: bool = False,
+    ) -> tuple[doc.Profile, list[tuple[str, str]]]:
+        return migration.select(self.context, profile, only, exclude, without_settings, drop_incompatible)
+
+    def compare(self, left: doc.Profile, right: doc.Profile) -> list[migration.Difference]:
+        return migration.compare(self.context, left, right)
+
+    def capture_proposal(
+        self, name: str, include: list[str], with_personal: bool = False, stacks: bool = True
+    ) -> capture.Proposal:
+        return capture.propose(self.context, name, include, with_personal, stacks)
+
+    def save_proposal(self, proposal: capture.Proposal, replace: bool = False) -> str:
+        return capture.save(self.context, proposal, replace)
+
+    def capture(self, name: str, include: list[str], replace: bool = False, with_personal: bool = False) -> str:
+        """Propose and save in one step, for callers that already showed the proposal (API, tests)."""
+        return capture.save(self.context, capture.propose(self.context, name, include, with_personal), replace)
 
     def diff(self, name: str) -> list[Finding]:
         return drift.diff(self.context, name)
