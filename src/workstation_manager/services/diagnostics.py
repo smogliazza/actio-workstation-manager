@@ -13,11 +13,22 @@ from pathlib import Path
 from typing import Any
 
 from .. import __version__
+from ..catalog import resolve
 from ..domain import EXPERIMENTAL, Finding
 from ..errors import EXIT_EXECUTION, WorkstationError
 from ..files import atomic_write
 from ..store import now
 from .context import Context
+from .profiles import get_profile
+
+
+def methods_in_use(ctx: Context) -> set[str]:
+    """Install methods the saved profiles use on this platform; profiles that no longer resolve are skipped."""
+    used: set[str] = set()
+    for name in ctx.store.profile_names():
+        with contextlib.suppress(WorkstationError):
+            used |= {str(i.install.method) for i in resolve(get_profile(ctx, name), ctx.catalog, ctx.platform).items}
+    return used
 
 
 def doctor(ctx: Context) -> list[Finding]:
@@ -27,7 +38,10 @@ def doctor(ctx: Context) -> list[Finding]:
             findings.append(Finding("tool_missing", f"{tool} is not usable"))
     if audit := ctx.runner.run(["dpkg", "--audit"]).out.strip():
         findings.append(Finding("dpkg_audit", audit))
+    used = methods_in_use(ctx)
     for method, adapter in ctx.adapters.items():
+        if method in EXPERIMENTAL and method not in used:
+            continue  # decision 0035: an experimental method nobody uses is not a problem worth a warning
         if reason := adapter.unavailable_reason():
             label = adapter.capabilities.label
             suffix = f" ({label} support is experimental)" if method in EXPERIMENTAL else ""

@@ -40,6 +40,9 @@
   `record-fixtures.sh` records Git, getent, /etc/shells, zsh/fish/mise availability and mise outputs.
 - test: Git, getent, /etc/shells and archive outputs recorded on Ubuntu 26.04 now back the module tests.
 - fix(mise): the hint for a missing mise no longer suggests `apt install mise`; the 26.04 archive does not carry it.
+  mise stays experimental (decision 0035).
+- fix(doctor): an experimental install method (Flatpak, mise) is reported as unavailable only when a saved profile
+  uses it.
 - chore: version 0.3.0.
 
 ## 0.2.0 - 2026-12-18

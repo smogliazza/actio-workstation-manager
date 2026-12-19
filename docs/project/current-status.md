@@ -1,10 +1,9 @@
 # Current status
 
-**Version 0.2.0** released 2026-12-18: merged to `main` (pull request #5), exit gate passed (CI on GitHub and the
-Ubuntu 26.04 VM). 0.1.1 was released the same day. **0.3.0** is complete in code (checkpoints a–d merged, pull requests #7–#11; e pushed); its
-[exit gate](verification/0.3.0-exit-gate.md) passed on the VM on 2026-12-19 (mise skipped: not in the
-archive); CI on GitHub for checkpoint e is pending. Updated 2026-12-19.
-The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved by the owner on 2026-12-18.
+**Version 0.3.0** released 2026-12-19: merged to `main` (pull request #12), tag `v0.3.0` on `c35c626`; exit gate
+passed on CI and the Ubuntu 26.04 VM, mise skipped (not in the archive; experimental, decision 0035). 0.2.0 and 0.1.1
+were released on 2026-12-18. **0.4.0** (GUI product foundation) is in progress under the owner's delegation
+(decision 0036): [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -23,8 +22,10 @@ The 0.2.0 [plan](implementation-plan.md) and decisions 0024–0029 were approved
 | 0.3.0-b | Configuration engine: plan, apply, restore, drift of settings; DB migration 2 | Merged (pull request #9) |
 | 0.3.0-c | Git and login-shell modules; zsh, fish; git parameters | Merged (pull request #10) |
 | 0.3.0-d | mise adapter (experimental), version choice within constraints | Merged (pull request #11); mise outputs synthetic, `mise` in the 26.04 archive not checked |
-| 0.3.0-e | Privacy canaries, e2e/upgrade/fixture scripts for configuration and mise, version 0.3.0 | Pushed: `feat/0.3.0e-release` |
-| 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | VM **passed** 2026-12-19 (mise skipped); CI pending: [owner checklist](verification/0.3.0-exit-gate.md) |
+| 0.3.0-e | Privacy canaries, e2e/upgrade/fixture scripts for configuration and mise, version 0.3.0 | Merged (pull request #12) |
+| 0.3.0 exit gate | CI on the pull request; e2e, upgrade and fixtures on the VM | **Passed** 2026-12-19: CI on `c35c626`, VM e2e, upgrade, fixtures; mise skipped |
+| post-0.3.0 | Decision 0035; doctor warns only about methods in use | Pushed: `feat/0.3.0e-release` `a46bbc0` (ships with 0.4.0) |
+| 0.4.0-a | Plan, decisions 0036–0039, GUI comparison | Pushed: `docs/0.4.0-plan` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -121,7 +122,7 @@ Reported by 0.1.0, not re-run since:
 - Web interface in Chromium: compose, plan, export, preview, tabs.
 
 ## Not verified
-- mise on a real system: it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
+- mise on a real system (stays experimental, decision 0035): it cannot be installed from the 26.04 archive, so the adapter only ran against synthetic
   outputs. fish as login shell (zsh was tested). A login shell taking effect in a new session.
 - A real 26.04 desktop or Ubuntu Studio; a second machine.
 - Flathub ids other than Bruno (VS Code, DBeaver, Postman).
@@ -156,5 +157,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request for `feat/0.3.0e-release` (CI); decide what to do with mise now that the archive
-  does not carry it; answer question 5 of the 0.3.0 plan (scope against the 1.0 brief); then merge and tag `v0.3.0`.
+- Claude: 0.4.0 checkpoints b–e on stacked branches, then one pull request for the owner.
+- Owner: nothing pending until the 0.4.0 pull request.

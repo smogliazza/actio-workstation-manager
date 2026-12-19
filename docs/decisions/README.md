@@ -39,6 +39,11 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0032](0032-configuration-ownership-and-restore.md) | Configuration ownership and restore | Accepted | 2026-12-18 |
 | [0033](0033-sensitive-parameter-handling.md) | Sensitive parameter values | Accepted | 2026-12-18 |
 | [0034](0034-mise-adapter.md) | mise adapter for language runtimes (experimental) | Accepted | 2026-12-18 |
+| [0035](0035-mise-stays-experimental.md) | mise stays experimental: not in the Ubuntu 26.04 archive | Accepted | 2026-12-19 |
+| [0036](0036-owner-delegates-milestone-decisions.md) | The owner delegates planning decisions from 0.4.0 on | Accepted | 2026-12-19 |
+| [0037](0037-gui-stays-a-local-web-application.md) | The GUI stays a local web application (no Tauri/Vue for 1.0) | Accepted (delegated) | 2026-12-19 |
+| [0038](0038-versioned-local-gui-api.md) | Versioned local API between the GUI and the services | Accepted (delegated) | 2026-12-19 |
+| [0039](0039-gui-reviews-and-reports-the-terminal-applies.md) | The GUI reviews plans and reports runs; applying stays in the terminal | Accepted (delegated) | 2026-12-19 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

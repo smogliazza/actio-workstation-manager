@@ -5,15 +5,68 @@ Status (2026-12-18):
   2026-12-18 (tag `v0.1.1` on `a14ff98`).
 - **0.2.0**: released 2026-12-18 (pull requests #3–#5); [exit gate](verification/0.2.0-exit-gate.md) passed on CI
   and the Ubuntu 26.04 VM. Plan and decisions 0024–0029 approved 2026-12-18.
-- **0.3.0**: plan below **APPROVED by the owner on 2026-12-18** with the recommended answers to questions 1–4
-  (personal values left out of exports unless `--include-personal`; login shell through `sudo usermod`; mise only
-  from the Ubuntu archive; mise experimental until verified). Question 5 (scope against the 1.0 brief) is still
-  open; `apt-cache policy mise` on the VM is pending. Decisions 0031–0034 accepted. Checkpoint **a** done in
-  `feat/0.3.0a-parameters-format`. Stored profiles needed no database step: they are parsed like files, so they
-  migrate on read (as tested since 0.2.0-d). Checkpoint **b** done in `feat/0.3.0b-config-engine`; **c** in `feat/0.3.0c-git-shell`; **d** in `feat/0.3.0d-mise` (written before the archive check, as the owner asked); a–d merged (pull requests
-  #7–#11). **e** in `feat/0.3.0e-release`: [exit gate checklist](verification/0.3.0-exit-gate.md) for the owner.
+- **0.3.0**: released 2026-12-19 (pull requests #7–#12, tag `v0.3.0` on `c35c626`); [exit gate](verification/0.3.0-exit-gate.md)
+  passed on CI and the VM, mise skipped (not in the 26.04 archive, decision 0035). The doctor fix `a46bbc0`
+  came after the merge and ships with 0.4.0. Question 5 of its plan was answered under decision 0036 (see 0.4.0).
+- **0.4.0**: plan below, written and accepted by Claude under the owner's delegation (decision 0036), 2026-12-19.
 
-## Next milestone: 0.3.0 — Runtime and configuration management (APPROVED)
+## Next milestone: 0.4.0 — GUI product foundation (ACCEPTED, delegated)
+
+Goal: a GUI that covers what the brief asks of it (acceptance criterion 9, section 5.8) on top of the same services
+as the CLI, behind a versioned and tested contract: catalog browsing with dependency explanation, profile
+composition and editing (including typed parameters), import/export, plan review, runs with progress and logs,
+history, drift and diagnostics.
+
+### Contracts that must not change
+- CLI commands, options, exit codes and `--json` keys (keys may be added). Profile formats 1–2, catalog formats 1–3.
+- The GUI cannot change the system: no apply or remove through the API (0039). Loopback only, per-run token, Host
+  check, CSP, no HTML built from data.
+- A 0.3.0 state database is migrated in place after a backup (migration 3 adds the log file of each run).
+
+### Decisions (accepted under 0036)
+| Record | Decision |
+|---|---|
+| [0037](../decisions/0037-gui-stays-a-local-web-application.md) | The product GUI stays a local web application served by Workstation Manager; no Tauri/Vue for 1.0 ([comparison](../design/gui-technology.md)) |
+| [0038](../decisions/0038-versioned-local-gui-api.md) | `POST /api/v1/<action>` with strict request/response models in `api.py`, generated `schemas/gui-api-v1.schema.json` |
+| [0039](../decisions/0039-gui-reviews-and-reports-the-terminal-applies.md) | The GUI reviews plans and shows runs, logs and live progress; applying stays in the terminal until 0.8.0 |
+
+### Checkpoints
+| Checkpoint | Branch | Content |
+|---|---|---|
+| **0.4.0-a** Plan | `docs/0.4.0-plan` | This plan, decisions 0036–0039, GUI comparison |
+| **0.4.0-b** API contract | `feat/0.4.0b-api-contract` | `api.py` models and dispatcher, `/api/v1`, generated schema checked in CI, contract tests for every action; new read actions: catalog with component details and dependency explanation, profile get (masked) and save from an edited document, profile delete, doctor |
+| **0.4.0-c** GUI views | `feat/0.4.0c-gui-views` | Catalog browser (search, details, why a component is pulled in), profile editor (stacks, optional members, components, method, version, typed parameters with sensitivity marks), plan review (grouped changes, settings, root notice, copyable command); UI tests with Playwright in Chromium, run in CI |
+| **0.4.0-d** Runs and diagnostics | `feat/0.4.0d-runs-diagnostics` | Migration 3 (log file per run), runs view with operations, log viewer and live progress, drift view, diagnostics view (doctor findings, report download) |
+| **0.4.0-e** Release | `feat/0.4.0e-release` | `workstation gui` opens the browser (`--no-browser`), docs (architecture, security model, README), CHANGELOG, version 0.4.0, exit-gate checklist |
+
+### Exit gate for 0.4.0
+- CI on Python 3.13 and 3.14 (lint, types, tests, coverage ≥ 90 %), the package build, the GUI API schema in sync,
+  and the UI tests in headless Chromium.
+- Tests: every API action has a contract test; the page never sends a request outside `/api/v1`; no action applies
+  or removes; canary values do not appear in API answers except where 0033 allows.
+- Owner (optional, no system change): open the GUI from WSL or the VM through a port forward, follow the checklist,
+  report anything confusing. No VM e2e is needed: 0.4.0 does not change how the system is modified.
+
+### Answers that would have been questions (0036)
+1. **Tauri/Vue or the web GUI?** Web GUI (0037): one language, one package, no second architecture; the brief asks to
+   validate value and maintenance cost, and Tauri adds a toolchain without solving elevation.
+2. **Apply from the GUI?** Not in 0.4.0 (0039). Criterion 9 asks to display execution results, which the runs view
+   does; a browser-driven sudo is a security decision that deserves its own milestone slot.
+3. **0.3.0 question 5 (scope of configuration against the brief):** the brief's 5.5 lists examples; Git identity,
+   aliases, shell selection and runtimes are done. Editor extensions/settings and dotfiles move to the configuration
+   work of 0.6.0, where capture review and remediation also touch user files.
+4. **UI test tool:** Playwright for Python driving Chromium: same language as the rest of the tests, no Node
+   project in the repository.
+
+### Risks
+| Risk | Mitigation |
+|---|---|
+| The single page grows unreadable | Views split into separate plain-JS files served from the package; no framework |
+| UI tests are flaky in CI | Waits on explicit page states, a fake system behind a real server, one browser |
+| A GUI feature leaks a secret | Profile get reuses the masked view; canary test extended to API answers |
+| Logs exposed by path traversal | Logs are opened only by run id, file name taken from the database and checked to stay inside the logs folder |
+
+## Completed: 0.3.0 — Runtime and configuration management
 
 Goal: let a profile carry configuration, not only software, safely and portably. After 0.3.0 a profile can set the
 Git identity, default branch and aliases, choose the login shell and pin language runtimes through mise; plans show
