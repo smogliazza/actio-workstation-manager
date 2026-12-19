@@ -43,6 +43,9 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
@@ -85,6 +88,8 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
                 self._json(404 if exc.code == "not_found" else 400, {"error": exc.code, "message": exc.message})
             except ValueError:
                 self._json(400, {"error": "bad_request", "message": "invalid request"})
+            except Exception:  # noqa: BLE001 - never a traceback in the terminal or the response
+                self._json(500, {"error": "internal_error", "message": "unexpected error; see 'workstation report'"})
 
     return HTTPServer(("127.0.0.1", port), Handler)
 

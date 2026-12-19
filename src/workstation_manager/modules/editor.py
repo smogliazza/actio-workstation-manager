@@ -86,6 +86,7 @@ class DefaultEditorModule:
             if not lines:
                 kept.append("# Set by Workstation Manager (default-editor); sensible-editor reads it")
             kept.append(f'SELECTED_EDITOR="{value}"')
+        temporary = ""
         try:
             fd, temporary = tempfile.mkstemp(dir=self.file.parent, prefix=".selected_editor.")
             with os.fdopen(fd, "w") as handle:
@@ -93,6 +94,8 @@ class DefaultEditorModule:
             os.chmod(temporary, self.file.stat().st_mode & 0o777 if self.file.exists() else 0o644)
             os.replace(temporary, self.file)
         except OSError as exc:
+            if temporary:
+                Path(temporary).unlink(missing_ok=True)
             return 1, f"cannot write {self.file.name}: {exc.strerror}"
         return 0, ""
 

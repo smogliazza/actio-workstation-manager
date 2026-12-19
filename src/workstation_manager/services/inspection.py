@@ -56,8 +56,17 @@ class Snapshot:
         """Installable version, "" if unversioned, None if not available. Raises Unreachable."""
         key = (method, package)
         if key not in self._candidates:
+            adapter = self._ctx.adapters[method]
+            batch = getattr(adapter, "candidates", None)
             try:
-                self._candidates[key] = self._ctx.adapters[method].candidate(package)
+                if batch is None:
+                    self._candidates[key] = adapter.candidate(package)
+                else:
+                    # One query for this package and every other one of the mechanism observed in this run.
+                    seen = [p for m, p in self._states if m == method and (m, p) not in self._candidates]
+                    wanted = list(dict.fromkeys([package, *seen]))
+                    for name, version in batch(wanted).items():
+                        self._candidates[method, name] = version
             except Unreachable as exc:
                 self._candidates[key] = exc
         found = self._candidates[key]

@@ -224,3 +224,16 @@ def test_0_4_0_database_gains_catalog_sources(tmp_path):
     assert row["added"] <= row["updated"]
     s.forget_catalog_source("community")
     assert s.catalog_sources() == []
+
+
+def test_a_readable_data_directory_is_made_private(tmp_path):
+    from workstation_manager.store import Store
+
+    home = tmp_path / "wm"
+    home.mkdir(mode=0o755)
+    home.chmod(0o755)
+    (home / "state.db").touch()
+    (home / "state.db").chmod(0o644)
+    Store(home)
+    assert home.stat().st_mode & 0o777 == 0o700
+    assert (home / "state.db").stat().st_mode & 0o777 == 0o600

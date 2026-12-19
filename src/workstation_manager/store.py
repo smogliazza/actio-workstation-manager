@@ -79,6 +79,14 @@ def default_home() -> Path:
     return Path(base) / "workstation-manager"
 
 
+def _private(path: Path) -> None:
+    """Profiles and history hold personal values: a data directory or database left readable by others (an older
+    version, a copy, a umask) is made private again. Only paths the user owns, never through a symbolic link."""
+    status = path.lstat()
+    if status.st_uid == os.getuid() and not path.is_symlink() and status.st_mode & 0o077:
+        path.chmod(status.st_mode & 0o700)
+
+
 class Store:
     def __init__(self, home: Path) -> None:
         self.home = home
@@ -86,6 +94,8 @@ class Store:
         try:
             home.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.close(os.open(self.path, os.O_CREAT, 0o600))
+            for path in (home, self.path):
+                _private(path)
             self._migrate()
         except (OSError, sqlite3.Error) as exc:
             raise WorkstationError(
