@@ -13,4 +13,4 @@ def test_version_has_one_source():
 
 def test_package_data_is_present():
     data = resources.files("workstation_manager") / "data"
-    assert (data / "catalog.yaml").is_file() and (data / "gui.html").is_file()
+    assert (data / "catalog.yaml").is_file() and (data / "gui" / "index.html").is_file()

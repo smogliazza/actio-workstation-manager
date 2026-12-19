@@ -8,6 +8,15 @@
   methods, license, parameters, dependencies, dependants, stack roles), `profiles`, `profile_get` (secrets masked),
   `profile_save` (masked secrets keep their stored value), `profile_delete`, `history`, `doctor`. Plans include the
   `apply_command`. Unknown actions answer 404. The unversioned `/api/<action>` and its `state` action are removed.
+- feat(gui): the page is split into plain JavaScript modules served from the package (no build step, no framework);
+  the Content-Security-Policy no longer allows inline scripts or styles. New Catalog view (search, categories,
+  install methods and what runs as root, license, dependencies and dependants, stack roles, settings), Profiles view
+  (compose and edit: stacks with recommended and optional members, components with method, version constraint and
+  typed settings, personal/secret marks, preview with the reason for each component, save, delete), Plan view
+  (packages, settings, already as wanted, deferred, root notice, the apply command with a copy button, drift).
+  Saving or previewing a profile changes nothing on the machine.
+- test(gui): Playwright drives the page in headless Chromium against a real server on the fake system
+  (`tests/ui`, extra `ui-test`); CI job "GUI in Chromium" fails if the tests are skipped.
 - feat(preview): each component says why it is installed (selected, stack member, or needed by another component):
   `reason` in `profile inspect --json` and in the GUI.
 - fix(plan): the `experimental` finding names the experimental methods in use (Flatpak, mise), not always Flatpak.

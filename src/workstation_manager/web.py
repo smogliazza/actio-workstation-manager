@@ -17,7 +17,14 @@ from . import document as doc
 from .errors import WorkstationError
 from .service import Service
 
-PAGE = Path(__file__).parent / "data" / "gui.html"
+ASSETS = Path(__file__).parent / "data" / "gui"
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+}
+# Only these files are served, by exact name: no path from a request reaches the file system.
+FILES = {"/": "index.html", **{f"/{p.name}": p.name for p in ASSETS.iterdir() if p.suffix in (".js", ".css")}}
 MAX_BODY = doc.MAX_BYTES * 2
 API = f"/api/v{api.API_VERSION}/"
 
@@ -37,8 +44,8 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                "connect-src 'self'; frame-ancestors 'none'",
+                "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
+                "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
             self.wfile.write(content)
@@ -52,10 +59,11 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             return self.headers.get("Host") in (f"127.0.0.1:{own}", f"localhost:{own}")
 
         def do_GET(self) -> None:
-            if not self._local() or self.path != "/":
+            name = FILES.get(self.path)
+            if not self._local() or name is None:
                 self._json(404, {"error": "not_found"})
                 return
-            self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            self._send(200, (ASSETS / name).read_bytes(), TYPES[Path(name).suffix])
 
         def do_POST(self) -> None:
             given = self.headers.get("X-WS-Token", "")
