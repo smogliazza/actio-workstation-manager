@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -327,3 +328,56 @@ def run_cli(svc, monkeypatch, capsys):
         return code, capsys.readouterr().out
 
     return invoke
+
+
+# --- Tools (decision 0042) ---
+
+
+def test_check_catalog_reports_problems_and_root_needs(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "Service", lambda **kwargs: pytest.fail("check-catalog must not open the state"))
+    folder = tmp_path / "catalog"
+    folder.mkdir()
+    (folder / "good.yaml").write_text(HEADER + component("calc") + component("cowsay", "apt"))
+    assert cli.main(["check-catalog", str(folder)]) == 0
+    out = capsys.readouterr().out
+    assert "2 component(s)" in out and "cowsay: apt package cowsay" in out and "Catalog is valid." in out
+    (folder / "bad.yaml").write_text(HEADER + component("git") + component("x", extra="  dependencies: [nowhere]\n"))
+    (folder / "broken.yaml").write_text("schema_version: 3\ncomponents: [{id: 1}]\n")
+    assert cli.main(["--json", "check-catalog", str(folder), str(tmp_path / "missing.yaml")]) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert not result["ok"] and result["components"] == ["calc", "cowsay"]
+    assert any("duplicate component git" in p for p in result["problems"])
+    assert any("broken.yaml" in p for p in result["problems"])
+    assert any("missing.yaml: not found" in p for p in result["problems"])
+    assert result["root"] == {"cowsay": ["apt package cowsay"]}
+
+
+def test_check_catalog_and_source_add_agree(svc, repo, tmp_path):
+    """The same rules: what check-catalog refuses, source add refuses."""
+    text = HEADER + component("my-jq", "apt", "jq")
+    commit = repo.commit({"catalog/a.yaml": text})
+    (tmp_path / "a.yaml").write_text(text)
+    from workstation_manager.catalog import check_catalog
+
+    (problem,) = check_catalog([tmp_path / "a.yaml"]).problems
+    with pytest.raises(WorkstationError) as caught:
+        svc.prepare_source("community", str(repo.path), commit)
+    assert "already declared by jq" in problem and "already declared by jq" in caught.value.message
+
+
+def test_doctor_and_api_report_disabled_sources(svc, repo):
+    from workstation_manager import api
+
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("calc") + component("cowsay", "apt")})
+    add(svc, repo, commit)
+    listed = api.handle(svc, "sources", {})
+    (source,) = listed["sources"]
+    assert (source["name"], source["commit"], source["allow_root"], source["files"]) == ("community", commit, False, 1)
+    assert listed["problems"] == []
+    shown = {c["id"]: c for c in api.handle(svc, "catalog", {})["components"]}
+    assert shown["cowsay"]["root_refused"] == ["apt package cowsay"] and shown["calc"]["root_refused"] == []
+    assert shown["git"]["root_refused"] == [] and shown["calc"]["source"] == f"remote:community@{commit[:7]}"
+    (svc.home / "catalogs" / "community" / commit / "a.yaml").write_text("tampered")
+    reloaded = Service(svc.home, svc.runner, UBUNTU)
+    assert [f.code for f in reloaded.doctor() if f.code == "catalog_source_invalid"] == ["catalog_source_invalid"]
+    assert api.handle(reloaded, "sources", {})["problems"][0]["code"] == "catalog_source_invalid"

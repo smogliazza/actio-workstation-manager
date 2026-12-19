@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import document as doc
-from .catalog import Component
+from .catalog import Component, root_needs
 from .errors import WorkstationError
 from .service import Service
 
@@ -125,7 +125,8 @@ class ComponentOut(Model):
     proprietary: bool
     homepage: str | None
     supported: bool  # listed for this machine's distribution and release
-    source: str  # "bundled" or the custom catalog file
+    source: str  # "bundled", the custom catalog file, or "remote:<name>@<commit>"
+    root_refused: list[str]  # root parts plans refuse: the component's source has no root grant (decision 0041)
     install: list[InstallOut]  # the first one is the default method
     dependencies: list[str]
     required_by: list[str]  # components that depend on this one
@@ -147,6 +148,22 @@ class CatalogOut(Model):
     platform: str
     components: list[ComponentOut]
     stacks: list[StackOut]
+
+
+class SourceOut(Model):
+    name: str
+    url: str
+    commit: str
+    path: str
+    allow_root: bool
+    files: int
+    added: str
+    updated: str
+
+
+class SourcesOut(Model):
+    sources: list[SourceOut]
+    problems: list[FindingOut]
 
 
 class ProfilesOut(Model):
@@ -308,6 +325,7 @@ def _component(service: Service, component: Component) -> ComponentOut:
         homepage=component.homepage,
         supported=component.supports(service.platform),
         source=service.context.source(component.id),
+        root_refused=root_needs(component) if component.id in catalog.user_only else [],
         install=[
             InstallOut(method=i.method, package=i.package, source=i.source, privileges=i.privileges, removal=i.removal)
             for i in component.install
@@ -326,6 +344,14 @@ def catalog(service: Service, _: Empty) -> CatalogOut:
         platform=f"{p.distribution} {p.release} {p.architecture}",
         components=[_component(service, c) for c in service.catalog.components.values()],
         stacks=[StackOut(**s.model_dump()) for s in service.catalog.stacks.values()],
+    )
+
+
+def sources(service: Service, _: Empty) -> SourcesOut:
+    """Read only: adding, updating, removing and granting root stay in the terminal (decision 0041)."""
+    return SourcesOut(
+        sources=[SourceOut(**{**r, "files": len(r["files"])}) for r in service.catalog_sources()],
+        problems=_findings(service.catalog.problems),
     )
 
 
@@ -425,6 +451,7 @@ def doctor(service: Service, _: Empty) -> FindingsOut:
 # name -> (request model, response model, function). The response model documents the contract.
 ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Model]]] = {
     "catalog": (Empty, CatalogOut, catalog),
+    "sources": (Empty, SourcesOut, sources),
     "profiles": (Empty, ProfilesOut, profiles),
     "profile_get": (NameRequest, ProfileOut, profile_get),
     "profile_save": (SaveRequest, SavedOut, profile_save),

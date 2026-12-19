@@ -14,7 +14,7 @@ from typing import Any
 
 from . import __version__
 from . import document as doc
-from .catalog import Component, Stack
+from .catalog import Component, Stack, check_catalog
 from .errors import EXIT_BLOCKED, EXIT_EXECUTION, EXIT_INPUT, Finding, WorkstationError, has_errors
 from .service import Plan, Service
 
@@ -34,6 +34,20 @@ def _confirm(question: str) -> None:
         answer = ""
     if answer.strip() != "yes":
         raise WorkstationError("aborted", "nothing was changed", EXIT_BLOCKED)
+
+
+def _check_catalog(args: argparse.Namespace) -> int:
+    result = check_catalog(args.paths)
+    lines = [
+        f"Checked {len(result.files)} file(s): {len(result.components)} component(s), {len(result.stacks)} stack(s)"
+    ]
+    lines += [f"ERROR {p}" for p in result.problems]
+    if result.root:
+        lines.append("Needs the root grant (users must add the source with --allow-root):")
+        lines += [f"  {cid}: {', '.join(needs)}" for cid, needs in sorted(result.root.items())]
+    lines.append("Catalog is valid." if result.ok else "Catalog is not valid.")
+    _emit(args, {**asdict(result), "ok": result.ok}, lines)
+    return 0 if result.ok else EXIT_INPUT
 
 
 def _source(args: argparse.Namespace, service: Service) -> int:
@@ -175,6 +189,8 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
 def _run(args: argparse.Namespace) -> int:
     if args.command == "profile" and args.action == "validate":
         return _profile(args, None)  # type: ignore[arg-type]  # works without a Debian system
+    if args.command == "check-catalog":
+        return _check_catalog(args)  # needs no state folder (decision 0042)
     service = Service(catalog_dirs=args.catalog)
     command = args.command
     if command == "profile":
@@ -316,6 +332,8 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("show").add_argument("name")
     actions.add_parser("delete").add_argument("name")
 
+    checker = sub.add_parser("check-catalog", help="validate catalog files for publishing (no state, no network)")
+    checker.add_argument("paths", nargs="+", type=Path, metavar="PATH", help="catalog file or folder")
     source = sub.add_parser("source", help="remote catalog sources (Git, pinned to a commit)")
     source_actions = source.add_subparsers(dest="action", required=True)
     add = source_actions.add_parser("add", help="add a catalog from a Git repository at a commit")

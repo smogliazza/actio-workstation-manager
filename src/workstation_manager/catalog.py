@@ -370,6 +370,73 @@ def load_catalog(extra_dirs: list[Path] | None = None, remote: list[RemoteSource
     return catalog
 
 
+MAX_SOURCE_FILES = 50  # limits for a remote source, checked by check_catalog too (decision 0040)
+MAX_SOURCE_FILE = 256 * 1024
+
+
+@dataclass
+class CheckResult:
+    files: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+    components: list[str] = field(default_factory=list)
+    stacks: list[str] = field(default_factory=list)
+    root: dict[str, list[str]] = field(default_factory=dict)  # needs the root grant (decision 0041)
+
+    @property
+    def ok(self) -> bool:
+        return not self.problems
+
+
+def check_catalog(paths: list[Path]) -> CheckResult:
+    """Validate catalog files or folders (their *.yaml) as a remote source would be loaded after the bundled catalog
+    (decision 0042). Collects every problem it can instead of stopping at the first; reads nothing else."""
+    result = CheckResult()
+    files: list[Path] = []
+    for path in paths:
+        if path.is_dir():
+            found = sorted(path.glob("*.yaml"))
+            if not found:
+                result.problems.append(f"{path}: no *.yaml files")
+            files += found
+        elif path.is_file():
+            files.append(path)
+        else:
+            result.problems.append(f"{path}: not found")
+    if len(files) > MAX_SOURCE_FILES:
+        result.problems.append(f"{len(files)} files: a catalog source may have at most {MAX_SOURCE_FILES}")
+    catalog = load_catalog()
+    bundled = set(catalog.components)
+    owners: dict[tuple[str, str], str] = {
+        (str(i.method), i.package): c.id for c in catalog.components.values() for i in c.install
+    }
+    for path in files:
+        result.files.append(str(path))
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            result.problems.append(f"{path}: {exc.strerror}")
+            continue
+        if len(raw) > MAX_SOURCE_FILE:
+            result.problems.append(f"{path}: larger than {MAX_SOURCE_FILE // 1024} KiB")
+            continue
+        before = (dict(catalog.components), dict(catalog.stacks), dict(owners))
+        try:
+            _add_file(catalog, owners, raw, str(path), str(path))
+        except WorkstationError as exc:
+            catalog.components, catalog.stacks = before[0], before[1]
+            owners.clear()
+            owners.update(before[2])
+            result.problems.append(exc.message)
+    try:
+        _check_references(catalog)
+    except WorkstationError as exc:
+        result.problems.append(exc.message)
+    result.components = sorted(set(catalog.components) - bundled)
+    result.stacks = sorted(s for s, stack in catalog.stacks.items() if s not in load_catalog().stacks)
+    result.root = {cid: needs for cid in result.components if (needs := root_needs(catalog.components[cid]))}
+    return result
+
+
 def _check_references(catalog: Catalog) -> None:
     known = set(catalog.components)
     for c in catalog.components.values():

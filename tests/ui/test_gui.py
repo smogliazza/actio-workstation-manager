@@ -76,6 +76,37 @@ def test_catalog_search_and_dependency_explanation(gui):
     sync_api.expect(details).to_contain_text("personal")
 
 
+def test_catalog_shows_remote_sources_and_refused_root_parts(gui, service):
+    """A catalog source recorded in state (as `workstation source add` leaves it), without the root grant."""
+    import hashlib
+
+    commit = "ab" * 20
+    text = (
+        "schema_version: 3\ncomponents:\n- id: cowsay\n  name: Cowsay\n  category: community\n  license: GPL-3.0-only\n"
+        "  platforms: [{distribution: ubuntu, releases: ['26.04']}]\n  install: [{method: apt, package: cowsay, "
+        "source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}]\n"
+    )
+    folder = service.home / "catalogs" / "community" / commit
+    folder.mkdir(parents=True)
+    (folder / "a.yaml").write_text(text)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    service.store.save_catalog_source(
+        "community", "https://example.org/c.git", commit, "catalog", False, {"a.yaml": digest}
+    )
+    service.reload_catalog()
+    page, _, _ = gui
+    page.reload()
+    tab(page, "Catalog")
+    page.get_by_label("Search components").fill("cowsay")
+    page.locator("[data-id=cowsay]").click()
+    details = page.get_by_label("Component details")
+    sync_api.expect(details).to_contain_text("catalog source: community@abababa")
+    sync_api.expect(details).to_contain_text("Plans refuse its root parts (apt package cowsay)")
+    page.get_by_text("Catalog sources: 1").click()
+    sync_api.expect(page.get_by_role("main")).to_contain_text("user only")
+    sync_api.expect(page.get_by_role("main")).to_contain_text("https://example.org/c.git")
+
+
 def test_compose_a_profile_with_settings_preview_and_save(gui, service):
     page, _, _ = gui
     sync_api.expect(page.get_by_role("heading", name="New profile")).to_be_visible()

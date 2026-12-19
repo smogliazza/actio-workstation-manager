@@ -161,6 +161,13 @@
           "title": "Required By",
           "type": "array"
         },
+        "root_refused": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Root Refused",
+          "type": "array"
+        },
         "source": {
           "title": "Source",
           "type": "string"
@@ -186,6 +193,7 @@
         "homepage",
         "supported",
         "source",
+        "root_refused",
         "install",
         "dependencies",
         "required_by",
@@ -1113,6 +1121,80 @@
       "title": "SettingOut",
       "type": "object"
     },
+    "SourceOut": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "title": "Added",
+          "type": "string"
+        },
+        "allow_root": {
+          "title": "Allow Root",
+          "type": "boolean"
+        },
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "files": {
+          "title": "Files",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "updated": {
+          "title": "Updated",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "commit",
+        "path",
+        "allow_root",
+        "files",
+        "added",
+        "updated"
+      ],
+      "title": "SourceOut",
+      "type": "object"
+    },
+    "SourcesOut": {
+      "additionalProperties": false,
+      "properties": {
+        "problems": {
+          "items": {
+            "$ref": "#/$defs/FindingOut"
+          },
+          "title": "Problems",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceOut"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "problems"
+      ],
+      "title": "SourcesOut",
+      "type": "object"
+    },
     "StackOut": {
       "additionalProperties": false,
       "properties": {
@@ -1325,6 +1407,14 @@
       },
       "response": {
         "$ref": "#/$defs/RunDetailOut"
+      }
+    },
+    "sources": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/SourcesOut"
       }
     }
   }

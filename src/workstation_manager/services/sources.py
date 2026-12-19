@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..catalog import (
+    MAX_SOURCE_FILE,
+    MAX_SOURCE_FILES,
     SOURCE_NAME,
     Catalog,
     Component,
@@ -30,8 +32,8 @@ COMMIT = re.compile(r"^[0-9a-f]{40}$")
 PATH = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 FILE = re.compile(r"^[A-Za-z0-9._-]{1,80}\.yaml$")
 HTTPS = re.compile(r"^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%+-]*$")  # no user:password@, no query
-MAX_FILES = 50
-MAX_FILE = 256 * 1024
+MAX_FILES = MAX_SOURCE_FILES
+MAX_FILE = MAX_SOURCE_FILE
 GIT = [
     "env",
     "GIT_CONFIG_NOSYSTEM=1",
