@@ -4,6 +4,7 @@
 # Usage: tests/e2e/upgrade.sh /path/to/repository
 # The previous release defaults to 0.2.0; for 0.1.1: OLD_REF=bfb5b5f OLD_VERSION=0.1.1 tests/e2e/upgrade.sh ...
 set -euo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it asks for sudo itself when needed." >&2; exit 1; }
 repo=$(cd "${1:?usage: upgrade.sh /path/to/repository}" && pwd)
 old_ref=${OLD_REF:-025b137}  # 0.2.0 (tag v0.2.0)
 old_version=${OLD_VERSION:-0.2.0}

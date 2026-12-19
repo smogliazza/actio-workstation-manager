@@ -6,6 +6,7 @@
 # apt-get --simulate parsing and removal even on images that already ship git, curl, jq and friends.
 # It fails, instead of passing vacuously, if nothing would be installed.
 set -euo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it asks for sudo itself when needed." >&2; exit 1; }
 repo=${1:?repository path}
 export PYTHONPATH="$repo/src"
 work=$(mktemp -d)

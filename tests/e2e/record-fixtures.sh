@@ -5,6 +5,7 @@
 # the VM user's name and home directory (getent), and no other personal data.
 # Usage: tests/e2e/record-fixtures.sh
 set -uo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your user, without sudo: it records what your user sees." >&2; exit 1; }
 out=$(mktemp -d)
 export LC_ALL=C
 rec() {  # rec NAME COMMAND...: stdout+stderr and exit code
