@@ -33,6 +33,7 @@ experimental, decision 0035). **0.5.0** (community catalogs) is in progress unde
 | 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | **Passed** 2026-12-19 on the pull request and `main` |
 | 0.5.0-a | Plan, decisions 0040–0042 | Pushed: `docs/0.5.0-plan` |
 | 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
+| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Pushed: `feat/0.5.0c-catalog-trust` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export

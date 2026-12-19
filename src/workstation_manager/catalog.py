@@ -362,6 +362,8 @@ def load_catalog(extra_dirs: list[Path] | None = None, remote: list[RemoteSource
                 Finding("catalog_source_invalid", f"catalog source {source.name} is disabled: {exc.message}")
             )
             continue
+        # The grant is part of the fingerprint: a plan made before it changed is refused (catalog_changed).
+        digest.update(f"{source.name}\0{source.commit}\0{int(source.allow_root)}".encode())
         for name in sorted(source.files):
             digest.update(bytes.fromhex(source.files[name]))
     catalog.fingerprint = digest.hexdigest()

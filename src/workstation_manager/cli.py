@@ -73,7 +73,9 @@ def _source(args: argparse.Namespace, service: Service) -> int:
 
 
 def _custom(source: str) -> str:
-    return "" if source == "bundled" else f"  (custom catalog: {source})"
+    if source == "bundled":
+        return ""
+    return f"  (catalog source {source[7:]})" if source.startswith("remote:") else f"  (custom catalog: {source})"
 
 
 def _plan_lines(plan: Plan) -> list[str]:
@@ -81,7 +83,7 @@ def _plan_lines(plan: Plan) -> list[str]:
     requested = {(o.method, o.package): o for o in plan.operations}
     for change in plan.changes:
         op = requested.get((change.method, change.package))
-        extra = "  (dependency)" if op is None else "" if op.source == "bundled" else f"  (custom catalog: {op.source})"
+        extra = "  (dependency)" if op is None else _custom(op.source)
         lines.append(f"  {change.action:8} {change.method:7} {change.package} {change.version}{extra}")
     if not plan.changes and not plan.blocked:
         lines.append("  nothing to install")
@@ -102,6 +104,11 @@ def _plan_lines(plan: Plan) -> list[str]:
             else f"{label} packages run their maintainer scripts as root."
             for label in plan.privileged
         ]  # fmt: skip
+        remote: dict[str, list[str]] = {}
+        for op in plan.operations:
+            if op.source.startswith("remote:"):
+                remote.setdefault(op.source[7:], []).append(f"{op.method} {op.package}")
+        lines += [f"From catalog source {name}: {', '.join(items)}" for name, items in sorted(remote.items())]
         lines.append(f"Plan id: {plan.plan_id}   apply with: workstation apply {plan.plan_id}")
     return lines
 

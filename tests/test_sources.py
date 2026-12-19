@@ -236,3 +236,94 @@ def test_cli_add_list_update_remove(svc, repo, monkeypatch, capsys):
     assert svc.catalog_sources() == [] and "calc" not in svc.catalog.components
     assert not (svc.home / "catalogs" / "community").exists()
     assert cli.main(["source", "remove", "community"]) == 2
+
+
+# --- Trust (decision 0041) ---
+
+
+def test_root_installs_need_the_grant_in_the_plan(svc, repo, system):
+    system.available["cowsay"] = "3.0-1"
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("cowsay", "apt") + component("calc")})
+    pending = svc.prepare_source("community", str(repo.path), commit)
+    assert pending.root == {"cowsay": ["apt package cowsay"]} and pending.refused == ["cowsay"]
+    svc.save_source(pending)
+    svc.create_profile("p", [], ["cowsay"])
+    plan = svc.build_plan("p")
+    (finding,) = [f for f in plan.findings if f.code == "catalog_not_trusted_for_root"]
+    assert plan.blocked and f"community@{commit[:7]}" in finding.message and not plan.operations
+    svc.create_profile("q", [], ["calc"])  # user scope only: allowed
+    assert not [f for f in svc.build_plan("q").findings if f.code == "catalog_not_trusted_for_root"]
+    svc.save_source(svc.prepare_source("community", str(repo.path), commit, allow_root=True))
+    granted = svc.build_plan("p")
+    assert not granted.blocked and [(o.package, o.source) for o in granted.operations] == [
+        ("cowsay", f"remote:community@{commit[:7]}")
+    ]
+
+
+def test_dependencies_on_trusted_catalogs_are_allowed(svc, repo, system):
+    """A user-only component may depend on bundled software: that software is trusted on its own."""
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("calc", extra="  dependencies: [git]\n")})
+    add(svc, repo, commit)
+    svc.create_profile("p", [], ["calc"])
+    plan = svc.build_plan("p")
+    assert not plan.blocked and [o.package for o in plan.operations] == ["git"]
+
+
+def test_the_executor_refuses_root_from_a_source_without_the_grant(svc, repo, system, monkeypatch):
+    """Even a plan that got past planning is refused at apply (second barrier)."""
+    system.available["cowsay"] = "3.0-1"
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("cowsay", "apt")})
+    add(svc, repo, commit, allow_root=True)
+    svc.create_profile("p", [], ["cowsay"])
+    plan = svc.build_plan("p")
+    assert not plan.blocked
+    svc.save_source(svc.prepare_source("community", str(repo.path), commit, allow_root=False))
+    from workstation_manager.services import execution
+
+    monkeypatch.setattr(execution, "load_plan", lambda ctx, plan_id, snap: plan)
+    with pytest.raises(WorkstationError) as caught:
+        svc.apply(plan.plan_id)
+    assert caught.value.code == "catalog_not_trusted_for_root" and system.streamed == []
+    assert svc.store.history(10) == []
+
+
+def test_changing_the_grant_invalidates_saved_plans(svc, repo, system):
+    system.available["cowsay"] = "3.0-1"
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("cowsay", "apt")})
+    add(svc, repo, commit, allow_root=True)
+    svc.create_profile("p", [], ["cowsay"])
+    plan = svc.build_plan("p")
+    before = svc.catalog.fingerprint
+    svc.save_source(svc.prepare_source("community", str(repo.path), commit, allow_root=False))
+    assert svc.catalog.fingerprint != before
+    with pytest.raises(WorkstationError) as caught:
+        svc.apply(plan.plan_id)
+    assert caught.value.code == "catalog_changed" and system.streamed == []
+
+
+def test_root_modules_match_the_privileged_configuration_modules(svc):
+    from workstation_manager.catalog import ROOT_MODULES
+
+    assert {m.name for m in svc.context.modules.values() if m.privileged} == ROOT_MODULES
+
+
+def test_plan_output_names_the_catalog_source(svc, repo, system, run_cli):
+    system.available["cowsay"] = "3.0-1"
+    commit = repo.commit({"catalog/a.yaml": HEADER + component("cowsay", "apt")})
+    add(svc, repo, commit, allow_root=True)
+    svc.create_profile("p", [], ["cowsay"])
+    code, out = run_cli("plan", "p")
+    assert code == 0
+    assert f"(catalog source community@{commit[:7]})" in out
+    assert f"From catalog source community@{commit[:7]}: apt cowsay" in out
+
+
+@pytest.fixture
+def run_cli(svc, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "Service", lambda **kwargs: svc)
+
+    def invoke(*argv):
+        code = cli.main(list(argv))
+        return code, capsys.readouterr().out
+
+    return invoke
