@@ -59,6 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # released tags and commits, for the upgrade tests
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
@@ -99,6 +100,13 @@ jobs:
             "$RUNNER_TEMP/wheel/bin/workstation" profile validate "$example"
           done
           "$RUNNER_TEMP/wheel/bin/workstation" check-catalog "$GITHUB_WORKSPACE/examples/catalog-source/catalog"
+      - name: Install, upgrade and uninstall through pipx, from older releases
+        shell: bash
+        run: |
+          python -m pip install pipx
+          for old in v0.1.1 v0.3.0 v0.5.0 ae992d5; do  # ae992d5: 0.6.0, merged without a tag
+            tests/e2e/lifecycle.sh "$GITHUB_WORKSPACE" dist/*.whl "$old"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
