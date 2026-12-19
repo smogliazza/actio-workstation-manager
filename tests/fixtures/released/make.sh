@@ -6,7 +6,12 @@ set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 out="$repo/tests/fixtures/released"
 work=$(mktemp -d)
-trap 'for d in "$work"/src-*; do git -C "$repo" worktree remove --force "$d" 2>/dev/null || true; done; rm -rf "$work"' EXIT
+cleanup() {
+    local dir
+    for dir in "$work"/src-*; do git -C "$repo" worktree remove --force "$dir" 2>/dev/null || true; done
+    rm -rf "$work"
+}
+trap cleanup EXIT
 python=${PYTHON:-python3}
 # Version -> commit. 0.6.0 was merged without a tag (pull request #16).
 versions=("0.1.1 v0.1.1" "0.2.0 v0.2.0" "0.3.0 v0.3.0" "0.4.0 v0.4.0" "0.5.0 v0.5.0" "0.6.0 ae992d5")
@@ -46,5 +51,5 @@ with open(sys.argv[2], "w") as out:
     for line in db.iterdump():
         out.write(line + "\n")
 PY
-    echo "$version: $(ls "$target" | tr '\n' ' ')"
+    echo "$version: written"
 done
