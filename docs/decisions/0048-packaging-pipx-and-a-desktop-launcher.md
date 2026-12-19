@@ -12,8 +12,9 @@ maintenance story that 1.0 does not need, and a Flatpak or snap sandbox would pr
 - The supported installation for 1.0 is **pipx** (`pipx install workstation-manager` from a wheel or the
   repository); the README leads with it. `python3 -m workstation_manager` keeps working from a checkout.
 - The "desktop path" is a **launcher**: `workstation desktop install` writes
-  `~/.local/share/applications/workstation-manager.desktop` (mode 0644) that runs `workstation gui` through the
-  absolute path of the current executable; `workstation desktop remove` deletes it. Nothing is written outside the
+  `~/.local/share/applications/workstation-manager.desktop` (mode 0600, written atomically) that runs
+  `workstation gui` in a terminal (so the link and Ctrl+C are visible) through the absolute path of the current
+  executable; an existing file it did not write is left alone; `workstation desktop remove` deletes it. Nothing is written outside the
   user's home, nothing runs as root.
 - deb, snap and Flatpak packages are reconsidered after 1.0.
 
