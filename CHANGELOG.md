@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.8.0 - unreleased (release candidate; exit gate: CI on the pull request, decision 0047)
+## Unreleased (1.0 quality gate)
+- test: `tests/e2e/quality-gate.sh` runs every real-system check of the 1.0 quality gate on two VMs and packs the
+  logs; `tests/e2e/sources-online.sh` checks a GitHub catalog source (root grant, provenance, tampered copy);
+  `upgrade.sh` accepts an older release with the current database version. Step-by-step guide:
+  docs/project/verification/1.0-quality-gate-run.md.
+- ci: the pipx lifecycle step removes write permission from the runner's Python folders (pipx refused to trust
+  them).
+
+## 0.8.0 - 2026-12-19 (pull request #18; release candidate)
 - docs: decision 0049, feature freeze until 1.0 and the supported scope (Flatpak and mise stay experimental, outside
   the 1.0 promise); README "Supported scope"; known issues list; 1.0 acceptance map of the brief's 16 criteria;
   security review addendum (no new findings).
@@ -9,7 +17,7 @@
 - test: install, upgrade and uninstall through pipx (`tests/e2e/lifecycle.sh`), in CI from 0.1.1, 0.3.0, 0.5.0 and
   0.6.0.
 
-## 0.7.0 - unreleased (exit gate: CI on the pull request, decision 0047)
+## 0.7.0 - 2026-12-19 (pull request #17)
 - docs: decision 0047 (one branch and pull request per milestone; real-system checks gathered in one 1.0 quality
   gate, docs/project/verification/1.0-quality-gate.md), decision 0048 (pipx and a desktop launcher). The platform
   matrix moves into the 1.0 quality gate; 0.8.0 is the release candidate.
