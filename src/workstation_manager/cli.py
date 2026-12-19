@@ -146,14 +146,28 @@ def _plan_lines(plan: Plan) -> list[str]:
 
 def _report(args: argparse.Namespace, service: Service, profile: doc.Profile) -> int:
     selection, rows = service.preview(profile)
-    data = {"components": rows, "findings": [asdict(f) for f in selection.findings]}
+    compatibility = service.compatibility(profile)
+    data = {
+        "components": rows,
+        "findings": [asdict(f) for f in selection.findings],
+        "compatibility": [asdict(c) for c in compatibility],
+    }
     lines = [f"Profile: {profile.metadata.name}"]
     if profile.metadata.description:
         lines.append(profile.metadata.description)
     lines += [f"  {r['component']:20} {r['method']:7} {r['status']:9} {r['installed']}" for r in rows]
+    if problems := [c for c in compatibility if c.kind not in ("ok", "deferred")]:
+        lines.append("Compatibility with this machine:")
+        lines += [f"  {c.component:20} {c.kind:21} {c.detail}" for c in problems]
     lines += _findings(selection.findings)
     _emit(args, data, lines)
     return EXIT_BLOCKED if has_errors(selection.findings) else 0
+
+
+def _profile_arg(service: Service, value: str) -> doc.Profile:
+    """An existing file is read as a profile document; anything else is a saved profile name."""
+    path = Path(value)
+    return doc.read_profile(path) if path.is_file() else service.get_profile(value)
 
 
 def _profile(args: argparse.Namespace, service: Service) -> int:
@@ -164,11 +178,21 @@ def _profile(args: argparse.Namespace, service: Service) -> int:
     elif action == "inspect":
         return _report(args, service, doc.read_profile(args.file))
     elif action == "import":
-        profile = doc.read_profile(args.file)
+        profile, left = service.select_profile(
+            doc.read_profile(args.file), args.only, args.exclude, args.without_settings, args.drop_incompatible
+        )
         code = _report(args, service, profile)
+        if left:
+            print("Left out:\n" + "\n".join(f"  {what}: {why}" for what, why in left), file=sys.stderr)
         name = service.save_profile(profile, args.name, args.replace)
         print(f"Saved as {name!r}. The system was not changed.", file=sys.stderr)
         return code
+    elif action == "compare":
+        left_profile, right_profile = _profile_arg(service, args.left), _profile_arg(service, args.right)
+        differences = service.compare(left_profile, right_profile)
+        lines = [f"  {d.where}: {d.left} -> {d.right}" for d in differences]
+        _emit(args, [asdict(d) for d in differences], ["Intent differs:", *lines] if lines else ["Same intent."])
+        return EXIT_BLOCKED if differences else 0
     elif action == "export":
         profile, omitted = service.export_with_omissions(args.name, not args.no_resolution, args.include_personal)
         if flagged := doc.sensitive_findings(profile):
@@ -345,6 +369,19 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "import":
             p.add_argument("--name")
             p.add_argument("--replace", action="store_true")
+            p.add_argument(
+                "--only", type=_ids, action="extend", default=[], help="stacks or components to keep (comma-separated)"
+            )
+            p.add_argument(
+                "--exclude", type=_ids, action="extend", default=[], help="stacks or components to leave out"
+            )
+            p.add_argument("--without-settings", action="store_true", help="leave out every setting")
+            p.add_argument(
+                "--drop-incompatible", action="store_true", help="leave out what cannot be installed on this machine"
+            )
+    compare = actions.add_parser("compare", help="compare the intent of two profiles (saved names or files)")
+    compare.add_argument("left")
+    compare.add_argument("right")
     export = actions.add_parser("export")
     export.add_argument("name")
     export.add_argument("-o", "--output", type=Path, required=True, help=".yaml or .json")

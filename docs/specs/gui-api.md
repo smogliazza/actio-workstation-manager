@@ -27,8 +27,9 @@ maps each action to its two models), generated from `src/workstation_manager/api
 | `create` | Save a profile from stacks, optional members and components | local state |
 | `capture_proposal` | What capture would save (components, proposed stacks, settings masked, notes); saves nothing (decision 0043) | — |
 | `capture` | Save what `capture_proposal` shows for the same request | local state |
-| `inspect` | Preview a pasted document: per component status, version, source and why it is there | — |
-| `import` | Same as `inspect`, then save it | local state |
+| `inspect` | Preview a pasted document: per component status, version, source, why it is there, and its compatibility class; with the selective import options, what an import would save (decision 0044) | — |
+| `import` | Same as `inspect`, then save it; `left_out` says what the options left out and why | local state |
+| `compare` | Differences in intent between a saved profile (`name`) and a document; personal and secret values show only "(set)" | — |
 | `export` | A saved profile as YAML or JSON text, with what was left out (personal or secret) | — |
 | `plan` | Build and store a plan; includes `apply_command` to run in a terminal | stored plan |
 | `diff` | Drift findings | — |

@@ -24,6 +24,7 @@ from .services import (
     drift,
     execution,
     inspection,
+    migration,
     planning,
     profiles,
     runs,
@@ -142,6 +143,22 @@ class Service:
     # -- inspection, capture, drift and diagnostics
     def inspect(self) -> dict[str, Any]:
         return inspection.machine(self.context)
+
+    def compatibility(self, profile: doc.Profile) -> list[migration.Compatibility]:
+        return migration.report(self.context, profile)
+
+    def select_profile(
+        self,
+        profile: doc.Profile,
+        only: list[str] | None = None,
+        exclude: list[str] | None = None,
+        without_settings: bool = False,
+        drop_incompatible: bool = False,
+    ) -> tuple[doc.Profile, list[tuple[str, str]]]:
+        return migration.select(self.context, profile, only, exclude, without_settings, drop_incompatible)
+
+    def compare(self, left: doc.Profile, right: doc.Profile) -> list[migration.Difference]:
+        return migration.compare(self.context, left, right)
 
     def capture_proposal(
         self, name: str, include: list[str], with_personal: bool = False, stacks: bool = True

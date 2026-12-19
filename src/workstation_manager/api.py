@@ -66,6 +66,19 @@ class DocumentRequest(Request):
     format: Format = "yaml"
 
 
+class ImportRequest(DocumentRequest):
+    """Selective import (decision 0044); with no options the whole profile is imported."""
+
+    only: Ids = []
+    exclude: Ids = []
+    without_settings: bool = False
+    drop_incompatible: bool = False
+
+
+class CompareRequest(DocumentRequest):
+    name: Name  # a saved profile, compared with the document in `text`
+
+
 class SaveRequest(Request):
     document: dict[str, Any]  # profile format 2, as profile_get returns it (schemas/profile-v2.schema.json)
     replace: bool = False
@@ -215,11 +228,37 @@ class PreviewRow(Model):
     reason: str  # why it is installed: selected, a stack member, or needed by another component
 
 
+class CompatibilityOut(Model):
+    component: str
+    kind: str  # ok | deferred | unchecked | unknown | not_listed | method_unavailable | package_unavailable
+    #            | version_unsatisfiable | settings_unsupported | settings_invalid
+    detail: str
+    reason: str
+
+
+class LeftOut(Model):
+    what: str
+    why: str
+
+
 class PreviewOut(Model):
     name: str
     components: list[PreviewRow]
     findings: list[FindingOut]
+    compatibility: list[CompatibilityOut]
+    left_out: list[LeftOut] = []
     saved: str | None = None
+
+
+class DifferenceOut(Model):
+    where: str
+    left: str  # the saved profile; personal and secret values show only "(set)"
+    right: str  # the document
+
+
+class CompareOut(Model):
+    same: bool
+    differences: list[DifferenceOut]
 
 
 class ExportOut(Model):
@@ -430,23 +469,40 @@ def capture(service: Service, request: CaptureRequest) -> SavedOut:
     return SavedOut(saved=service.save_proposal(_proposal(service, request)))
 
 
-def _preview(service: Service, profile: doc.Profile) -> PreviewOut:
+def _preview(service: Service, profile: doc.Profile, left: list[tuple[str, str]] | None = None) -> PreviewOut:
     selection, rows = service.preview(profile)
     return PreviewOut(
         name=profile.metadata.name,
         components=[PreviewRow(**row) for row in rows],
         findings=_findings(selection.findings),
+        compatibility=[CompatibilityOut(**asdict(c)) for c in service.compatibility(profile)],
+        left_out=[LeftOut(what=what, why=why) for what, why in left or []],
     )
 
 
-def inspect(service: Service, request: DocumentRequest) -> PreviewOut:
-    return _preview(service, doc.parse_profile(request.text.encode(), request.format))
-
-
-def import_(service: Service, request: DocumentRequest) -> PreviewOut:
+def _selected(service: Service, request: ImportRequest) -> tuple[doc.Profile, list[tuple[str, str]]]:
     profile = doc.parse_profile(request.text.encode(), request.format)
-    result = _preview(service, profile)
+    return service.select_profile(
+        profile, request.only, request.exclude, request.without_settings, request.drop_incompatible
+    )
+
+
+def inspect(service: Service, request: ImportRequest) -> PreviewOut:
+    """What an import with these options would save; saves nothing."""
+    return _preview(service, *_selected(service, request))
+
+
+def import_(service: Service, request: ImportRequest) -> PreviewOut:
+    profile, left = _selected(service, request)
+    result = _preview(service, profile, left)
     return result.model_copy(update={"saved": service.save_profile(profile)})
+
+
+def compare(service: Service, request: CompareRequest) -> CompareOut:
+    differences = service.compare(
+        service.get_profile(request.name), doc.parse_profile(request.text.encode(), request.format)
+    )
+    return CompareOut(same=not differences, differences=[DifferenceOut(**asdict(d)) for d in differences])
 
 
 def export(service: Service, request: ExportRequest) -> ExportOut:
@@ -498,8 +554,9 @@ ACTIONS: dict[str, tuple[type[Request], type[Model], Callable[[Service, Any], Mo
     "create": (CreateRequest, SavedOut, create),
     "capture_proposal": (CaptureRequest, ProposalOut, capture_proposal),
     "capture": (CaptureRequest, SavedOut, capture),
-    "inspect": (DocumentRequest, PreviewOut, inspect),
-    "import": (DocumentRequest, PreviewOut, import_),
+    "inspect": (ImportRequest, PreviewOut, inspect),
+    "import": (ImportRequest, PreviewOut, import_),
+    "compare": (CompareRequest, CompareOut, compare),
     "export": (ExportRequest, ExportOut, export),
     "plan": (NameRequest, PlanOut, plan),
     "diff": (NameRequest, FindingsOut, diff),

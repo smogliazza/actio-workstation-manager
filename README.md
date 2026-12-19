@@ -31,7 +31,8 @@ Run it as your user. It asks for sudo only to execute APT operations.
 ## Move a configuration to another machine
     workstation profile export dev -o dev.yaml      # or dev.json
     workstation profile inspect dev.yaml            # on the other machine
-    workstation profile import dev.yaml             # saves it; changes nothing
+    workstation profile import dev.yaml             # saves it; changes nothing (--exclude, --drop-incompatible…)
+    workstation profile compare dev dev.yaml        # same intent? (exit 0) or the differences (exit 3)
     workstation plan dev
 
 Your Git name and e-mail stay out of the file unless you add `--include-personal`.

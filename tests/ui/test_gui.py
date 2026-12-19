@@ -258,3 +258,25 @@ def test_capture_shows_a_proposal_before_saving(gui, service, system):
     review.get_by_role("button", name="Save this profile").click()
     sync_api.expect(page.get_by_role("status")).to_contain_text("Saved “captured”")
     assert service.get_profile("captured").stacks[0].id == "cli-essentials"
+
+
+def test_import_with_options_and_compare(gui, service):
+    service.create_profile("mine", [], ["git"])
+    page, _, _ = gui
+    tab(page, "Import / Export")
+    main = page.get_by_role("main")
+    text = (
+        "schema_version: 2\nkind: profile\nmetadata: {name: other}\n"
+        "target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}\n"
+        "components: [{id: git}, {id: fish}]\n"
+    )
+    main.get_by_label("Profile text").fill(text)
+    main.get_by_role("button", name="Compare with the selected profile").click()
+    sync_api.expect(main).to_contain_text("component fish")
+    main.get_by_role("button", name="Preview").click()
+    sync_api.expect(main).to_contain_text("package_unavailable")
+    main.get_by_label("leave out what this machine cannot install").check()
+    main.get_by_role("button", name="Import", exact=True).click()
+    sync_api.expect(main).to_contain_text("Left out")
+    sync_api.expect(page.get_by_role("status")).to_contain_text("Saved “other”")
+    assert [c.id for c in service.get_profile("other").components] == ["git"]

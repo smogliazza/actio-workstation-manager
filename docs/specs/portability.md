@@ -92,6 +92,26 @@ not applied because this build has no module for them (`configuration_unavailabl
 
 Then `plan NAME` produces a plan and `apply PLAN_ID` executes it after confirmation.
 
+**Compatibility report (0.6.0, decision 0044).** `profile inspect` and `profile import` also print, for every
+component the profile would install here, a class: `ok`, `deferred` (its install mechanism is installed first by the
+same plan), `unchecked` (the source could not be queried), `unknown` (stack or component not in the loaded catalogs),
+`not_listed` (release or architecture), `method_unavailable`, `package_unavailable`, `version_unsatisfiable`,
+`settings_unsupported` or `settings_invalid`, with the reason it is in the selection. `--json` adds `compatibility`.
+
+**Selective import.** `profile import FILE` accepts `--only ID[,ID]` (stacks or components to keep; a stack member
+named alone becomes a listed component), `--exclude ID[,ID]` (a stack, a component, or a stack member, which is
+excluded from its stack; a required member cannot be excluded by hand: leave out its stack), `--without-settings`
+and `--drop-incompatible` (leaves out everything in the incompatible classes, the components that depend on them,
+and invalid or unsupported settings; a stack whose required member is left out is replaced by its other members).
+What was left out is printed with its reason; the resolution snapshot keeps only the imported components. Unknown ids
+are never mapped to other ids.
+
+**Comparison.** `profile compare A B` compares two profiles (an existing file is read; any other argument is a saved
+profile name) by intent: target, preferences, stacks (version, include, exclude), components (method, with the
+catalog default filled in; version constraint) and parameters. Metadata and resolution snapshots are ignored.
+Personal and secret values, and values of parameters the catalog does not declare, are compared but shown as
+"(set)". Exit 0 when the intent is the same, 3 when it differs.
+
 ## 7. Export
 - Built field by field from an allowlist, never by dumping database rows or the environment.
 - Never includes host name, user name, paths, IDs, history, environment variables or credentials.
