@@ -92,3 +92,12 @@ def run(service, monkeypatch, capsys):
         return code, out, err
 
     return invoke
+
+
+@pytest.fixture(autouse=True)
+def private_home(request, tmp_path_factory, monkeypatch):
+    """Modules that write files in the user's home (default-editor) must never touch the real one in tests. The
+    browser tests keep HOME: Playwright finds its browsers there, and they apply nothing."""
+    if "tests/ui/" not in str(request.node.path).replace("\\", "/"):
+        home = tmp_path_factory.mktemp("user-home")
+        monkeypatch.setenv("HOME", str(home))

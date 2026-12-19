@@ -111,7 +111,8 @@
         "module": {
           "enum": [
             "git-config",
-            "login-shell"
+            "login-shell",
+            "default-editor"
           ],
           "title": "Module",
           "type": "string"

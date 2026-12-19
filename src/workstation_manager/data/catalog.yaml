@@ -208,6 +208,11 @@ components:
   install:
   - {method: apt, package: vim,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: default-editor
+    parameters:
+    - {name: default_editor, type: boolean, scope: user, sensitivity: public,
+       description: Make it your default editor (Git core.editor and sensible-editor)}
 - id: neovim
   name: Neovim
   category: editors
@@ -217,6 +222,27 @@ components:
   install:
   - {method: apt, package: neovim,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: default-editor
+    parameters:
+    - {name: default_editor, type: boolean, scope: user, sensitivity: public,
+       description: Make it your default editor (Git core.editor and sensible-editor)}
+- id: nano
+  name: GNU nano
+  category: editors
+  license: GPL-3.0-or-later
+  homepage: https://www.nano-editor.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: nano,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: default-editor
+    parameters:
+    - {name: default_editor, type: boolean, scope: user, sensitivity: public,
+       description: Make it your default editor (Git core.editor and sensible-editor)}
 - id: vscode
   name: Visual Studio Code
   category: editors

@@ -334,9 +334,16 @@ def test_drift_reports_changed_and_no_longer_requested_settings(svc, git):
 # -- the module contract, for every module
 
 
+def editor_home() -> Path:
+    import tempfile
+
+    return Path(tempfile.mkdtemp(prefix="wm-editor-"))
+
+
 def modules() -> list[tuple[str, ConfigModule, Component, str, object]]:
     from test_modules import World
 
+    from workstation_manager.modules.editor import DefaultEditorModule
     from workstation_manager.modules.git import GitConfigModule
     from workstation_manager.modules.shell import LoginShellModule
 
@@ -346,6 +353,13 @@ def modules() -> list[tuple[str, ConfigModule, Component, str, object]]:
         ("fake", FakeModule("git-config"), catalog.components["git"], "default_branch", "main"),
         ("git-config", GitConfigModule(World()), catalog.components["git"], "aliases", {"st": "status"}),
         ("login-shell", LoginShellModule(World(), shells), catalog.components["zsh"], "login_shell", True),
+        (
+            "default-editor",
+            DefaultEditorModule(World(), editor_home()),
+            catalog.components["vim"],
+            "default_editor",
+            True,
+        ),
     ]
 
 

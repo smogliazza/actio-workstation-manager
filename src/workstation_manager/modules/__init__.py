@@ -60,8 +60,9 @@ def shown(value: str | None, sensitivity: str) -> str:
 
 
 def all_modules(runner: Runner) -> dict[str, ConfigModule]:
+    from .editor import DefaultEditorModule
     from .git import GitConfigModule
     from .shell import LoginShellModule
 
-    modules: list[ConfigModule] = [GitConfigModule(runner), LoginShellModule(runner)]
+    modules: list[ConfigModule] = [GitConfigModule(runner), LoginShellModule(runner), DefaultEditorModule(runner)]
     return {m.name: m for m in modules}

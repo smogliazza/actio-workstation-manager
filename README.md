@@ -50,7 +50,8 @@ components:
     parameters: {login_shell: true}       # changed with sudo usermod
 ```
 
-The plan shows each setting with its current and new value. `workstation remove zsh` puts your previous login
+Editors (vim, neovim, nano) take `default_editor: true`, which sets Git's `core.editor` and the editor
+`sensible-editor` uses (`~/.selected_editor`, other lines kept). The plan shows each setting with its current and new value. `workstation remove zsh` puts your previous login
 shell back first; `workstation remove git` restores Git settings and keeps Git if it was there before. A setting you
 changed yourself since is left alone.
 
