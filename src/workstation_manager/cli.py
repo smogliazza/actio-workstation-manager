@@ -36,6 +36,42 @@ def _confirm(question: str) -> None:
         raise WorkstationError("aborted", "nothing was changed", EXIT_BLOCKED)
 
 
+def _source(args: argparse.Namespace, service: Service) -> int:
+    """Remote catalog sources (decisions 0040, 0041). Adding, updating and granting root always ask first."""
+    action = args.action
+    if action == "list":
+        rows = service.catalog_sources()
+        lines = [
+            f"{r['name']:16} {r['commit'][:12]}  {'root allowed' if r['allow_root'] else 'user only':12}  "
+            f"{len(r['files'])} file(s)  updated {r['updated']}\n{'':16} {r['url']} ({r['path']}/)"
+            for r in rows
+        ] or ["No catalog sources. Add one with: workstation source add NAME URL --commit SHA"]
+        lines += [f"WARNING [{p.code}] {p.message}" for p in service.catalog.problems]
+        _emit(args, rows, lines)
+        return 0
+    if action == "remove":
+        _confirm(f"Forget catalog source {args.name!r}? Installed software is not removed.")
+        service.remove_source(args.name)
+        print("Source removed.")
+        return 0
+    if action == "update":
+        existing = {r["name"]: r for r in service.catalog_sources()}.get(args.name)
+        if existing is None:
+            raise WorkstationError("source_unknown", f"no catalog source named {args.name!r}")
+        grant = True if args.allow_root else False if args.revoke_root else None
+        pending = service.prepare_source(args.name, existing["url"], args.commit, existing["path"], grant)
+    else:
+        if args.name in {r["name"] for r in service.catalog_sources()}:
+            raise WorkstationError("source_exists", f"{args.name!r} exists; use 'workstation source update'")
+        pending = service.prepare_source(args.name, args.url, args.commit, args.path, args.allow_root)
+    print("\n".join(pending.summary()))
+    print("Catalogs contain no commands: components name packages from your configured sources, shown in every plan.")
+    _confirm("Use this catalog source?")
+    service.save_source(pending)
+    print("Saved. Nothing was installed; plan a profile to use its components.")
+    return 0
+
+
 def _custom(source: str) -> str:
     return "" if source == "bundled" else f"  (custom catalog: {source})"
 
@@ -158,6 +194,8 @@ def _run(args: argparse.Namespace) -> int:
                 for c in sorted(catalog.components.values(), key=lambda c: (c.category, c.id))
             ]
             _emit(args, data, lines)
+    elif command == "source":
+        return _source(args, service)
     elif command == "plan":
         plan = service.build_plan(args.name)
         _emit(args, plan.to_dict(), _plan_lines(plan))
@@ -271,6 +309,22 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("show").add_argument("name")
     actions.add_parser("delete").add_argument("name")
 
+    source = sub.add_parser("source", help="remote catalog sources (Git, pinned to a commit)")
+    source_actions = source.add_subparsers(dest="action", required=True)
+    add = source_actions.add_parser("add", help="add a catalog from a Git repository at a commit")
+    add.add_argument("name")
+    add.add_argument("url", help="https://… or an absolute path")
+    add.add_argument("--commit", required=True, help="full 40-character commit id")
+    add.add_argument("--path", default="catalog", help="folder with the catalog files (default: catalog)")
+    add.add_argument("--allow-root", action="store_true", help="allow its APT packages and root settings")
+    update = source_actions.add_parser("update", help="move a source to another commit (shows what changes)")
+    update.add_argument("name")
+    update.add_argument("--commit", required=True)
+    grant = update.add_mutually_exclusive_group()
+    grant.add_argument("--allow-root", action="store_true")
+    grant.add_argument("--revoke-root", action="store_true")
+    source_actions.add_parser("list")
+    source_actions.add_parser("remove").add_argument("name")
     sub.add_parser("plan", help="show what would change").add_argument("name")
     sub.add_parser("apply", help="execute an approved plan").add_argument("plan_id")
     sub.add_parser("remove", help="remove a component we installed").add_argument("component")

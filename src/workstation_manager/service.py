@@ -17,7 +17,7 @@ from .adapters.mise import MiseAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
 from .modules import ConfigModule, all_modules
-from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, runs, settings
+from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, runs, settings, sources
 from .store import Store, default_home
 from .system import Platform, Runner, SystemRunner, detect_platform
 
@@ -37,10 +37,11 @@ class Service:
         runner = runner or SystemRunner()
         platform = platform or detect_platform(runner)
         custom = home / "catalog"
-        catalog = load_catalog(([custom] if custom.is_dir() else []) + (catalog_dirs or []))
+        local = ([custom] if custom.is_dir() else []) + (catalog_dirs or [])
+        catalog = load_catalog(local, sources.recorded_in(store, home))
         adapters: list[Adapter] = [AptAdapter(runner), FlatpakAdapter(runner), MiseAdapter(runner)]
         modules = all_modules(runner)
-        self.context = Context(home, store, runner, platform, catalog, {a.method: a for a in adapters}, modules)
+        self.context = Context(home, store, runner, platform, catalog, {a.method: a for a in adapters}, modules, local)
 
     @property
     def home(self) -> Path:
@@ -147,6 +148,25 @@ class Service:
 
     def report(self, findings: list[Finding]) -> str:
         return diagnostics.report(self.context, findings)
+
+    def catalog_sources(self) -> list[dict[str, Any]]:
+        return self.store.catalog_sources()
+
+    def prepare_source(
+        self, name: str, url: str, commit: str, path: str = "catalog", allow_root: bool | None = None
+    ) -> sources.Pending:
+        return sources.prepare(self.context, name, url, commit, path, allow_root)
+
+    def save_source(self, pending: sources.Pending) -> None:
+        sources.save(self.context, pending)
+        self.reload_catalog()
+
+    def remove_source(self, name: str) -> None:
+        sources.remove(self.context, name)
+        self.reload_catalog()
+
+    def reload_catalog(self) -> None:
+        self.context.catalog = load_catalog(self.context.catalog_dirs, sources.recorded(self.context))
 
     def doctor(self) -> list[Finding]:
         return diagnostics.doctor(self.context)

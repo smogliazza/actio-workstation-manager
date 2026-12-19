@@ -227,15 +227,119 @@ def catalog_schema() -> dict[str, Any]:
     }
 
 
+# Configuration modules that change the system as root (the login shell, through sudo usermod).
+ROOT_MODULES = frozenset({"login-shell"})
+SOURCE_NAME = r"^[a-z][a-z0-9-]{0,30}$"
+
+
+def root_needs(component: Component) -> list[str]:
+    """What in a component runs as root: its root installs and settings (decision 0041)."""
+    needs = [f"{i.method} package {i.package}" for i in component.install if i.privileges == "root"]
+    if component.configuration and component.configuration.module in ROOT_MODULES:
+        needs.append(f"{component.configuration.module} settings")
+    return needs
+
+
+@dataclass(frozen=True)
+class RemoteSource:
+    """A remote catalog source as recorded in local state (decision 0040)."""
+
+    name: str
+    commit: str
+    allow_root: bool
+    directory: Path  # the copied files: <state>/catalogs/<name>/<commit>
+    files: dict[str, str]  # file name -> SHA-256 recorded when the source was added or updated
+
+    @property
+    def label(self) -> str:
+        return f"remote:{self.name}@{self.commit[:7]}"
+
+
 @dataclass
 class Catalog:
     components: dict[str, Component] = field(default_factory=dict)
     stacks: dict[str, Stack] = field(default_factory=dict)
-    sources: dict[str, str] = field(default_factory=dict)  # component id -> file, for custom entries
+    sources: dict[str, str] = field(default_factory=dict)  # component id -> file or remote label, for non-bundled
     fingerprint: str = ""  # digest of every loaded catalog file, in load order
+    user_only: set[str] = field(default_factory=set)  # components from remote sources without the root grant
+    problems: list[Finding] = field(default_factory=list)  # remote sources that could not be loaded
 
 
-def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
+def _add_file(
+    catalog: Catalog, owners: dict[tuple[str, str], str], raw: bytes, where: str, source: str | None
+) -> list[str]:
+    """Add one catalog file; raises WorkstationError on any problem. Returns the component ids it added."""
+    try:
+        parsed = _parse_catalog(raw)
+    except (ValidationError, WorkstationError) as exc:
+        raise WorkstationError("catalog_invalid", f"{where}: {exc}") from exc
+    added = []
+    for component in parsed.components:
+        if component.id in catalog.components:
+            raise WorkstationError("catalog_invalid", f"duplicate component {component.id} in {where}")
+        for install in component.install:
+            if not re.fullmatch(_PACKAGE[install.method], install.package):
+                raise WorkstationError("catalog_invalid", f"unsafe package name in {component.id}")
+            # Ownership is recorded per package, so one package must belong to exactly one component.
+            key = (install.method, install.package)
+            if (owner := owners.setdefault(key, component.id)) != component.id:
+                raise WorkstationError(
+                    "catalog_invalid",
+                    f"{component.id} in {where} declares {install.method} package {install.package}, "
+                    f"already declared by {owner}",
+                )
+        catalog.components[component.id] = component
+        added.append(component.id)
+        if source is not None:
+            catalog.sources[component.id] = source
+    for stack in parsed.stacks:
+        if stack.id in catalog.stacks or not re.fullmatch(ID_PATTERN, stack.id):
+            raise WorkstationError("catalog_invalid", f"duplicate or invalid stack {stack.id} in {where}")
+        catalog.stacks[stack.id] = stack
+    return added
+
+
+def read_source(source: RemoteSource) -> list[tuple[str, bytes]]:
+    """The source's copied files, checked against the digests recorded in local state. Raises WorkstationError."""
+    found = []
+    for name, digest in sorted(source.files.items()):
+        try:
+            raw = (source.directory / name).read_bytes()
+        except OSError as exc:
+            raise WorkstationError("catalog_source_invalid", f"{name}: {exc.strerror}") from exc
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise WorkstationError("catalog_source_invalid", f"{name} changed since the source was added")
+        found.append((name, raw))
+    extra = (
+        {p.name for p in source.directory.glob("*.yaml")} - set(source.files) if source.directory.is_dir() else set()
+    )
+    if extra:
+        raise WorkstationError("catalog_source_invalid", f"unexpected files {sorted(extra)}")
+    return found
+
+
+def add_source(
+    catalog: Catalog, owners: dict[tuple[str, str], str], source: RemoteSource, files: list[tuple[str, bytes]]
+) -> None:
+    """Add a remote source's files all or nothing; raises WorkstationError and leaves the catalog unchanged."""
+    saved = (dict(catalog.components), dict(catalog.stacks), dict(catalog.sources), dict(owners))
+    try:
+        added: list[str] = []
+        for name, raw in files:
+            added += _add_file(catalog, owners, raw, f"{source.label}/{name}", source.label)
+        _check_references(catalog)
+    except WorkstationError:
+        catalog.components, catalog.stacks, catalog.sources = saved[0], saved[1], saved[2]
+        owners.clear()
+        owners.update(saved[3])
+        raise
+    if not source.allow_root:
+        catalog.user_only |= set(added)
+
+
+def load_catalog(extra_dirs: list[Path] | None = None, remote: list[RemoteSource] | None = None) -> Catalog:
+    """Bundled catalog, then local directories (any problem is an error), then remote sources by name (a source
+    with a problem is left out and reported in `problems`, decision 0041)."""
     catalog = Catalog()
     files = [BUNDLED]
     for directory in extra_dirs or []:
@@ -245,32 +349,21 @@ def load_catalog(extra_dirs: list[Path] | None = None) -> Catalog:
     for path in files:
         try:
             raw = path.read_bytes()
-            digest.update(hashlib.sha256(raw).digest())
-            parsed = _parse_catalog(raw)
-        except (OSError, ValidationError, WorkstationError) as exc:
+        except OSError as exc:
             raise WorkstationError("catalog_invalid", f"{path}: {exc}") from exc
-        for component in parsed.components:
-            if component.id in catalog.components:
-                raise WorkstationError("catalog_invalid", f"duplicate component {component.id} in {path}")
-            for install in component.install:
-                if not re.fullmatch(_PACKAGE[install.method], install.package):
-                    raise WorkstationError("catalog_invalid", f"unsafe package name in {component.id}")
-                # Ownership is recorded per package, so one package must belong to exactly one component.
-                key = (install.method, install.package)
-                if (owner := owners.setdefault(key, component.id)) != component.id:
-                    raise WorkstationError(
-                        "catalog_invalid",
-                        f"{component.id} in {path} declares {install.method} package {install.package}, "
-                        f"already declared by {owner}",
-                    )
-            catalog.components[component.id] = component
-            if path != BUNDLED:
-                catalog.sources[component.id] = str(path)
-        for stack in parsed.stacks:
-            if stack.id in catalog.stacks or not re.fullmatch(ID_PATTERN, stack.id):
-                raise WorkstationError("catalog_invalid", f"duplicate or invalid stack {stack.id} in {path}")
-            catalog.stacks[stack.id] = stack
+        digest.update(hashlib.sha256(raw).digest())
+        _add_file(catalog, owners, raw, str(path), None if path == BUNDLED else str(path))
     _check_references(catalog)
+    for source in sorted(remote or [], key=lambda s: s.name):
+        try:
+            add_source(catalog, owners, source, read_source(source))
+        except WorkstationError as exc:
+            catalog.problems.append(
+                Finding("catalog_source_invalid", f"catalog source {source.name} is disabled: {exc.message}")
+            )
+            continue
+        for name in sorted(source.files):
+            digest.update(bytes.fromhex(source.files[name]))
     catalog.fingerprint = digest.hexdigest()
     return catalog
 

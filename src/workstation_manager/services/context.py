@@ -21,7 +21,8 @@ class Context:
     catalog: Catalog
     adapters: dict[str, Adapter]
     modules: dict[str, ConfigModule] = field(default_factory=dict)  # configuration modules by name
+    catalog_dirs: list[Path] = field(default_factory=list)  # local catalog directories, in load order
 
     def source(self, component: str) -> str:
-        """Catalog file that defines a custom component, or "bundled"."""
+        """Where a component comes from: "bundled", a local catalog file, or "remote:<name>@<commit>"."""
         return self.catalog.sources.get(component, "bundled")

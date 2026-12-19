@@ -32,6 +32,7 @@ experimental, decision 0035). **0.5.0** (community catalogs) is in progress unde
 | 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Merged (pull request #14) |
 | 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | **Passed** 2026-12-19 on the pull request and `main` |
 | 0.5.0-a | Plan, decisions 0040–0042 | Pushed: `docs/0.5.0-plan` |
+| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export

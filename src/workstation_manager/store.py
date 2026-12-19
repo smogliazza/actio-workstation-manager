@@ -54,7 +54,17 @@ def _migration_3(db: sqlite3.Connection) -> None:
     db.execute("ALTER TABLE history ADD COLUMN log TEXT")
 
 
-MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1, _migration_2, _migration_3]
+def _migration_4(db: sqlite3.Connection) -> None:
+    """0.5.0: remote catalog sources (decision 0040): the pinned commit, the root grant, and the SHA-256 of each
+    catalog file as copied into the state folder."""
+    db.execute(
+        "CREATE TABLE catalog_sources(name TEXT PRIMARY KEY, url TEXT NOT NULL, commit_id TEXT NOT NULL, "
+        "path TEXT NOT NULL, allow_root INTEGER NOT NULL, files TEXT NOT NULL, added TEXT NOT NULL, "
+        "updated TEXT NOT NULL)"
+    )
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1, _migration_2, _migration_3, _migration_4]
 SCHEMA_VERSION = len(MIGRATIONS)
 
 
@@ -168,6 +178,35 @@ class Store:
 
     def delete_profile(self, name: str) -> None:
         self._write("DELETE FROM profiles WHERE name=?", name)
+
+    def catalog_sources(self) -> list[dict[str, Any]]:
+        """Remote catalog sources by name; `files` maps each catalog file name to its SHA-256."""
+        keys = ("name", "url", "commit", "path", "allow_root", "files", "added", "updated")
+        rows = self._rows(
+            "SELECT name, url, commit_id, path, allow_root, files, added, updated FROM catalog_sources ORDER BY name"
+        )
+        return [{**dict(zip(keys, r, strict=True)), "allow_root": bool(r[4]), "files": json.loads(r[5])} for r in rows]
+
+    def save_catalog_source(
+        self, name: str, url: str, commit: str, path: str, allow_root: bool, files: dict[str, str]
+    ) -> None:
+        stamp = now()
+        self._write(
+            "INSERT INTO catalog_sources(name, url, commit_id, path, allow_root, files, added, updated) "
+            "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET url=excluded.url, commit_id=excluded.commit_id, "
+            "path=excluded.path, allow_root=excluded.allow_root, files=excluded.files, updated=excluded.updated",
+            name,
+            url,
+            commit,
+            path,
+            int(allow_root),
+            json.dumps(files, sort_keys=True),
+            stamp,
+            stamp,
+        )
+
+    def forget_catalog_source(self, name: str) -> None:
+        self._write("DELETE FROM catalog_sources WHERE name=?", name)
 
     def managed(self) -> dict[tuple[str, str], dict[str, str]]:
         rows = self._rows("SELECT component, method, package, ownership, version FROM managed")
