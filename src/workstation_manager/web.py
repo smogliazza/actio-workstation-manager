@@ -1,76 +1,33 @@
-"""Local web interface. Loopback only, token protected, and it cannot apply changes."""
+"""Local web interface: HTTP transport for the API in api.py (decision 0038).
+
+Loopback only, a token per run, the Host header checked against DNS rebinding, and no action that changes the system
+(decision 0039). This module handles HTTP only; every action is defined and validated in api.py.
+"""
 
 from __future__ import annotations
 
 import json
 import secrets
-from dataclasses import asdict
+import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
+from . import api
 from . import document as doc
 from .errors import WorkstationError
 from .service import Service
 
-PAGE = Path(__file__).parent / "data" / "gui.html"
+ASSETS = Path(__file__).parent / "data" / "gui"
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+}
+# Only these files are served, by exact name: no path from a request reaches the file system.
+FILES = {"/": "index.html", **{f"/{p.name}": p.name for p in ASSETS.iterdir() if p.suffix in (".js", ".css")}}
 MAX_BODY = doc.MAX_BYTES * 2
-
-
-def _strings(value: Any) -> list[str]:
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise WorkstationError("bad_request", "expected a list of strings")
-    return value
-
-
-def _preview(service: Service, profile: doc.Profile) -> dict[str, Any]:
-    selection, rows = service.preview(profile)
-    return {"name": profile.metadata.name, "components": rows, "findings": [asdict(f) for f in selection.findings]}
-
-
-def handle(service: Service, action: str, body: dict[str, Any]) -> dict[str, Any]:
-    if action == "state":
-        return {
-            "stacks": [s.model_dump(mode="json") for s in service.catalog.stacks.values()],
-            "components": [
-                {"id": c.id, "name": c.name, "category": c.category, "dependencies": c.dependencies}
-                for c in service.catalog.components.values()
-            ],
-            "profiles": service.store.profile_names(),
-            "history": service.store.history(10),
-        }
-    if action == "environment":
-        return service.inspect()
-    name = str(body.get("name", ""))
-    if action == "create":
-        saved = service.create_profile(
-            name, _strings(body.get("stacks")), _strings(body.get("components")), _strings(body.get("include"))
-        )
-        return {"saved": saved}
-    if action == "capture":
-        return {"saved": service.capture(name, _strings(body.get("components")))}
-    if action in ("inspect", "import"):
-        fmt = "json" if body.get("format") == "json" else "yaml"
-        profile = doc.parse_profile(str(body.get("text", "")).encode(), fmt)
-        result = _preview(service, profile)
-        if action == "import":
-            result["saved"] = service.save_profile(profile)
-        return result
-    if action == "export":
-        fmt = "json" if body.get("format") == "json" else "yaml"
-        profile, omitted = service.export_with_omissions(
-            name, bool(body.get("resolution", True)), body.get("include_personal") is True
-        )
-        return {
-            "text": doc.dump_profile(profile, fmt),
-            "sensitive": doc.sensitive_findings(profile),
-            "omitted": omitted,
-        }
-    if action == "plan":
-        return service.build_plan(name).to_dict()
-    if action == "diff":
-        return {"findings": [asdict(f) for f in service.diff(name)]}
-    raise WorkstationError("bad_request", f"unknown action {action}")
+API = f"/api/v{api.API_VERSION}/"
 
 
 def make_server(service: Service, port: int, token: str) -> HTTPServer:
@@ -88,8 +45,8 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                "connect-src 'self'; frame-ancestors 'none'",
+                "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
+                "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
             self.wfile.write(content)
@@ -103,10 +60,11 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
             return self.headers.get("Host") in (f"127.0.0.1:{own}", f"localhost:{own}")
 
         def do_GET(self) -> None:
-            if not self._local() or self.path != "/":
+            name = FILES.get(self.path)
+            if not self._local() or name is None:
                 self._json(404, {"error": "not_found"})
                 return
-            self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            self._send(200, (ASSETS / name).read_bytes(), TYPES[Path(name).suffix])
 
         def do_POST(self) -> None:
             given = self.headers.get("X-WS-Token", "")
@@ -117,19 +75,21 @@ def make_server(service: Service, port: int, token: str) -> HTTPServer:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 <= length <= MAX_BODY:
                     raise WorkstationError("limit_exceeded", "request too large")
+                if not self.path.startswith(API):
+                    raise WorkstationError("not_found", "unknown path")
                 body = json.loads(self.rfile.read(length) or b"{}")
-                if not isinstance(body, dict) or not self.path.startswith("/api/"):
-                    raise WorkstationError("bad_request", "invalid request")
-                self._json(200, handle(service, self.path[5:], body))
+                if not isinstance(body, dict):
+                    raise WorkstationError("bad_request", "the request body must be a JSON object")
+                self._json(200, api.handle(service, self.path[len(API) :], body))
             except WorkstationError as exc:
-                self._json(400, {"error": exc.code, "message": exc.message})
+                self._json(404 if exc.code == "not_found" else 400, {"error": exc.code, "message": exc.message})
             except ValueError:
                 self._json(400, {"error": "bad_request", "message": "invalid request"})
 
     return HTTPServer(("127.0.0.1", port), Handler)
 
 
-def serve(service: Service, port: int) -> None:
+def serve(service: Service, port: int, browser: bool = True) -> None:
     token = secrets.token_urlsafe(32)
     try:
         server = make_server(service, port, token)
@@ -138,5 +98,8 @@ def serve(service: Service, port: int) -> None:
             "port_unavailable", f"cannot listen on 127.0.0.1:{port}: {exc.strerror}. Try another --port."
         ) from exc
     with server:
-        print(f"Open http://127.0.0.1:{server.server_address[1]}/#{token}\nCtrl+C stops it.", flush=True)
+        link = f"http://127.0.0.1:{server.server_address[1]}/#{token}"
+        print(f"Open {link}\nThe link is your key for this session: do not share it. Ctrl+C stops it.", flush=True)
+        if browser and not webbrowser.open(link):
+            print("No browser could be opened; open the link yourself.", flush=True)
         server.serve_forever()

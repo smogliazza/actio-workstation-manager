@@ -135,6 +135,7 @@ def apply(
             _record(ctx, run, change, "adopt", before, change.after, "success")
             continue
         log.write(f"configure {d.module} {d.key}: {before} -> {change.after}\n")
+        log.flush()
         code, message = module.write(d.key, d.value) if state.known else (1, "cannot be read")
         after = module.read([d.key])[d.key]
         if code == 0 and after.known and after.value == d.value:
@@ -146,6 +147,7 @@ def apply(
             _record(ctx, run, change, "configure", before, change.after, "success")
             continue
         log.write(f"  failed: {message}\n")
+        log.flush()
         _record(ctx, run, change, "configure", before, change.after, "failed")
         for later in changes[index + 1 :]:
             _record(ctx, run, later, "configure", later.before, later.after, "not_run")
@@ -190,10 +192,12 @@ def restore(ctx: Context, component: str, run: int, log: IO[str]) -> list[str]:
             _record(ctx, run, change, "restore", current, current, "skipped")
             continue
         log.write(f"restore {record.module} {record.key}: {current} -> {shown(target, sensitivity)}\n")
+        log.flush()
         code, message = module.write(record.key, target)
         after = module.read([record.key])[record.key]
         if code != 0 or not after.known or after.value != target:
             log.write(f"  failed: {message}\n")
+            log.flush()
             _record(ctx, run, change, "restore", current, shown(target, sensitivity), "failed")
             raise WorkstationError(
                 "execution_failed", f"could not restore {record.key}: {message}. Log: {log.name}", EXIT_EXECUTION

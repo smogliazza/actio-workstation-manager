@@ -226,7 +226,7 @@ def _run(args: argparse.Namespace) -> int:
     elif command == "gui":
         from .web import serve
 
-        serve(service, args.port)
+        serve(service, args.port, browser=not args.no_browser)
     return 0
 
 
@@ -284,7 +284,9 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--report", type=Path, metavar="FILE", help="also write a diagnostic report to share")
     doctor.add_argument("--force", action="store_true", help="overwrite FILE")
     sub.add_parser("history", help="operation history")
-    sub.add_parser("gui", help="local web interface").add_argument("--port", type=int, default=8765)
+    gui = sub.add_parser("gui", help="local web interface (opens your browser)")
+    gui.add_argument("--port", type=int, default=8765)
+    gui.add_argument("--no-browser", action="store_true", help="only print the link (for example over SSH)")
     return parser
 
 

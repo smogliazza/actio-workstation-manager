@@ -56,10 +56,23 @@ changed yourself since is left alone.
     workstation inspect --all
     workstation capture laptop                      # you choose what is included
 
-## Web interface
-    workstation gui
+## Graphical interface
+    workstation gui                 # opens your browser; --no-browser only prints the link
 
-Open the printed link. It listens on loopback only and cannot apply changes.
+A local web page served by Workstation Manager itself, on 127.0.0.1 only, with a key in the link that changes every
+time. It does what the CLI does except changing the system:
+
+- **Catalog**: search components, see how each is installed (and what runs as root), its license, dependencies,
+  what needs it, its stacks and settings.
+- **Profiles**: compose and edit profiles (stacks and their optional members, components, install method, version
+  constraints, settings such as the Git name or the login shell), preview why each component would be installed.
+- **Plan**: review what would change and copy the `workstation apply …` command to run in a terminal (sudo asks for
+  your password there); check drift.
+- **Import / Export**, **Environment** (capture a profile from this machine), **Runs** (each apply and remove with
+  its log, followed live while it runs), **Diagnostics** (health checks, report for support).
+
+Over SSH, forward the port: `ssh -L 8765:127.0.0.1:8765 host`, then `workstation gui --no-browser` on the host.
+Why it is a web page and not a desktop app: [decision 0037](docs/decisions/0037-gui-stays-a-local-web-application.md).
 
 ## Language runtimes with mise (experimental)
 ```yaml

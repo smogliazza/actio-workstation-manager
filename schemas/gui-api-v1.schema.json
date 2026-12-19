@@ -1,0 +1,1331 @@
+{
+  "$defs": {
+    "CaptureRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Components",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "components"
+      ],
+      "title": "CaptureRequest",
+      "type": "object"
+    },
+    "CatalogOut": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ComponentOut"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "platform": {
+          "title": "Platform",
+          "type": "string"
+        },
+        "stacks": {
+          "items": {
+            "$ref": "#/$defs/StackOut"
+          },
+          "title": "Stacks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "platform",
+        "components",
+        "stacks"
+      ],
+      "title": "CatalogOut",
+      "type": "object"
+    },
+    "ChangeOut": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "package",
+        "version",
+        "method"
+      ],
+      "title": "ChangeOut",
+      "type": "object"
+    },
+    "ComponentOut": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "conflicts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "homepage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Homepage"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "install": {
+          "items": {
+            "$ref": "#/$defs/InstallOut"
+          },
+          "title": "Install",
+          "type": "array"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "License"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ParameterOut"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "proprietary": {
+          "title": "Proprietary",
+          "type": "boolean"
+        },
+        "required_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required By",
+          "type": "array"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "stacks": {
+          "items": {
+            "$ref": "#/$defs/StackRole"
+          },
+          "title": "Stacks",
+          "type": "array"
+        },
+        "supported": {
+          "title": "Supported",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "license",
+        "proprietary",
+        "homepage",
+        "supported",
+        "source",
+        "install",
+        "dependencies",
+        "required_by",
+        "conflicts",
+        "stacks",
+        "parameters"
+      ],
+      "title": "ComponentOut",
+      "type": "object"
+    },
+    "CreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Components",
+          "type": "array"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Include",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "stacks": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Stacks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "CreateRequest",
+      "type": "object"
+    },
+    "DeletedOut": {
+      "additionalProperties": false,
+      "properties": {
+        "deleted": {
+          "title": "Deleted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "title": "DeletedOut",
+      "type": "object"
+    },
+    "DocumentRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "default": "yaml",
+          "enum": [
+            "yaml",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 262144,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "DocumentRequest",
+      "type": "object"
+    },
+    "Empty": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "EnvironmentComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "ownership": {
+          "title": "Ownership",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "method",
+        "status",
+        "version",
+        "ownership"
+      ],
+      "title": "EnvironmentComponent",
+      "type": "object"
+    },
+    "EnvironmentOut": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/EnvironmentComponent"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "platform": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Platform",
+          "type": "object"
+        },
+        "unrecognized": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unrecognized",
+          "type": "array"
+        }
+      },
+      "required": [
+        "platform",
+        "components",
+        "unrecognized"
+      ],
+      "title": "EnvironmentOut",
+      "type": "object"
+    },
+    "ExportOut": {
+      "additionalProperties": false,
+      "properties": {
+        "omitted": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Omitted",
+          "type": "array"
+        },
+        "sensitive": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sensitive",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "sensitive",
+        "omitted"
+      ],
+      "title": "ExportOut",
+      "type": "object"
+    },
+    "ExportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "default": "yaml",
+          "enum": [
+            "yaml",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "include_personal": {
+          "default": false,
+          "title": "Include Personal",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "resolution": {
+          "default": true,
+          "title": "Resolution",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ExportRequest",
+      "type": "object"
+    },
+    "FindingOut": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "severity"
+      ],
+      "title": "FindingOut",
+      "type": "object"
+    },
+    "FindingsOut": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/FindingOut"
+          },
+          "title": "Findings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "findings"
+      ],
+      "title": "FindingsOut",
+      "type": "object"
+    },
+    "HistoryOut": {
+      "additionalProperties": false,
+      "properties": {
+        "busy": {
+          "title": "Busy",
+          "type": "boolean"
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/RunOut"
+          },
+          "title": "Runs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "runs",
+        "busy"
+      ],
+      "title": "HistoryOut",
+      "type": "object"
+    },
+    "HistoryRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 20,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "HistoryRequest",
+      "type": "object"
+    },
+    "InstallOut": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "privileges": {
+          "title": "Privileges",
+          "type": "string"
+        },
+        "removal": {
+          "title": "Removal",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "package",
+        "source",
+        "privileges",
+        "removal"
+      ],
+      "title": "InstallOut",
+      "type": "object"
+    },
+    "NameRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NameRequest",
+      "type": "object"
+    },
+    "OperationOut": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "method",
+        "package",
+        "version",
+        "component",
+        "source"
+      ],
+      "title": "OperationOut",
+      "type": "object"
+    },
+    "OperationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "version_after": {
+          "title": "Version After",
+          "type": "string"
+        },
+        "version_before": {
+          "title": "Version Before",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "method",
+        "package",
+        "action",
+        "version_before",
+        "version_after",
+        "outcome"
+      ],
+      "title": "OperationRecord",
+      "type": "object"
+    },
+    "ParameterOut": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Default"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "sensitivity": {
+          "title": "Sensitivity",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "scope",
+        "sensitivity",
+        "description",
+        "values",
+        "default"
+      ],
+      "title": "ParameterOut",
+      "type": "object"
+    },
+    "PlanOut": {
+      "additionalProperties": false,
+      "properties": {
+        "adopt": {
+          "items": {
+            "$ref": "#/$defs/OperationOut"
+          },
+          "title": "Adopt",
+          "type": "array"
+        },
+        "apply_command": {
+          "title": "Apply Command",
+          "type": "string"
+        },
+        "blocked": {
+          "title": "Blocked",
+          "type": "boolean"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/ChangeOut"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "deferred": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Deferred",
+          "type": "array"
+        },
+        "digest": {
+          "title": "Digest",
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/FindingOut"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "operations": {
+          "items": {
+            "$ref": "#/$defs/OperationOut"
+          },
+          "title": "Operations",
+          "type": "array"
+        },
+        "plan_id": {
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "privileged": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Privileged",
+          "type": "array"
+        },
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "recommends": {
+          "title": "Recommends",
+          "type": "boolean"
+        },
+        "satisfied": {
+          "items": {
+            "$ref": "#/$defs/OperationOut"
+          },
+          "title": "Satisfied",
+          "type": "array"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/SettingOut"
+          },
+          "title": "Settings",
+          "type": "array"
+        },
+        "settings_adopt": {
+          "items": {
+            "$ref": "#/$defs/SettingOut"
+          },
+          "title": "Settings Adopt",
+          "type": "array"
+        }
+      },
+      "required": [
+        "plan_id",
+        "profile",
+        "blocked",
+        "recommends",
+        "digest",
+        "operations",
+        "changes",
+        "satisfied",
+        "adopt",
+        "deferred",
+        "findings",
+        "privileged",
+        "settings",
+        "settings_adopt",
+        "apply_command"
+      ],
+      "title": "PlanOut",
+      "type": "object"
+    },
+    "PreviewOut": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/PreviewRow"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/FindingOut"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "saved": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Saved"
+        }
+      },
+      "required": [
+        "name",
+        "components",
+        "findings"
+      ],
+      "title": "PreviewOut",
+      "type": "object"
+    },
+    "PreviewRow": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "installed": {
+          "title": "Installed",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "method",
+        "package",
+        "status",
+        "installed",
+        "source",
+        "reason"
+      ],
+      "title": "PreviewRow",
+      "type": "object"
+    },
+    "ProfileOut": {
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "additionalProperties": true,
+          "title": "Document",
+          "type": "object"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "ProfileOut",
+      "type": "object"
+    },
+    "ProfilesOut": {
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Profiles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "title": "ProfilesOut",
+      "type": "object"
+    },
+    "ReportOut": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "ReportOut",
+      "type": "object"
+    },
+    "RunDetailOut": {
+      "additionalProperties": false,
+      "properties": {
+        "busy": {
+          "title": "Busy",
+          "type": "boolean"
+        },
+        "log": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Log"
+        },
+        "log_truncated": {
+          "title": "Log Truncated",
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/$defs/RunOut"
+        }
+      },
+      "required": [
+        "run",
+        "busy",
+        "log",
+        "log_truncated"
+      ],
+      "title": "RunDetailOut",
+      "type": "object"
+    },
+    "RunOut": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "operations": {
+          "items": {
+            "$ref": "#/$defs/OperationRecord"
+          },
+          "title": "Operations",
+          "type": "array"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "run": {
+          "title": "Run",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run",
+        "at",
+        "action",
+        "detail",
+        "outcome",
+        "operations"
+      ],
+      "title": "RunOut",
+      "type": "object"
+    },
+    "RunRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "default": 200,
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Lines",
+          "type": "integer"
+        },
+        "run": {
+          "minimum": 1,
+          "title": "Run",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "title": "RunRequest",
+      "type": "object"
+    },
+    "SaveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "additionalProperties": true,
+          "title": "Document",
+          "type": "object"
+        },
+        "replace": {
+          "default": false,
+          "title": "Replace",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "SaveRequest",
+      "type": "object"
+    },
+    "SavedOut": {
+      "additionalProperties": false,
+      "properties": {
+        "saved": {
+          "title": "Saved",
+          "type": "string"
+        }
+      },
+      "required": [
+        "saved"
+      ],
+      "title": "SavedOut",
+      "type": "object"
+    },
+    "SettingOut": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "title": "After",
+          "type": "string"
+        },
+        "before": {
+          "title": "Before",
+          "type": "string"
+        },
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "module": {
+          "title": "Module",
+          "type": "string"
+        },
+        "sensitivity": {
+          "title": "Sensitivity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "module",
+        "key",
+        "before",
+        "after",
+        "sensitivity"
+      ],
+      "title": "SettingOut",
+      "type": "object"
+    },
+    "StackOut": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "optional": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Optional",
+          "type": "array"
+        },
+        "recommended": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Recommended",
+          "type": "array"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "name",
+        "required",
+        "recommended",
+        "optional"
+      ],
+      "title": "StackOut",
+      "type": "object"
+    },
+    "StackRole": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "required",
+            "recommended",
+            "optional"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "stack": {
+          "title": "Stack",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stack",
+        "role"
+      ],
+      "title": "StackRole",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/smogliazza/actio-workstation-manager/schemas/gui-api-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "POST /api/v1/<action> with the request as JSON body; errors are {\"error\": code, \"message\": text} with HTTP 400 (403 forbidden, 404 unknown action). Decision 0038.",
+  "title": "Workstation Manager local GUI API, version 1",
+  "x-actions": {
+    "capture": {
+      "request": {
+        "$ref": "#/$defs/CaptureRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/SavedOut"
+      }
+    },
+    "catalog": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/CatalogOut"
+      }
+    },
+    "create": {
+      "request": {
+        "$ref": "#/$defs/CreateRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/SavedOut"
+      }
+    },
+    "diff": {
+      "request": {
+        "$ref": "#/$defs/NameRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/FindingsOut"
+      }
+    },
+    "doctor": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/FindingsOut"
+      }
+    },
+    "environment": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/EnvironmentOut"
+      }
+    },
+    "export": {
+      "request": {
+        "$ref": "#/$defs/ExportRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/ExportOut"
+      }
+    },
+    "history": {
+      "request": {
+        "$ref": "#/$defs/HistoryRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/HistoryOut"
+      }
+    },
+    "import": {
+      "request": {
+        "$ref": "#/$defs/DocumentRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/PreviewOut"
+      }
+    },
+    "inspect": {
+      "request": {
+        "$ref": "#/$defs/DocumentRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/PreviewOut"
+      }
+    },
+    "plan": {
+      "request": {
+        "$ref": "#/$defs/NameRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/PlanOut"
+      }
+    },
+    "profile_delete": {
+      "request": {
+        "$ref": "#/$defs/NameRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/DeletedOut"
+      }
+    },
+    "profile_get": {
+      "request": {
+        "$ref": "#/$defs/NameRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/ProfileOut"
+      }
+    },
+    "profile_save": {
+      "request": {
+        "$ref": "#/$defs/SaveRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/SavedOut"
+      }
+    },
+    "profiles": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/ProfilesOut"
+      }
+    },
+    "report": {
+      "request": {
+        "$ref": "#/$defs/Empty"
+      },
+      "response": {
+        "$ref": "#/$defs/ReportOut"
+      }
+    },
+    "run": {
+      "request": {
+        "$ref": "#/$defs/RunRequest"
+      },
+      "response": {
+        "$ref": "#/$defs/RunDetailOut"
+      }
+    }
+  }
+}

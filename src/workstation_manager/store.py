@@ -49,7 +49,12 @@ def _migration_2(db: sqlite3.Connection) -> None:
     )
 
 
-MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1, _migration_2]
+def _migration_3(db: sqlite3.Connection) -> None:
+    """0.4.0: the log file of each run (its name in the logs folder), so the GUI can show a run's log (0039)."""
+    db.execute("ALTER TABLE history ADD COLUMN log TEXT")
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_migration_1, _migration_2, _migration_3]
 SCHEMA_VERSION = len(MIGRATIONS)
 
 
@@ -237,6 +242,13 @@ class Store:
         """Record a run as started; a run left "running" was interrupted before it could finish."""
         return self.log(action, detail, "running")
 
+    def set_run_log(self, run: int, name: str) -> None:
+        self._write("UPDATE history SET log=? WHERE id=?", name, run)
+
+    def run_log(self, run: int) -> str | None:
+        rows = self._rows("SELECT log FROM history WHERE id=?", run)
+        return str(rows[0][0]) if rows and rows[0][0] else None
+
     def finish_run(self, run: int, outcome: str) -> None:
         self._write("UPDATE history SET outcome=? WHERE id=?", outcome, run)
 
@@ -256,9 +268,12 @@ class Store:
             outcome,
         )
 
-    def history(self, limit: int = 20) -> list[dict[str, Any]]:
-        """Most recent runs first, each with its operations in the order they were recorded."""
-        runs = self._rows("SELECT id, at, action, detail, outcome FROM history ORDER BY id DESC LIMIT ?", limit)
+    def history(self, limit: int = 20, run: int | None = None) -> list[dict[str, Any]]:
+        """Most recent runs first (or only `run`), each with its operations in the order they were recorded."""
+        if run is None:
+            runs = self._rows("SELECT id, at, action, detail, outcome FROM history ORDER BY id DESC LIMIT ?", limit)
+        else:
+            runs = self._rows("SELECT id, at, action, detail, outcome FROM history WHERE id=?", run)
         ops: dict[int, list[dict[str, str]]] = {}
         keys = ("component", "method", "package", "action", "version_before", "version_after", "outcome")
         if runs:

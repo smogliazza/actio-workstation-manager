@@ -17,7 +17,7 @@ from .adapters.mise import MiseAdapter
 from .catalog import Catalog, Selection, load_catalog
 from .domain import EXPERIMENTAL, Finding, Operation, Plan
 from .modules import ConfigModule, all_modules
-from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, settings
+from .services import Context, diagnostics, drift, execution, inspection, planning, profiles, runs, settings
 from .store import Store, default_home
 from .system import Platform, Runner, SystemRunner, detect_platform
 
@@ -77,6 +77,9 @@ class Service:
     def shown_profile(self, name: str) -> doc.Profile:
         return profiles.shown_profile(self.context, name)
 
+    def keep_masked_secrets(self, profile: doc.Profile) -> doc.Profile:
+        return profiles.keep_masked_secrets(self.context, profile)
+
     def save_profile(self, profile: doc.Profile, name: str | None = None, replace: bool = False) -> str:
         return profiles.save_profile(self.context, profile, name, replace)
 
@@ -132,6 +135,18 @@ class Service:
 
     def diff(self, name: str) -> list[Finding]:
         return drift.diff(self.context, name)
+
+    def run(self, run_id: int) -> dict[str, Any]:
+        return runs.run(self.context, run_id)
+
+    def run_log(self, run_id: int, lines: int = 200) -> tuple[list[str] | None, bool]:
+        return runs.log_tail(self.context, run_id, lines)
+
+    def busy(self) -> bool:
+        return runs.in_progress(self.context)
+
+    def report(self, findings: list[Finding]) -> str:
+        return diagnostics.report(self.context, findings)
 
     def doctor(self) -> list[Finding]:
         return diagnostics.doctor(self.context)

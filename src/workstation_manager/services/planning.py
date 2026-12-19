@@ -8,7 +8,7 @@ from dataclasses import asdict
 
 from .. import document as doc
 from ..adapters import Unreachable
-from ..catalog import Selection, export_parameters, resolve
+from ..catalog import Selection, export_parameters, reasons, resolve
 from ..domain import EXPERIMENTAL, Change, Finding, Operation, Plan, Request, has_errors
 from ..errors import EXIT_BLOCKED, WorkstationError
 from . import settings
@@ -24,6 +24,7 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
     states = snap.states(selection.items)
     snapshot = {c.id: c.installed_version for c in profile.resolution.components} if profile.resolution else {}
     rows = []
+    why = reasons(profile, ctx.catalog)
     for item in selection.items:
         cid, method, package = item.component.id, item.install.method, item.install.package
         state = states[method, package]
@@ -62,6 +63,7 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
                 "status": state.status,
                 "installed": state.version,
                 "source": ctx.source(cid),
+                "reason": "; ".join(why.get(cid, [])),
             }
         )
     for method in sorted({i.install.method for i in selection.items}):
@@ -69,9 +71,10 @@ def preview(ctx: Context, profile: doc.Profile, snap: Snapshot | None = None) ->
             continue
         if warning := ctx.adapters[method].freshness_warning():
             selection.findings.append(Finding("package_lists_stale", warning, "warning"))
-    if any(i.install.method in EXPERIMENTAL for i in selection.items):
+    if experimental := sorted({str(i.install.method) for i in selection.items} & EXPERIMENTAL):
+        labels = " and ".join(ctx.adapters[m].capabilities.label for m in experimental)
         selection.findings.append(
-            Finding("experimental", "Flatpak support is experimental: not yet verified against real Flatpak", "warning")
+            Finding("experimental", f"{labels} support is experimental: not yet verified on a real system", "warning")
         )
     return selection, rows
 

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.4.0 - unreleased (exit gate: CI on the pull request)
+- docs: GUI technology decision (0037: the GUI stays a local web application, no Tauri/Vue for 1.0, with a written
+  comparison), owner delegation of milestone decisions (0036), versioned GUI API (0038), GUI applies nothing (0039).
+- feat(api): local GUI API version 1 at `POST /api/v1/<action>`: strict request and response models (`api.py`),
+  schema `schemas/gui-api-v1.schema.json` generated from them and checked in CI. New actions: `catalog` (install
+  methods, license, parameters, dependencies, dependants, stack roles), `profiles`, `profile_get` (secrets masked),
+  `profile_save` (masked secrets keep their stored value), `profile_delete`, `history`, `doctor`. Plans include the
+  `apply_command`. Unknown actions answer 404. The unversioned `/api/<action>` and its `state` action are removed.
+- feat(gui): the page is split into plain JavaScript modules served from the package (no build step, no framework);
+  the Content-Security-Policy no longer allows inline scripts or styles. New Catalog view (search, categories,
+  install methods and what runs as root, license, dependencies and dependants, stack roles, settings), Profiles view
+  (compose and edit: stacks with recommended and optional members, components with method, version constraint and
+  typed settings, personal/secret marks, preview with the reason for each component, save, delete), Plan view
+  (packages, settings, already as wanted, deferred, root notice, the apply command with a copy button, drift).
+  Saving or previewing a profile changes nothing on the machine.
+- feat(gui): Runs view (replaces History): runs with each operation and their log; a run in progress is followed
+  live (the page polls every two seconds); a run left "running" with nothing holding the lock is shown as
+  interrupted. Diagnostics view: `doctor` findings and the redacted report as a download.
+- feat(api): actions `run` (one run, its operations and the last lines of its log) and `report`; `history` says
+  whether a run is in progress. A log is opened only by run id, from the name recorded in the database, and only
+  inside the logs folder.
+- feat(store): database migration 3 records the log file of each run (backup `state.db.bak-v2` first). Log files
+  are named `<time>-<action>-<run>.log` and written line by line as the run goes.
+- test(gui): Playwright drives the page in headless Chromium against a real server on the fake system
+  (`tests/ui`, extra `ui-test`); CI job "GUI in Chromium" fails if the tests are skipped.
+- feat(preview): each component says why it is installed (selected, stack member, or needed by another component):
+  `reason` in `profile inspect --json` and in the GUI.
+- feat(cli): `workstation gui` opens the default browser (`--no-browser` only prints the link) and warns that the
+  link is a key for the session.
+- test(e2e): `upgrade.sh` upgrades from 0.3.0 by default and skips the stale-plan step when the catalog did not
+  change since the old release.
+- chore: version 0.4.0.
+- fix(plan): the `experimental` finding names the experimental methods in use (Flatpak, mise), not always Flatpak.
+- fix(doctor): an experimental install method is reported as unavailable only when a saved profile uses it; mise
+  stays experimental (decision 0035). Released after the 0.3.0 tag.
+
 ## 0.3.0 - unreleased (exit gate pending on the VM)
 - feat(profile): profile format 2. Components may carry `parameters` (string, boolean or mapping of strings) and
   `method: mise`. Format 1 documents import unchanged in meaning (migrated in memory); exports are written in

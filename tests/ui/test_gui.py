@@ -1,0 +1,210 @@
+"""The GUI page in a real browser (headless Chromium through Playwright), against a real server on the fake system.
+
+Skipped when Playwright or its browser is missing; CI installs both (job "GUI in Chromium"). Locally:
+pip install -e '.[dev,ui-test]' && python -m playwright install chromium-headless-shell
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from collections.abc import Iterator
+
+import pytest
+
+from workstation_manager.web import make_server
+
+sync_api = pytest.importorskip("playwright.sync_api")
+TOKEN = "ui-test-token"
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[object]:
+    with sync_api.sync_playwright() as p:
+        try:
+            launched = p.chromium.launch()
+        except Exception as exc:  # noqa: BLE001  # browser not installed
+            pytest.skip(f"Chromium for Playwright is not installed: {exc}")
+        yield launched
+        launched.close()
+
+
+@pytest.fixture
+def gui(service, browser):
+    server = make_server(service, 0, TOKEN)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    context = browser.new_context()  # type: ignore[attr-defined]
+    context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+    page = context.new_page()
+    requests: list[str] = []
+    errors: list[str] = []
+    page.on("request", lambda r: requests.append(r.url.removeprefix(base)))
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # HTTP errors are part of some tests; any other console error or uncaught exception fails the test.
+    page.on(
+        "console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load" not in m.text else None
+    )
+    page.goto(f"{base}/#{TOKEN}")
+    yield page, requests, errors
+    assert errors == [], errors
+    allowed = {"/", "/app.css"}
+    assert all(r in allowed or r.endswith(".js") or r.startswith("/api/v1/") for r in requests), requests
+    context.close()
+    server.shutdown()
+    server.server_close()
+
+
+def tab(page, name: str) -> None:
+    page.get_by_role("navigation").get_by_role("button", name=name, exact=True).click()
+
+
+def test_catalog_search_and_dependency_explanation(gui):
+    page, _, _ = gui
+    tab(page, "Catalog")
+    page.get_by_label("Search components").fill("venv")
+    page.locator("[data-id=python3-venv]").click()
+    details = page.get_by_label("Component details")
+    sync_api.expect(details).to_contain_text("Needs: python3")
+    details.get_by_role("link", name="python3").click()
+    sync_api.expect(details).to_contain_text("Needed by:")
+    sync_api.expect(details).to_contain_text("python3-venv")
+    tab(page, "Catalog")
+    page.get_by_label("Search components").fill("git")
+    page.locator("[data-id=git]").click()
+    sync_api.expect(details).to_contain_text("root (sudo)")
+    sync_api.expect(details).to_contain_text("personal")
+
+
+def test_compose_a_profile_with_settings_preview_and_save(gui, service):
+    page, _, _ = gui
+    sync_api.expect(page.get_by_role("heading", name="New profile")).to_be_visible()
+    page.get_by_label("Profile name").fill("dev")
+    page.get_by_label("Use stack CLI essentials").check()
+    page.get_by_label("Tree").uncheck()  # a recommended member left out
+    page.get_by_label("Add a component").fill("git")
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_text("Settings (4)").click()
+    page.get_by_label("default_branch").fill("main")
+    page.get_by_role("button", name="Add alias").click()
+    page.get_by_label("aliases name 1").fill("st")
+    page.get_by_label("aliases value 1").fill("status --short")
+    page.get_by_label("Add a component").fill("python3-venv")
+    page.get_by_label("Add a component").press("Enter")
+    page.get_by_role("button", name="Preview").click()
+    sync_api.expect(page.get_by_role("cell", name="needed by python3-venv")).to_be_visible()
+    page.get_by_role("button", name="Save", exact=True).click()
+    sync_api.expect(page.locator("#message")).to_contain_text("Saved “dev”")
+    stored = service.get_profile("dev")
+    assert [(s.id, s.exclude) for s in stored.stacks] == [("cli-essentials", ["tree"])]
+    git = next(c for c in stored.components if c.id == "git")
+    assert git.parameters == {"default_branch": "main", "aliases": {"st": "status --short"}}
+
+
+def test_invalid_input_is_reported_not_saved(gui, service):
+    page, _, _ = gui
+    page.get_by_label("Profile name").fill("bad")
+    page.get_by_label("Add a component").fill("git")
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_label("Version constraint for Git").fill("not a version")
+    page.get_by_role("button", name="Save", exact=True).click()
+    sync_api.expect(page.locator("#message.error")).to_contain_text("[")
+    assert service.store.profile("bad") is None
+
+
+def test_plan_review_shows_command_and_root_notice(gui, service, system):
+    page, _, _ = gui
+    service.create_profile("w", [], ["git"])
+    tab(page, "Plan")
+    page.get_by_role("main").get_by_role("button", name="Plan", exact=True).click()
+    sync_api.expect(page.get_by_text("To apply, run this in a terminal:")).to_be_visible()
+    command = page.locator("code.mono").inner_text()
+    assert command.startswith("workstation apply ") and not system.streamed
+    sync_api.expect(page.get_by_text("Runs as root through sudo: APT.")).to_be_visible()
+    page.get_by_role("button", name="Copy command").click()
+    assert page.evaluate("navigator.clipboard.readText()") == command
+    page.get_by_role("button", name="Check drift").click()
+    sync_api.expect(page.get_by_text("[missing]")).to_be_visible()
+
+
+def test_edit_existing_profile_and_delete(gui, service):
+    page, _, _ = gui
+    service.create_profile("old", [], ["jq"])
+    tab(page, "Profiles")
+    page.locator("[data-name=old]").click()
+    page.wait_for_load_state("networkidle")
+    sync_api.expect(page.get_by_role("heading", name="Edit “old”")).to_be_visible()
+    page.get_by_label("Description").fill("tools")
+    page.get_by_role("button", name="Save", exact=True).click()
+    sync_api.expect(page.locator("#message")).to_contain_text("Saved “old”")
+    assert service.get_profile("old").metadata.description == "tools"
+    page.once("dialog", lambda d: d.accept())
+    page.get_by_role("button", name="Delete").click()
+    sync_api.expect(page.locator("#message")).to_contain_text("Deleted “old”")
+    assert service.store.profile("old") is None
+
+
+def test_export_and_import(gui, service):
+    page, _, _ = gui
+    service.create_profile("x", [], ["git"])
+    tab(page, "Import / Export")
+    with page.expect_download() as download:
+        page.get_by_role("main").get_by_role("button", name="Export", exact=True).click()
+    assert download.value.suggested_filename == "x.yaml"
+    text = page.get_by_label("Profile text").input_value().replace("name: x", "name: y")
+    page.get_by_label("Profile text").fill(text)
+    page.get_by_role("main").get_by_role("button", name="Import", exact=True).click()
+    sync_api.expect(page.locator("#message")).to_contain_text("Saved “y”")
+    assert service.store.profile("y") is not None
+
+
+def test_page_works_with_the_api_only(gui):
+    """No inline script or style is needed (the CSP forbids them), and the page talks only to /api/v1."""
+    page, requests, _ = gui
+    for name in ("Catalog", "Plan", "Import / Export", "Environment", "Runs", "Diagnostics", "Profiles"):
+        tab(page, name)
+        page.wait_for_load_state("networkidle")
+    assert any(r == "/api/v1/catalog" for r in requests)
+    assert json.loads(page.evaluate("JSON.stringify(document.querySelectorAll('script:not([src])').length)")) == 0
+
+
+def test_runs_follow_a_run_in_progress(gui, service):
+    import fcntl
+
+    page, _, _ = gui
+    run = service.store.start_run("apply", "abc123")
+    name = f"20261219T120000+0000-apply-{run}.log"
+    logs = service.home / "logs"
+    logs.mkdir(exist_ok=True)
+    (logs / name).write_text("$ sudo apt-get install ripgrep\nUnpacking ripgrep ...\n")
+    service.store.set_run_log(run, name)
+    with (service.home / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # as `workstation apply` holds it
+        tab(page, "Runs")
+        sync_api.expect(page.get_by_text("following the log")).to_be_visible()
+        sync_api.expect(page.get_by_label("Log")).to_contain_text("Unpacking ripgrep")
+        with (logs / name).open("a") as log:
+            log.write("Setting up ripgrep ...\n")
+        service.store.record_operation(run, "ripgrep", "apt", "ripgrep", "install", "-", "15.1.0-1", "success")
+        service.store.finish_run(run, "success")
+    sync_api.expect(page.get_by_label("Log")).to_contain_text("Setting up ripgrep", timeout=10_000)
+    sync_api.expect(page.get_by_label("Run details")).to_contain_text("success")
+    sync_api.expect(page.get_by_role("cell", name="15.1.0-1")).to_be_visible()
+
+
+def test_an_interrupted_run_is_called_so(gui, service):
+    page, _, _ = gui
+    service.store.start_run("remove", "jq")  # left "running", but nothing holds the lock
+    tab(page, "Runs")
+    sync_api.expect(page.get_by_text("This run stopped before it finished")).to_be_visible()
+    sync_api.expect(page.get_by_text("No log for this run.")).to_be_visible()
+
+
+def test_diagnostics_and_report_download(gui):
+    page, _, _ = gui
+    tab(page, "Diagnostics")
+    sync_api.expect(page.get_by_text("No problems found.")).to_be_visible()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Download report").click()
+    path = download.value.path()
+    assert json.loads(open(path).read())["report"] == "workstation-manager diagnostics"

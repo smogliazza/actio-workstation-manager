@@ -34,6 +34,8 @@ Changelog = "https://github.com/smogliazza/actio-workstation-manager/blob/main/C
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "jsonschema>=4"]
+# GUI tests in a real browser; then: python -m playwright install chromium-headless-shell
+ui-test = ["playwright>=1.49"]
 
 [project.scripts]
 workstation = "workstation_manager.cli:main"
@@ -45,7 +47,7 @@ version = { attr = "workstation_manager.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-workstation_manager = ["data/*", "py.typed"]
+workstation_manager = ["data/*.yaml", "data/gui/*", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

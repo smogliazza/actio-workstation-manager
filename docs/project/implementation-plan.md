@@ -9,6 +9,7 @@ Status (2026-12-18):
   passed on CI and the VM, mise skipped (not in the 26.04 archive, decision 0035). The doctor fix `a46bbc0`
   came after the merge and ships with 0.4.0. Question 5 of its plan was answered under decision 0036 (see 0.4.0).
 - **0.4.0**: plan below, written and accepted by Claude under the owner's delegation (decision 0036), 2026-12-19.
+  Checkpoints a–e built on stacked branches up to `feat/0.4.0e-release`; [exit gate](verification/0.4.0-exit-gate.md).
 
 ## Next milestone: 0.4.0 — GUI product foundation (ACCEPTED, delegated)
 
