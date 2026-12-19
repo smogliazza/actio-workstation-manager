@@ -2,7 +2,7 @@
 
 **Version 0.6.0** released 2026-12-19: merged to `main` (pull request #16) without the VM checks, which moved to
 the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047). From 0.7.0 on, each milestone is one branch
-and one pull request. **0.7.0** (beta hardening) is code complete on `feat/0.7.0-beta-hardening`, waiting for its pull request:
+and one pull request. **0.7.0** (beta hardening) and **0.8.0** (release candidate) are code complete on `feat/0.7.0-beta-hardening` and `feat/0.8.0-release-candidate` (built on 0.7.0), waiting for their pull requests:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -45,6 +45,7 @@ and one pull request. **0.7.0** (beta hardening) is code complete on `feat/0.7.0
 | 0.6.0-f | `roundtrip.sh` (criterion 3 on two VMs), e2e steps for capture, prune and default editor, fixture recordings, docs, CHANGELOG, version 0.6.0 | Merged (pull request #16) |
 | 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Merged on CI; VM checks moved to the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047) |
 | 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Pushed: `feat/0.7.0-beta-hardening`; pull request to open |
+| 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Pushed: `feat/0.8.0-release-candidate` (built on 0.7.0) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -180,5 +181,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open, review and merge the pull request from `feat/0.7.0-beta-hardening` once CI is green.
-- Then 0.8.0 (release candidate), then the [1.0 quality gate](verification/1.0-quality-gate.md), run once.
+- Owner: merge 0.7.0, then 0.8.0 (its pull request then shows only its own commits); tag `v0.6.0` on `ae992d5` if wanted.
+- Then the [1.0 quality gate](verification/1.0-quality-gate.md), run once; Claude fixes what it finds; the owner accepts the [known issues](known-issues.md) and signs off 1.0.

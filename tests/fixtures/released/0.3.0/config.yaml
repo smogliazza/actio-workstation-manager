@@ -1,0 +1,21 @@
+schema_version: 2
+kind: profile
+metadata:
+  name: config
+  description: Settings of every module
+target:
+  distributions:
+  - id: ubuntu
+    releases:
+    - '26.04'
+  architectures:
+  - amd64
+components:
+- id: git
+  parameters:
+    default_branch: trunk
+    aliases:
+      st: status --short
+- id: zsh
+  parameters:
+    login_shell: true

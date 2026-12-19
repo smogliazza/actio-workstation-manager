@@ -1,0 +1,491 @@
+schema_version: 1
+components:
+- id: git
+  name: Git
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: git}
+- id: curl
+  name: curl
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: curl}
+- id: wget
+  name: Wget
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: wget}
+- id: jq
+  name: jq
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: jq}
+- id: tree
+  name: tree
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: tree}
+- id: htop
+  name: htop
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: htop}
+- id: unzip
+  name: UnZip
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: unzip}
+- id: zip
+  name: Zip
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: zip}
+- id: rsync
+  name: rsync
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rsync}
+- id: tmux
+  name: tmux
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: tmux}
+- id: ripgrep
+  name: ripgrep
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ripgrep}
+- id: fd-find
+  name: fd
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: fd-find}
+- id: flatpak
+  name: Flatpak
+  category: utilities
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: flatpak}
+- id: build-essential
+  name: Build essentials
+  category: development
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: build-essential}
+- id: cmake
+  name: CMake
+  category: development
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: cmake}
+- id: gdb
+  name: GDB
+  category: development
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gdb}
+- id: vim
+  name: Vim
+  category: editors
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: vim}
+- id: neovim
+  name: Neovim
+  category: editors
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: neovim}
+- id: vscode
+  name: Visual Studio Code
+  category: editors
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: flatpak, package: com.visualstudio.code}
+  dependencies: [flatpak]
+- id: python3
+  name: Python 3
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3}
+- id: python3-venv
+  name: Python venv
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-venv}
+  dependencies: [python3]
+- id: python3-pip
+  name: pip
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-pip}
+  dependencies: [python3]
+- id: pipx
+  name: pipx
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: pipx}
+  dependencies: [python3]
+- id: nodejs
+  name: Node.js
+  category: runtimes
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: nodejs}
+- id: npm
+  name: npm
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: npm}
+  dependencies: [nodejs]
+- id: default-jdk
+  name: Java (default JDK)
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: default-jdk}
+- id: php-cli
+  name: PHP CLI
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-cli}
+- id: composer
+  name: Composer
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: composer}
+  dependencies: [php-cli]
+- id: golang
+  name: Go
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: golang-go}
+- id: rustc
+  name: Rust compiler
+  category: languages
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rustc}
+- id: sqlite3
+  name: SQLite
+  category: databases
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: sqlite3}
+- id: postgresql
+  name: PostgreSQL
+  category: databases
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: postgresql}
+- id: mariadb-server
+  name: MariaDB
+  category: databases
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: mariadb-server}
+  conflicts: [mysql-server]
+- id: mysql-server
+  name: MySQL
+  category: databases
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: mysql-server}
+  conflicts: [mariadb-server]
+- id: dbeaver
+  name: DBeaver Community
+  category: database-clients
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: flatpak, package: io.dbeaver.DBeaverCommunity}
+  dependencies: [flatpak]
+- id: docker
+  name: Docker Engine
+  category: devops
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: docker.io}
+- id: docker-compose
+  name: Docker Compose
+  category: devops
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: docker-compose-v2}
+  dependencies: [docker]
+- id: postman
+  name: Postman
+  category: api-tools
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: flatpak, package: com.getpostman.Postman}
+  dependencies: [flatpak]
+- id: bruno
+  name: Bruno
+  category: api-tools
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: flatpak, package: com.usebruno.Bruno}
+  dependencies: [flatpak]
+- id: ffmpeg
+  name: FFmpeg
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ffmpeg}
+- id: vlc
+  name: VLC
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: vlc}
+- id: gimp
+  name: GIMP
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gimp}
+- id: inkscape
+  name: Inkscape
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: inkscape}
+- id: blender
+  name: Blender
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: blender}
+- id: audacity
+  name: Audacity
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: audacity}
+- id: ardour
+  name: Ardour
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ardour}
+- id: obs-studio
+  name: OBS Studio
+  category: multimedia
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: obs-studio}
+- id: kicad
+  name: KiCad
+  category: embedded
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: kicad}
+- id: arduino
+  name: Arduino IDE
+  category: embedded
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: arduino}
+- id: openocd
+  name: OpenOCD
+  category: embedded
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: openocd}
+- id: gcc-arm-none-eabi
+  name: Arm GCC toolchain
+  category: embedded
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gcc-arm-none-eabi}
+- id: minicom
+  name: Minicom
+  category: embedded
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: minicom}
+stacks:
+- id: cli-essentials
+  version: 1
+  name: CLI essentials
+  required: [git, curl]
+  recommended: [jq, tree, unzip]
+  optional: [wget, htop, tmux, ripgrep, fd-find, rsync, zip]
+- id: python-development
+  version: 1
+  name: Python development
+  required: [python3, python3-venv, git]
+  recommended: [python3-pip, pipx]
+  optional: [sqlite3, postgresql]
+- id: web-php
+  version: 1
+  name: PHP web
+  required: [php-cli, composer, git]
+  recommended: [mariadb-server]
+  optional: [postgresql, nodejs, npm]
+- id: web-javascript
+  version: 1
+  name: JavaScript web
+  required: [nodejs, npm, git]
+  recommended: []
+  optional: [sqlite3, postgresql]
+- id: java-backend
+  version: 1
+  name: Java backend
+  required: [default-jdk, git]
+  recommended: []
+  optional: [postgresql]
+- id: devops
+  version: 1
+  name: DevOps
+  required: [docker, git]
+  recommended: [docker-compose]
+  optional: [jq, tmux]
+- id: embedded-development
+  version: 1
+  name: Embedded development
+  required: [build-essential, gcc-arm-none-eabi, openocd]
+  recommended: [cmake, minicom, gdb]
+  optional: [kicad, arduino]
+- id: music-production
+  version: 1
+  name: Music production
+  required: [ardour]
+  recommended: [audacity]
+  optional: [ffmpeg]
+- id: multimedia
+  version: 1
+  name: Multimedia
+  required: [vlc, ffmpeg]
+  recommended: [gimp, inkscape]
+  optional: [blender, obs-studio, audacity]
+- id: api-tools
+  version: 1
+  name: API and database tools
+  required: [bruno]
+  recommended: [dbeaver]
+  optional: [postman]
