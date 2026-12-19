@@ -3,9 +3,22 @@
 # temporary folder: HOME, pipx's folders and the data folder all live there, and no command calls APT or sudo.
 # Usage: tests/e2e/lifecycle.sh /path/to/repository WHEEL [OLD_REF]
 #   OLD_REF: a released commit or tag to upgrade from (default v0.5.0).
-set -euo pipefail
+set -Eeuo pipefail  # -E: the ERR trap also fires inside functions
+log=$(mktemp)
+# On failure: the failing command and the end of its output, also as a GitHub annotation (readable without log access).
+report() {
+    local code=$? line=$1 command=$2
+    echo "FAIL (exit $code) at line $line: $command" >&3
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        printf >&3 '::error title=lifecycle %s::line %s: %s%%0A%s\n' "${old_ref:-}" "$line" "$command" \
+            "$(tail -n 25 "$log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+    fi
+}
+trap 'report $LINENO "$BASH_COMMAND"' ERR
+exec 3>&1 > >(tee "$log") 2>&1
 repo=$(cd "${1:?repository path}" && pwd)
-wheel=$(cd "$(dirname "${2:?wheel}")" && pwd)/$(basename "$2")
+[ -f "${2:?wheel}" ] || { echo "no wheel at $2" >&3; exit 2; }
+wheel=$(realpath "$2")
 old_ref=${3:-v0.5.0}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
