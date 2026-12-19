@@ -10,7 +10,7 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 | 0.2.0 | Engine and catalog contracts: service split, typed domain, adapter contracts, profile and DB migrations, catalog v2 | RELEASED 2026-12-18 (tag `v0.2.0`) |
 | 0.3.0 | Runtime and configuration management: typed parameters (format v2), mise, Git/shell config | RELEASED 2026-12-19 (tag `v0.3.0`; mise experimental, decision 0035) |
 | 0.4.0 | GUI foundation: web GUI kept (0037), versioned API, composer, editor, plan review, runs and logs | RELEASED 2026-12-19 (tag `v0.4.0`) |
-| 0.5.0 | Community catalogs: pinned Git sources, verification, trust and root grant, validation command | IN PROGRESS (plan accepted under 0036, 2026-12-19) |
+| 0.5.0 | Community catalogs: pinned Git sources, verification, trust and root grant, validation command | CODE COMPLETE 2026-12-19; exit gate: CI on the pull request |
 | 0.6.0 | Migration and drift: capture review, selective import, profile diff, remediation plans | PLANNED |
 | 0.7.0 | Platform validation: Ubuntu and Ubuntu Studio 26.04 matrix | PLANNED |
 | 0.8.0 | Beta hardening: usability, accessibility, packaging, security review | PLANNED |

@@ -16,6 +16,8 @@ without checking their license (see [docs/THIRD_PARTY.md](../docs/THIRD_PARTY.md
 - `tests/e2e/run.sh` installs packages: run it only in a disposable VM.
 
 ## Catalog additions
+- Run `workstation check-catalog` on changed files. Catalogs outside this repository: see
+  [catalog sources](../docs/guides/catalog-sources.md).
 - List a release only after testing the entry on it.
 - No scripts, commands or third-party repositories.
 - Note the software's license and where it comes from in the pull request.

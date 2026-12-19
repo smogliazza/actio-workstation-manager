@@ -2,7 +2,7 @@
 
 **Version 0.4.0** released 2026-12-19: merged to `main` (pull requests #13, #14), tag `v0.4.0` on `c334dea`; CI passed
 on the pull request and `main` (four jobs, GUI in Chromium included). 0.3.0 was released the same day (mise
-experimental, decision 0035). **0.5.0** (community catalogs) is in progress under decision 0036:
+experimental, decision 0035). **0.5.0** (community catalogs) is code complete under decision 0036, waiting for the pull request:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -35,6 +35,8 @@ experimental, decision 0035). **0.5.0** (community catalogs) is in progress unde
 | 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
 | 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Pushed: `feat/0.5.0c-catalog-trust` |
 | 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Pushed: `feat/0.5.0d-catalog-tools` |
+| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Pushed: `feat/0.5.0e-release` |
+| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | Pending: [owner checklist](verification/0.5.0-exit-gate.md) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -170,4 +172,6 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Claude: 0.5.0 checkpoints b–e on stacked branches, then one pull request (from `feat/0.5.0e-release`).
+- Owner: open the pull request from `feat/0.5.0e-release`, check CI, merge, tag `v0.5.0` on the merge commit;
+  optionally the online check on the VM ([checklist](verification/0.5.0-exit-gate.md)).
+- Claude: then plan 0.6.0.

@@ -94,6 +94,15 @@ VS Code, DBeaver, Postman and Bruno are Flatpaks. Apply once to install Flatpak,
 ## Custom catalog
 Put `*.yaml` files in `~/.local/share/workstation-manager/catalog/` or pass `--catalog DIR`. See [docs/specs/catalog.md](docs/specs/catalog.md).
 
+## Community catalogs
+Add a catalog published in a Git repository, pinned to a commit:
+```bash
+workstation source add NAME https://host/repo --commit FULL_COMMIT_ID [--path catalog] [--allow-root]
+```
+Its files are checked on every start; it cannot redefine what is already loaded, and without `--allow-root` its APT
+packages and login-shell settings are refused. Authors validate their files with `workstation check-catalog DIR`.
+See [the guide](docs/guides/catalog-sources.md).
+
 ## Documentation
 Start at [docs/README.md](docs/README.md): status and roadmap, design, the profile and catalog formats, and
 [decision records](docs/decisions/README.md).

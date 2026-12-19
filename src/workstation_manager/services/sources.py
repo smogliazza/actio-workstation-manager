@@ -139,7 +139,8 @@ def fetch(ctx: Context, name: str, url: str, commit: str, path: str) -> list[tup
         raise WorkstationError("bad_request", "--path must be a relative folder inside the repository")
     url = _check_url(url)
     repo = _cache(ctx, name) / "repo.git"
-    repo.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    repo.parent.parent.mkdir(mode=0o700, exist_ok=True)  # <state>/catalogs: private, like the rest of the state
+    repo.parent.mkdir(mode=0o700, exist_ok=True)
     if not repo.is_dir():
         _git(ctx, "init", "--quiet", "--bare", str(repo))
     _git(ctx, "-C", str(repo), "fetch", "--quiet", "--depth", "1", "--no-tags", "--", url, commit)

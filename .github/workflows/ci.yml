@@ -98,6 +98,7 @@ jobs:
           for example in "$GITHUB_WORKSPACE"/examples/*.yaml; do
             "$RUNNER_TEMP/wheel/bin/workstation" profile validate "$example"
           done
+          "$RUNNER_TEMP/wheel/bin/workstation" check-catalog "$GITHUB_WORKSPACE/examples/catalog-source/catalog"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist

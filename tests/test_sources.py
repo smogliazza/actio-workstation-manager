@@ -99,6 +99,7 @@ def test_add_loads_components_with_provenance_and_works_offline(svc, repo):
     assert (row["commit"], row["allow_root"], list(row["files"])) == (commit, False, ["apps.yaml"])
     copied = svc.home / "catalogs" / "community" / commit / "apps.yaml"
     assert copied.stat().st_mode & 0o777 == 0o600
+    assert (svc.home / "catalogs").stat().st_mode & 0o777 == 0o700
     # Offline: the bare cache and the repository may disappear; the copies are enough.
     subprocess.run(["rm", "-rf", str(svc.home / "catalogs" / "community" / "repo.git"), str(repo.path)], check=True)
     again = Service(svc.home, svc.runner, UBUNTU)
@@ -381,3 +382,13 @@ def test_doctor_and_api_report_disabled_sources(svc, repo):
     reloaded = Service(svc.home, svc.runner, UBUNTU)
     assert [f.code for f in reloaded.doctor() if f.code == "catalog_source_invalid"] == ["catalog_source_invalid"]
     assert api.handle(reloaded, "sources", {})["problems"][0]["code"] == "catalog_source_invalid"
+
+
+def test_the_example_source_is_valid_and_needs_root_only_for_figlet():
+    from workstation_manager.catalog import check_catalog
+
+    root = Path(__file__).resolve().parents[1]
+    result = check_catalog([root / "examples" / "catalog-source" / "catalog"])
+    assert result.ok, result.problems
+    assert result.components == ["figlet", "flatseal"] and result.stacks == ["community-example"]
+    assert result.root == {"figlet": ["apt package figlet"]}

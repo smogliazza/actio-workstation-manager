@@ -1,0 +1,34 @@
+# An example community catalog (decision 0040): what a repository published by someone else looks like.
+# Check it with: workstation check-catalog examples/catalog-source/catalog
+schema_version: 3
+components:
+- id: figlet
+  name: FIGlet
+  category: fun
+  license: BSD-3-Clause
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  # An archive package: its maintainer scripts run as root, so users must add the source with --allow-root.
+  - {method: apt, package: figlet,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: flatseal
+  name: Flatseal
+  category: utilities
+  license: GPL-3.0-or-later
+  homepage: https://github.com/tchx84/Flatseal
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  # A Flatpak installs as the user: allowed without the root grant. Its dependency (flatpak) is a bundled component.
+  - {method: flatpak, package: com.github.tchx84.Flatseal,
+     source: flathub, privileges: user, removal: keeps-runtimes-and-data, verification: flatpak-list}
+  dependencies: [flatpak]
+stacks:
+- id: community-example
+  version: 1
+  name: Community example
+  required: [flatseal]
+  optional: [figlet]

@@ -1,6 +1,6 @@
 # Catalog specification
 
-Status: format 1 implemented in 0.1.0, format 2 in 0.2.0, format 3 in 0.3.0, unless [current status](../project/current-status.md) says otherwise
+Status: format 1 implemented in 0.1.0, format 2 in 0.2.0, format 3 in 0.3.0, remote sources in 0.5.0, unless [current status](../project/current-status.md) says otherwise
 
 The catalog is the only source of package names and install behaviour. Profiles refer to it by id.
 
@@ -45,6 +45,9 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 ([0028](../decisions/0028-catalog-schema-v2-provenance.md)).
 
 ## Rules
+- Load order: the bundled catalog, local catalog folders (`~/.local/share/workstation-manager/catalog/`, then
+  `--catalog`), then remote sources by name ([guide](../guides/catalog-sources.md)). A problem in a local file stops
+  loading; a remote source with a problem is left out and reported (`catalog_source_invalid`).
 - ids: `^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`, unique across loaded catalogs; duplicates are an error.
 - A `(method, package)` pair belongs to exactly one component across all loaded catalogs, because ownership is
   recorded per package. A custom catalog therefore cannot redefine a bundled package (for example to list another
@@ -65,6 +68,8 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 - `license` is required for proprietary entries (`proprietary: true`) and Flatpak entries, and for every new bundled
   entry. Archive entries that predate format 2 may omit it; `workstation catalog <id>` then points to the package's
   Debian copyright file.
+- A remote source added without `--allow-root` may not have its APT installs or `login-shell` settings planned
+  (decision 0041). `workstation check-catalog` lists which components need the grant.
 - `configuration` names a module written in Python. A module accepts a fixed set of parameters with a type, a scope,
   a minimum sensitivity and a value format (configuration.py); a declaration must match it. A catalog cannot add a
   module, a parameter, a command, a file or a configuration key. Value formats are named in code, never regular
