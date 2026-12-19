@@ -10,9 +10,73 @@ Status (2026-12-18):
   came after the merge and ships with 0.4.0. Question 5 of its plan was answered under decision 0036 (see 0.4.0).
 - **0.4.0**: released 2026-12-19 (pull requests #13, #14; tag `v0.4.0` on `c334dea`); CI passed on the pull
   request and `main`, including the new GUI job. Plan accepted under decision 0036.
-- **0.5.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
+- **0.5.0**: released 2026-12-19 (pull request #15; tag `v0.5.0` on `9e6c4f7`); CI passed on the pull request and
+  `main`. Plan accepted under decision 0036.
+- **0.6.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## Next milestone: 0.5.0 — Community catalogs (ACCEPTED, delegated)
+## Next milestone: 0.6.0 — Migration and drift (ACCEPTED, delegated)
+
+Goal: moving a workstation's intent to another machine works and can be checked (acceptance criterion 3: export →
+second clean VM → apply → re-export, intent preserved), and drift can be fixed with one reviewed plan.
+
+### What exists and what is missing
+| Area | Today | 0.6.0 |
+|---|---|---|
+| Capture | Installed components picked by number; no settings, no stacks, nothing shown before saving | Proposal with stacks and settings, preview, confirmation (0043) |
+| Import | All or nothing; one unusable component blocks it | Compatibility classes; `--only`, `--exclude`, `--without-settings`, `--drop-incompatible` (0044) |
+| Compare | None | `profile compare A B` on intent (0044) |
+| Drift | Findings only | Remedy per finding; `plan --prune` removes what we installed and is no longer requested (0045) |
+| Configuration | Git, login shell, runtimes | Default editor (0046); dotfiles after 1.0 |
+
+### Contracts that must not change
+- Profile format 2 and catalog format 3 (no new fields; the nano entry and editor parameters are catalog data).
+- Plans without `--prune` are additive, as in 0.5.0. Preexisting software is never removed.
+- Exports omit personal and secret values unless asked, as before; capture never captures secrets.
+- CLI commands and `--json` keys are only added.
+
+### Decisions (accepted under 0036)
+| Record | Decision |
+|---|---|
+| [0043](../decisions/0043-capture-proposes-the-user-reviews.md) | Capture proposes components, stacks and settings (personal only with `--with-personal`, secrets never); preview and confirmation |
+| [0044](../decisions/0044-selective-import-compatibility-and-compare.md) | Compatibility classes, selective import, `profile compare` on intent |
+| [0045](../decisions/0045-remediation-plans-may-remove-what-we-installed.md) | Remedies for drift; `plan --prune` with the safety of `remove` |
+| [0046](../decisions/0046-default-editor-module-dotfiles-after-1.0.md) | `default-editor` module (Git `core.editor`, `~/.selected_editor`); dotfiles and editor files after 1.0 |
+
+### Checkpoints
+| Checkpoint | Branch | Content |
+|---|---|---|
+| **0.6.0-a** Plan | `docs/0.6.0-plan` | This plan, decisions 0043–0046, 0.5.0 recorded as released |
+| **0.6.0-b** Capture | `feat/0.6.0b-capture-review` | Module `observe`, stack proposals, settings capture, preview and confirmation in the CLI, `--dry-run --json`, API and GUI review |
+| **0.6.0-c** Import | `feat/0.6.0c-selective-import` | Compatibility classes, selective import options, `profile compare`, API `compare`, GUI import choices and comparison |
+| **0.6.0-d** Remediation | `feat/0.6.0d-remediation` | Remedies in drift findings, `plan --prune` (removals in plans, executed after installs, settings restored), GUI display |
+| **0.6.0-e** Editor | `feat/0.6.0e-default-editor` | `default-editor` module, nano entry, parameters on vim, neovim and nano, recorded fixtures |
+| **0.6.0-f** Release | `feat/0.6.0f-release` | `tests/e2e/roundtrip.sh` for criterion 3 on two VMs, e2e steps for prune and editor, docs, CHANGELOG, version 0.6.0, checklist |
+
+### Exit gate for 0.6.0
+- CI (four jobs), with unit and fake-system tests for each decision.
+- VM (required, because plans can now remove software and a module writes a file): `tests/e2e/run.sh` with prune and
+  default-editor steps, and criterion 3 across two clean VMs with `tests/e2e/roundtrip.sh` (export on the first,
+  import, apply and re-export on the second, `profile compare` reports no difference).
+
+### Answers that would have been questions (0036)
+1. **Should `plan` remove things by default when a profile drops them?** No: `--prune` per plan (0045). Silent removal
+   is the most damaging mistake a provisioner can make; the plan still shows each removal before apply.
+2. **Should capture include personal values?** Only with `--with-personal` (0043), keeping the mark that keeps them
+   out of exports. Secrets are never read into a profile.
+3. **Dotfiles and editor settings (moved here in 0.4.0)?** The default editor, as a typed setting, is in 0.6.0;
+   general files are after 1.0 (0046): they need merging, ownership and secret handling that 1.0 does not need.
+4. **A second VM for criterion 3?** Yes, the owner creates a second Multipass instance (`wm-test2`) for the gate;
+   the roundtrip script runs one step on each.
+
+### Risks
+| Risk | Mitigation |
+|---|---|
+| `--prune` removes something the user still uses | Only `installed-by-us`; simulation must remove nothing else; listed in the plan; opt-in per plan |
+| Capture records a personal value in a shared profile | Opt-in flag; personal mark kept; exports omit personal values unless asked |
+| `~/.selected_editor` holds the user's own content | Changed only when it has just the one line; otherwise reported, not changed |
+| Compare reports noise (dates, snapshots) | Intent only; snapshots and metadata dates ignored; tested on export round trips |
+
+## Completed: 0.5.0 — Community catalogs
 
 Goal: users can add catalogs published by others in Git repositories, safely: fixed content they can review,
 verified on every load, unable to shadow what they already trust, and unable to cause a root operation unless the

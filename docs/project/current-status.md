@@ -1,8 +1,8 @@
 # Current status
 
-**Version 0.4.0** released 2026-12-19: merged to `main` (pull requests #13, #14), tag `v0.4.0` on `c334dea`; CI passed
-on the pull request and `main` (four jobs, GUI in Chromium included). 0.3.0 was released the same day (mise
-experimental, decision 0035). **0.5.0** (community catalogs) is code complete under decision 0036, waiting for the pull request:
+**Version 0.5.0** released 2026-12-19: merged to `main` (pull request #15), tag `v0.5.0` on `9e6c4f7`; CI passed on
+the pull request and `main` (four jobs). The optional online check on the VM was not run. 0.4.0 was released the
+same day (tag `v0.4.0` on `c334dea`). **0.6.0** (migration and drift) is in progress under decision 0036:
 [plan](implementation-plan.md). Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
@@ -31,12 +31,13 @@ experimental, decision 0035). **0.5.0** (community catalogs) is code complete un
 | 0.4.0-d | Runs with live logs, diagnostics view, DB migration 3 | Merged (pull request #14) |
 | 0.4.0-e | `gui` opens the browser, docs, version 0.4.0, checklist | Merged (pull request #14) |
 | 0.4.0 exit gate | CI on the pull request (four jobs, GUI in Chromium new) | **Passed** 2026-12-19 on the pull request and `main` |
-| 0.5.0-a | Plan, decisions 0040–0042 | Pushed: `docs/0.5.0-plan` |
-| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Pushed: `feat/0.5.0b-catalog-sources` |
-| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Pushed: `feat/0.5.0c-catalog-trust` |
-| 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Pushed: `feat/0.5.0d-catalog-tools` |
-| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Pushed: `feat/0.5.0e-release` |
-| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | Pending: [owner checklist](verification/0.5.0-exit-gate.md) |
+| 0.5.0-a | Plan, decisions 0040–0042 | Merged (pull request #15) |
+| 0.5.0-b | Remote sources: Git fetch without checkout, migration 4, verified copies, `source add/list/update/remove` | Merged (pull request #15) |
+| 0.5.0-c | Root grant enforced in planning and apply, grant in the catalog fingerprint, provenance in plans | Merged (pull request #15) |
+| 0.5.0-d | `check-catalog`, doctor reports disabled sources, API `sources` action, sources and refused root parts in the GUI catalog | Merged (pull request #15) |
+| 0.5.0-e | Catalog sources guide, example source (checked in CI), security model, CHANGELOG, version 0.5.0 | Merged (pull request #15) |
+| 0.5.0 exit gate | CI on the pull request; optional online check on the VM | **Passed** 2026-12-19 (CI on the pull request and `main`); VM check not run |
+| 0.6.0-a | Plan, decisions 0043–0046 | Pushed: `docs/0.6.0-plan` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -172,6 +173,5 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request from `feat/0.5.0e-release`, check CI, merge, tag `v0.5.0` on the merge commit;
-  optionally the online check on the VM ([checklist](verification/0.5.0-exit-gate.md)).
-- Claude: then plan 0.6.0.
+- Claude: 0.6.0 checkpoints b–f on stacked branches, then one pull request (from `feat/0.6.0f-release`).
+- Owner, for the 0.6.0 gate: a second Multipass instance (`wm-test2`, Ubuntu 26.04) for criterion 3.
