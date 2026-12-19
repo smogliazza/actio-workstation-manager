@@ -290,3 +290,21 @@ def test_mise_tolerates_unexpected_list_output():
     for out in ("not json", "[]", '{"node": "22"}', '{"node": [{"version": 22, "installed": true}]}'):
         a = MiseAdapter(World({("mise", "ls", "--global", "--json"): Result(0, out)}))
         assert a.inspect(["node"]) == {"node": PackageState("missing")}
+
+
+def test_candidates_of_recorded_editor_packages_in_one_call():
+    from workstation_manager.adapters.apt import AptAdapter
+
+    output = "".join(vm(f"apt-cache-policy-{n}").out for n in ("vim", "neovim", "nano"))
+
+    class Once:
+        def run(self, argv, env=None):
+            assert argv[:2] == ["apt-cache", "policy"]
+            return Result(0, output)
+
+    assert AptAdapter(Once()).candidates(["vim", "neovim", "nano", "emacs"]) == {
+        "vim": "2:9.1.2141-1ubuntu4.12",
+        "neovim": "0.11.6-1",
+        "nano": "8.7.1-1ubuntu0.1",
+        "emacs": None,
+    }

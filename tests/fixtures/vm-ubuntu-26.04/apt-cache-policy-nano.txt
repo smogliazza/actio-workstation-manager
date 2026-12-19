@@ -1,0 +1,11 @@
+nano:
+  Installed: 8.7.1-1ubuntu0.1
+  Candidate: 8.7.1-1ubuntu0.1
+  Version table:
+ *** 8.7.1-1ubuntu0.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     8.7.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+exit 0

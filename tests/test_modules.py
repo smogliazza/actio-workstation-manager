@@ -335,3 +335,21 @@ def test_recorded_archive_carries_zsh_and_fish_but_not_mise():
         lists_dir=Path("/nonexistent-apt-lists"),
     )
     assert (apt.candidate("zsh"), apt.candidate("fish"), apt.candidate("mise")) == ("5.9-8ubuntu3", "4.2.1-3.2", None)
+
+
+def test_git_aliases_are_read_from_recorded_output():
+    from workstation_manager.catalog import load_catalog
+    from workstation_manager.modules.git import GitConfigModule
+
+    class Recorded:
+        def __init__(self, regexp: str) -> None:
+            self.regexp = regexp
+
+        def run(self, argv, env=None):
+            return vm(self.regexp) if "--get-regexp" in argv else vm("git-get-unset")
+
+    git = load_catalog().components["git"]
+    assert GitConfigModule(Recorded("git-get-regexp-alias")).observe(git) == {
+        "aliases": {"lg": "log --oneline --graph"}
+    }
+    assert GitConfigModule(Recorded("git-get-regexp-none")).observe(git) == {}

@@ -47,7 +47,7 @@ Updated 2026-12-19.
 | 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Merged on CI; VM checks moved to the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047) |
 | 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Merged (pull request #17) |
 | 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Merged (pull request #18); CI fix for pipx on the runner |
-| 1.0 quality gate | `quality-gate.sh` (every automatic real-system check, two VMs), `sources-online.sh`, step-by-step guide | Run 1 on two 26.04.1 VMs: round trip (criterion 3), unit tests, pipx, online sources, fixtures pass; two test bugs and the WSL browser fixed; run 2 pending (`feat/1.0-quality-gate`) |
+| 1.0 quality gate | `quality-gate.sh` (every automatic real-system check, two VMs), `sources-online.sh`, step-by-step guide | Runs 1 and 2 on Ubuntu 26.04.1 VMs: every automatic check passes, round trip included; GUI loads, report clean; fixes for the WSL browser, missing key, dropped connections (`feat/1.0-quality-gate`) |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export

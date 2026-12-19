@@ -9,3 +9,8 @@ Added 2026-12-19 (0.3.0 exit gate, same VM, branch `feat/0.3.0e-release` at `637
 account `tester`), `etc-shells` (before zsh was installed), `apt-cache-policy-zsh`, `-fish` and `-mise` (empty:
 the 26.04 archive does not carry mise, so no mise output could be recorded). The earlier files were recorded again
 and were unchanged.
+
+Added 2026-12-19 (1.0 quality gate, run 2, a new VM `wm-gate1`, branch `feat/1.0-quality-gate` at `ec8cb13`):
+`git-get-regexp-alias` and `-none` (capture reads aliases), `apt-cache-policy-vim`, `-neovim`, `-nano` and
+`dpkg-l-nano` (default-editor module). The other recorded files were unchanged, apart from the VM user (`ubuntu`)
+and image-dependent APT simulations, which were kept as first recorded.

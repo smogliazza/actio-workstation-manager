@@ -48,7 +48,13 @@ def doctor(ctx: Context) -> list[Finding]:
             findings.append(Finding(method, f"{reason}{suffix}", "warning"))
     findings += [Finding(p.code, p.message, "warning") for p in ctx.catalog.problems]
     if not any(c.supports(ctx.platform) for c in ctx.catalog.components.values()):
-        findings.append(Finding("platform_untested", "no catalog entry lists this distribution release"))
+        findings.append(
+            Finding(
+                "platform_untested",
+                f"no catalog entry lists {ctx.platform.distribution} {ctx.platform.release}",
+                remedy="Workstation Manager 1.0 supports Ubuntu 26.04 amd64; on this system every plan is blocked",
+            )
+        )
     return findings
 
 

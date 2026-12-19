@@ -9,6 +9,11 @@
   failing with `forbidden`; a browser closing a connection no longer prints a traceback in the terminal.
 - fix(gui): no Linux browser is started on WSL or without a graphical session (xdg-open printed a screen of errors
   and reported success); the command says to open the link in the Windows browser or forward the port.
+- test: gate run 2 on a new Ubuntu 26.04.1 VM: all eleven checks pass (end-to-end, upgrades from 0.1.1, 0.3.0 and
+  0.6.0, pipx, online sources, fixtures, round-trip export); planning time is APT's simulation (known issue K12).
+- fix(doctor): `platform_untested` names the release and says what is supported.
+- fix(config): restoring the default editor removes `~/.selected_editor` when Workstation Manager created it
+  (only its header comment was left); fixtures recorded on the gate VM added with tests.
 - test: gate run 1 on two Ubuntu 26.04.1 VMs: unit tests, pipx lifecycle, online sources, fixtures and the
   two-machine round trip (criterion 3) pass. Fixed two test bugs it found: `run.sh` counted another profile's
   software as drift; `upgrade.sh` took the distribution id for the user name `ubuntu`. The gate can re-run selected

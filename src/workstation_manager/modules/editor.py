@@ -26,6 +26,7 @@ _LINE = re.compile(r"^\s*SELECTED_EDITOR=")
 _VALUE = re.compile(r'^\s*SELECTED_EDITOR="?(/[A-Za-z0-9/._+-]+)"?\s*$')
 _SAFE = re.compile(r"^/[A-Za-z0-9/._+-]+$")
 UNRECOGNIZED = "(unrecognized line)"
+HEADER = "# Set by Workstation Manager (default-editor); sensible-editor reads it"
 
 
 class DefaultEditorModule:
@@ -82,9 +83,15 @@ class DefaultEditorModule:
                 f"{self.file.name} has a SELECTED_EDITOR line Workstation Manager does not understand; left unchanged",
             )
         kept = [line for line in lines if not _LINE.match(line)]
+        if value is None and kept in ([], [HEADER]):
+            try:  # the file held only what Workstation Manager wrote: restoring "unset" means no file
+                self.file.unlink(missing_ok=True)
+            except OSError as exc:
+                return 1, f"cannot remove {self.file.name}: {exc.strerror}"
+            return 0, ""
         if value is not None:
             if not lines:
-                kept.append("# Set by Workstation Manager (default-editor); sensible-editor reads it")
+                kept.append(HEADER)
             kept.append(f'SELECTED_EDITOR="{value}"')
         temporary = ""
         try:
