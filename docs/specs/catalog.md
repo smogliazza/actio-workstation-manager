@@ -25,7 +25,7 @@ components:
     # proprietary: false
     # homepage: https://...
     configuration:            # format 3, optional (decision 0031)
-      module: git-config      # code that applies the values: git-config | login-shell | default-editor
+      module: git-config      # code that applies the values: git-config | login-shell | default-editor | docker-access
       parameters:
         - name: default_branch
           type: string        # string | boolean | string-map
@@ -80,6 +80,7 @@ still load: the method's values are filled in, and Flatpak entries get `license:
 | `git-config` | `user_name` (personal), `user_email` (personal, e-mail), `default_branch` (Git branch name), `aliases` (map of alias name to Git command) |
 | `login-shell` | `login_shell` (boolean, system scope; at most one component of a profile may set it to true) |
 | `default-editor` | `default_editor` (boolean, user scope; at most one per profile): Git `core.editor` and the `SELECTED_EDITOR` line of `~/.selected_editor` (0.6.0, decision 0046). The component must install `vim`, `neovim` or `nano` |
+| `docker-access` | `docker_group` (boolean, system scope): the user's membership of the `docker` group, which is equivalent to root; applies at the next login (1.1, decision 0051). The component must install `docker.io`; a root module, so community catalogs need the root grant |
 
 Modules as built (0.3.0-c): `git-config` runs `git config --global --get / --replace-all / --unset-all KEY [VALUE]`
 for `user.name`, `user.email`, `init.defaultBranch` and `alias.NAME`; `login-shell` reads the user's entry with

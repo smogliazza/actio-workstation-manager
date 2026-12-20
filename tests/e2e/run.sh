@@ -204,6 +204,44 @@ echo yes | ws remove nano | tail -n 8
     || fail "the .selected_editor file was not restored"
 echo "default editor set and restored"
 
+step "every bundled stack plans on this system (1.1); nothing is applied"
+for stack in $(ws --json catalog | python3 -c 'import json, sys; print(" ".join(json.load(sys.stdin)["stacks"]))'); do
+    ws profile create "stack-$stack" --stack "$stack" --replace >/dev/null
+    plan=$(ws --json plan "stack-$stack")
+    [ "$(field blocked <<<"$plan")" = false ] || fail "the $stack stack's plan is blocked: $plan"
+    echo "  $stack: $(python3 -c 'import json, sys; print(len(json.load(sys.stdin)["operations"]))' <<<"$plan") operations"
+done
+
+step "Docker with docker_group, then removal (1.1, decision 0051)"
+if installed docker.io; then
+    echo "SKIPPED: docker.io was installed before the test"
+else
+    cat >docker.yaml <<'YAML'
+schema_version: 2
+kind: profile
+metadata: {name: docker}
+target: {distributions: [{id: ubuntu, releases: ['26.04']}], architectures: [amd64]}
+components:
+- id: docker
+  parameters: {docker_group: true}
+- id: docker-compose
+YAML
+    ws profile import docker.yaml
+    ws plan docker
+    id=$(ws --json plan docker | field plan_id | tr -d '"')
+    echo yes | ws apply "$id" | tail -n 20
+    member() { [[ ",$(getent group docker | cut -d: -f4)," == *",$(id -un),"* ]]; }
+    member || fail "not added to the docker group"
+    # The membership applies to new logins; sg starts a shell that has it now.
+    sg docker -c 'docker version --format "{{.Server.Version}}"' || fail "docker does not answer for the docker group"
+    sg docker -c 'docker compose version' || fail "docker compose is missing"
+    no_drift docker
+    echo yes | ws remove docker | tail -n 8
+    if member; then fail "still in the docker group after removal"; fi
+    installed docker.io && fail "docker.io is still installed"
+    echo "docker installed, used without sudo, and removed"
+fi
+
 step "mise (experimental)"
 if grep -q 'Candidate: [0-9]' <<<"$(apt-cache policy mise 2>/dev/null)"; then
     cat >runtimes.yaml <<'YAML'

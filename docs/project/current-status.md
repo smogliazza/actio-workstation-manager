@@ -1,9 +1,9 @@
 # Current status
 
-**Version 1.0.0** is ready on `feat/1.0-quality-gate`: the [1.0 quality gate](verification/1.0-quality-gate.md)
-passed on Ubuntu 26.04.1 VMs (run 2: every automatic check; run 1: the two-machine round trip), all 16 criteria of the
-brief are met ([acceptance map](verification/1.0-acceptance.md)), and the owner accepted the
-[known issues](known-issues.md) and signed off (decision 0050). 0.8.0 was merged in pull request #18. Updated 2026-12-19.
+**Version 1.1.0** is ready on `feat/1.1-archive-stacks`: 60 components and 7 stacks from the Ubuntu 26.04 archive,
+checked against the archive's package list, and Docker without sudo (decision 0051). Its VM steps wait for the
+[1.x quality gate](verification/1.x-quality-gate.md) at the end of 1.3. 1.0.0 was merged in pull request #19.
+Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -47,7 +47,8 @@ brief are met ([acceptance map](verification/1.0-acceptance.md)), and the owner 
 | 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Merged (pull request #17) |
 | 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Merged (pull request #18); CI fix for pipx on the runner |
 | 1.0 quality gate | `quality-gate.sh` (every automatic real-system check, two VMs), `sources-online.sh`, step-by-step guide | Runs 1 and 2 on Ubuntu 26.04.1 VMs: every automatic check passes, round trip included; GUI loads, report clean; fixes for the WSL browser, missing key, dropped connections (`feat/1.0-quality-gate`) |
-| 1.0.0 | Sign-off (0050), version 1.0.0, acceptance map closed, known issues accepted | Pushed: `feat/1.0-quality-gate`; owner merges and tags `v1.0.0` |
+| 1.0.0 | Sign-off (0050), version 1.0.0, acceptance map closed, known issues accepted | Merged (pull request #19) |
+| 1.1.0 | Archive stacks (60 components, 7 stacks, 5 widened), package-list check, `docker-access` module, e2e steps | Pushed: `feat/1.1-archive-stacks`; VM steps in the 1.x quality gate |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -183,7 +184,7 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: open the pull request from `feat/1.0-quality-gate`, merge it when CI is green, tag `v1.0.0` on the merge
-  commit (and, if wanted, `v0.6.0` on `ae992d5`, `v0.7.0` and `v0.8.0` on their merge commits).
-- After 1.0: a new plan (roadmap "After 1.0": general dotfiles, editor configuration files, a manual accessibility
-  pass, Ubuntu Studio, and promoting Flatpak or mise only after their own VM runs).
+- Owner: merge the 1.1.0 pull request when CI is green; tag `v1.0.0` on `30008bd` if not done yet.
+- 1.2.0: third-party APT repositories with pinned signing keys (Docker CE, mise, VS Code, kubectl, Helm, Terraform,
+  Microsoft .NET), decided in its own record first.
+- 1.3.0: language versions with mise and per-user CLIs (pipx, npm), then the 1.x quality gate.

@@ -112,7 +112,8 @@
           "enum": [
             "git-config",
             "login-shell",
-            "default-editor"
+            "default-editor",
+            "docker-access"
           ],
           "title": "Module",
           "type": "string"

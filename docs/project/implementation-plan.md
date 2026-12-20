@@ -14,7 +14,19 @@ Status (2026-12-18):
   `main`. Plan accepted under decision 0036.
 - **0.6.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## 1.0.0 — Stable (signed off 2026-12-19)
+## 1.1.0 — Archive stacks and Docker access (accepted, delegated)
+
+Plan and decisions: [0051](../decisions/0051-1.1-archive-stacks-and-docker-access.md). Steps, all in one pull request:
+1. A fixture of every 26.04 amd64 package name, made from the public index, and a test that every APT package of the
+   catalog exists in it.
+2. 60 components and 7 stacks from the archive; five stacks widened to version 2; a license on every new entry.
+3. The `docker-access` module (`docker_group`), a root module limited to components that install `docker.io`.
+4. End-to-end steps (every stack plans; Docker installed, used without sudo, removed), collected in the
+   [1.x quality gate](verification/1.x-quality-gate.md); docs, version 1.1.0.
+
+Then 1.2.0 (third-party APT repositories) and 1.3.0 (mise versions, per-user CLIs, the 1.x quality gate).
+
+## Completed: 1.0.0 — Stable (signed off 2026-12-19)
 
 The [1.0 quality gate](verification/1.0-quality-gate.md) passed in two runs; fixes from it are in the CHANGELOG under
 1.0.0. All 16 criteria met ([acceptance map](verification/1.0-acceptance.md)); known issues accepted (decision 0050).

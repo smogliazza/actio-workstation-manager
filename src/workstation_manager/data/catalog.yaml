@@ -425,6 +425,11 @@ components:
   install:
   - {method: apt, package: docker.io,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  configuration:
+    module: docker-access
+    parameters:
+    - {name: docker_group, type: boolean, scope: system, sensitivity: public,
+       description: "Run Docker without sudo: adds you to the docker group, which is equivalent to root; takes effect at your next login"}
 - id: docker-compose
   name: Docker Compose
   category: devops
@@ -579,6 +584,686 @@ components:
   install:
   - {method: apt, package: minicom,
      source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: typescript
+  name: TypeScript
+  category: languages
+  license: Apache-2.0
+  homepage: https://www.typescriptlang.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: node-typescript,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [nodejs]
+- id: yarn
+  name: Yarn
+  category: languages
+  license: BSD-2-Clause
+  homepage: https://yarnpkg.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: yarnpkg,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [nodejs]
+- id: eslint
+  name: ESLint
+  category: development
+  license: MIT
+  homepage: https://eslint.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: eslint,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [nodejs]
+- id: python3-dev
+  name: Python development headers
+  category: languages
+  license: PSF-2.0
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-dev,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: poetry
+  name: Poetry
+  category: languages
+  license: MIT
+  homepage: https://python-poetry.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-poetry,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: pytest
+  name: pytest
+  category: development
+  license: MIT
+  homepage: https://pytest.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-pytest,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: black
+  name: Black
+  category: development
+  license: MIT
+  homepage: https://black.readthedocs.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: black,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: ipython
+  name: IPython
+  category: languages
+  license: BSD-3-Clause
+  homepage: https://ipython.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ipython3,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: jupyter
+  name: Jupyter Notebook
+  category: data-science
+  license: BSD-3-Clause
+  homepage: https://jupyter.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: jupyter-notebook,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: python3-numpy
+  name: NumPy
+  category: data-science
+  license: BSD-3-Clause
+  homepage: https://numpy.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-numpy,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: python3-pandas
+  name: pandas
+  category: data-science
+  license: BSD-3-Clause
+  homepage: https://pandas.pydata.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: python3-pandas,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [python3]
+- id: openjdk-21
+  name: OpenJDK 21
+  category: languages
+  license: GPL-2.0-only WITH Classpath-exception-2.0
+  homepage: https://openjdk.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: openjdk-21-jdk,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: openjdk-25
+  name: OpenJDK 25
+  category: languages
+  license: GPL-2.0-only WITH Classpath-exception-2.0
+  homepage: https://openjdk.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: openjdk-25-jdk,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: maven
+  name: Apache Maven
+  category: development
+  license: Apache-2.0
+  homepage: https://maven.apache.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: maven,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: gradle
+  name: Gradle
+  category: development
+  license: Apache-2.0
+  homepage: https://gradle.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gradle,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: kotlin
+  name: Kotlin
+  category: languages
+  license: Apache-2.0
+  homepage: https://kotlinlang.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: kotlin,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: dotnet-sdk
+  name: '.NET SDK 10'
+  category: languages
+  license: MIT
+  homepage: https://dotnet.microsoft.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: dotnet-sdk-10.0,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: clang
+  name: Clang
+  category: development
+  license: Apache-2.0 WITH LLVM-exception
+  homepage: https://clang.llvm.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: clang,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: clang-format
+  name: clang-format
+  category: development
+  license: Apache-2.0 WITH LLVM-exception
+  homepage: https://clang.llvm.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: clang-format,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: clang-tidy
+  name: clang-tidy
+  category: development
+  license: Apache-2.0 WITH LLVM-exception
+  homepage: https://clang.llvm.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: clang-tidy,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: lldb
+  name: LLDB
+  category: development
+  license: Apache-2.0 WITH LLVM-exception
+  homepage: https://lldb.llvm.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: lldb,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: ninja
+  name: Ninja
+  category: development
+  license: Apache-2.0
+  homepage: https://ninja-build.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ninja-build,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: meson
+  name: Meson
+  category: development
+  license: Apache-2.0
+  homepage: https://mesonbuild.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: meson,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: pkg-config
+  name: pkg-config
+  category: development
+  license: GPL-2.0-or-later
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: pkg-config,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: valgrind
+  name: Valgrind
+  category: development
+  license: GPL-3.0-or-later
+  homepage: https://valgrind.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: valgrind,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: ccache
+  name: ccache
+  category: development
+  license: GPL-3.0-or-later
+  homepage: https://ccache.dev
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ccache,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: cppcheck
+  name: Cppcheck
+  category: development
+  license: GPL-3.0-or-later
+  homepage: https://cppcheck.sourceforge.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: cppcheck,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: gopls
+  name: gopls (Go language server)
+  category: development
+  license: BSD-3-Clause
+  homepage: https://go.dev/gopls
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gopls,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [golang]
+- id: delve
+  name: Delve (Go debugger)
+  category: development
+  license: MIT
+  homepage: https://github.com/go-delve/delve
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: delve,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [golang]
+- id: cargo
+  name: Cargo
+  category: languages
+  license: MIT OR Apache-2.0
+  homepage: https://doc.rust-lang.org/cargo
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: cargo,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [rustc]
+- id: clippy
+  name: Clippy
+  category: development
+  license: MIT OR Apache-2.0
+  homepage: https://doc.rust-lang.org/clippy
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rust-clippy,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [rustc]
+- id: rustfmt
+  name: rustfmt
+  category: development
+  license: MIT OR Apache-2.0
+  homepage: https://rust-lang.github.io/rustfmt
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rustfmt,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [rustc]
+- id: rust-src
+  name: Rust standard library source
+  category: development
+  license: MIT OR Apache-2.0
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rust-src,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [rustc]
+- id: php-mbstring
+  name: PHP mbstring
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-mbstring,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-xml
+  name: PHP XML
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-xml,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-curl
+  name: PHP cURL
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-curl,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-zip
+  name: PHP zip
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-zip,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-intl
+  name: PHP intl
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-intl,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-mysql
+  name: PHP MySQL
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-mysql,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-pgsql
+  name: PHP PostgreSQL
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-pgsql,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-sqlite3
+  name: PHP SQLite
+  category: languages
+  license: PHP-3.01
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-sqlite3,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: php-xdebug
+  name: Xdebug
+  category: development
+  license: Xdebug-1.03
+  homepage: https://xdebug.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: php-xdebug,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [php-cli]
+- id: ruby
+  name: Ruby
+  category: languages
+  license: Ruby OR BSD-2-Clause
+  homepage: https://www.ruby-lang.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ruby-full,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: ruby-dev
+  name: Ruby development headers
+  category: languages
+  license: Ruby OR BSD-2-Clause
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ruby-dev,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [ruby]
+- id: bundler
+  name: Bundler
+  category: languages
+  license: MIT
+  homepage: https://bundler.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: bundler,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [ruby]
+- id: rails
+  name: Ruby on Rails
+  category: frameworks
+  license: MIT
+  homepage: https://rubyonrails.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: rails,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [ruby]
+- id: redis
+  name: Redis
+  category: databases
+  license: AGPL-3.0-only OR LicenseRef-RSALv2 OR SSPL-1.0
+  homepage: https://redis.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: redis-server,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: valkey
+  name: Valkey
+  category: databases
+  license: BSD-3-Clause
+  homepage: https://valkey.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: valkey-server,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: postgresql-client
+  name: PostgreSQL client
+  category: databases
+  license: PostgreSQL
+  homepage: https://www.postgresql.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: postgresql-client,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: mariadb-client
+  name: MariaDB client
+  category: databases
+  license: GPL-2.0-only
+  homepage: https://mariadb.org
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: mariadb-client,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: docker-buildx
+  name: Docker Buildx
+  category: devops
+  license: Apache-2.0
+  homepage: https://docs.docker.com/build
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: docker-buildx,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [docker]
+- id: podman
+  name: Podman
+  category: devops
+  license: Apache-2.0
+  homepage: https://podman.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: podman,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: buildah
+  name: Buildah
+  category: devops
+  license: Apache-2.0
+  homepage: https://buildah.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: buildah,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: ansible
+  name: Ansible
+  category: devops
+  license: GPL-3.0-or-later
+  homepage: https://www.ansible.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: ansible,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: awscli
+  name: AWS CLI
+  category: devops
+  license: Apache-2.0
+  homepage: https://aws.amazon.com/cli
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: awscli,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: shellcheck
+  name: ShellCheck
+  category: development
+  license: GPL-3.0-or-later
+  homepage: https://www.shellcheck.net
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: shellcheck,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: yamllint
+  name: yamllint
+  category: development
+  license: GPL-3.0-or-later
+  homepage: https://github.com/adrienverge/yamllint
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: yamllint,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+- id: git-lfs
+  name: Git LFS
+  category: utilities
+  license: MIT
+  homepage: https://git-lfs.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: git-lfs,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [git]
+- id: gh
+  name: GitHub CLI
+  category: utilities
+  license: MIT
+  homepage: https://cli.github.com
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: gh,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
+  dependencies: [git]
+- id: httpie
+  name: HTTPie
+  category: api-tools
+  license: BSD-3-Clause
+  homepage: https://httpie.io
+  platforms:
+  - distribution: ubuntu
+    releases: ['26.04']
+  install:
+  - {method: apt, package: httpie,
+     source: ubuntu-archive, privileges: root, removal: keeps-configuration, verification: dpkg-status}
 stacks:
 - id: cli-essentials
   version: 1
@@ -587,35 +1272,35 @@ stacks:
   recommended: [jq, tree, unzip]
   optional: [wget, htop, tmux, ripgrep, fd-find, rsync, zip]
 - id: python-development
-  version: 1
+  version: 2
   name: Python development
   required: [python3, python3-venv, git]
-  recommended: [python3-pip, pipx]
-  optional: [sqlite3, postgresql]
+  recommended: [python3-pip, pipx, python3-dev]
+  optional: [poetry, pytest, black, ipython, sqlite3, postgresql, postgresql-client]
 - id: web-php
-  version: 1
+  version: 2
   name: PHP web
   required: [php-cli, composer, git]
-  recommended: [mariadb-server]
-  optional: [postgresql, nodejs, npm]
+  recommended: [mariadb-server, php-mbstring, php-xml, php-curl, php-zip, php-intl]
+  optional: [php-mysql, php-pgsql, php-sqlite3, php-xdebug, postgresql, nodejs, npm]
 - id: web-javascript
-  version: 1
-  name: JavaScript web
+  version: 2
+  name: JavaScript and TypeScript
   required: [nodejs, npm, git]
-  recommended: []
-  optional: [sqlite3, postgresql]
+  recommended: [typescript]
+  optional: [yarn, eslint, sqlite3, postgresql, redis, httpie]
 - id: java-backend
-  version: 1
-  name: Java backend
+  version: 2
+  name: Java and Kotlin backend
   required: [default-jdk, git]
-  recommended: []
-  optional: [postgresql]
+  recommended: [maven, gradle]
+  optional: [openjdk-21, openjdk-25, kotlin, postgresql, postgresql-client]
 - id: devops
-  version: 1
-  name: DevOps
+  version: 2
+  name: DevOps and containers
   required: [docker, git]
-  recommended: [docker-compose]
-  optional: [jq, tmux]
+  recommended: [docker-compose, docker-buildx]
+  optional: [jq, tmux, podman, buildah, ansible, awscli, shellcheck, yamllint, gh, git-lfs]
 - id: embedded-development
   version: 1
   name: Embedded development
@@ -640,3 +1325,45 @@ stacks:
   required: [bruno]
   recommended: [dbeaver]
   optional: [postman]
+- id: python-data-science
+  version: 1
+  name: Python data science
+  required: [python3, python3-venv, jupyter]
+  recommended: [python3-numpy, python3-pandas, ipython]
+  optional: [python3-pip, pytest]
+- id: dotnet
+  version: 1
+  name: .NET (C#, F#)
+  required: [dotnet-sdk, git]
+  recommended: []
+  optional: [postgresql, docker]
+- id: c-cpp
+  version: 1
+  name: C and C++
+  required: [build-essential, cmake, git]
+  recommended: [gdb, clang, ninja, pkg-config]
+  optional: [clang-format, clang-tidy, lldb, meson, valgrind, ccache, cppcheck]
+- id: go-development
+  version: 1
+  name: Go
+  required: [golang, git]
+  recommended: [gopls, delve]
+  optional: [docker, postgresql]
+- id: rust-development
+  version: 1
+  name: Rust
+  required: [rustc, cargo, git]
+  recommended: [clippy, rustfmt]
+  optional: [rust-src, build-essential]
+- id: ruby-rails
+  version: 1
+  name: Ruby and Rails
+  required: [ruby, ruby-dev, bundler, git]
+  recommended: [rails, build-essential]
+  optional: [sqlite3, postgresql, redis]
+- id: databases
+  version: 1
+  name: Databases
+  required: [sqlite3]
+  recommended: [postgresql, valkey]
+  optional: [redis, mariadb-server, postgresql-client, mariadb-client]

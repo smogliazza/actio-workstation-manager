@@ -5,7 +5,7 @@ uses and declares its parameters, but it can only declare parameters the module 
 and scope and at least the same sensitivity. Profiles only supply values, which are checked here. Nothing in a
 catalog or profile can add a command, a file or a configuration key.
 
-Applying them is the job of `modules/` (git.py, shell.py, editor.py) and `services/settings.py`.
+Applying them is the job of `modules/` (git.py, shell.py, editor.py, docker.py) and `services/settings.py`.
 """
 
 from __future__ import annotations
@@ -72,6 +72,10 @@ MODULES: dict[str, dict[str, Accepts]] = {
     "login-shell": {
         "login_shell": Accepts("boolean", "system", "public", exclusive=True),
     },
+    # Membership of the docker group, which lets the user run Docker without sudo (decision 0051). Root-equivalent.
+    "docker-access": {
+        "docker_group": Accepts("boolean", "system", "public"),
+    },
     # The user's default editor: Git's core.editor and ~/.selected_editor (decision 0046).
     "default-editor": {
         "default_editor": Accepts("boolean", "user", "public", exclusive=True),
@@ -85,6 +89,9 @@ LOGIN_SHELLS: dict[str, str] = {"bash": "/usr/bin/bash", "zsh": "/usr/bin/zsh", 
 # Editors the default-editor module can select: APT package -> program, as the package installs it. A component
 # using the module must install one of these packages.
 EDITORS: dict[str, str] = {"vim": "/usr/bin/vim.basic", "neovim": "/usr/bin/nvim", "nano": "/usr/bin/nano"}
+
+# Packages that create the docker group; a component using docker-access must install one of them.
+DOCKER_PACKAGES = frozenset({"docker.io"})
 
 Value = str | bool | dict[str, str]
 

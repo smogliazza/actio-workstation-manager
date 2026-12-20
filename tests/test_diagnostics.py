@@ -47,7 +47,7 @@ def test_report_contains_what_support_needs(service, system, identities):
     data = json.loads(diagnostics.report(service.context, service.doctor()))
     assert data["version"] and data["platform"]["release"] == "26.04"
     assert data["state"] == {"database_version": 4, "profiles": 1, "settings": 0}
-    assert data["catalog"]["components"] == 56 and data["catalog"]["custom_files"] == 0
+    assert data["catalog"]["components"] == 116 and data["catalog"]["custom_files"] == 0
     assert [r["action"] for r in data["recent_runs"]] == ["apply", "apply"]
     assert data["recent_runs"][1]["operations"][0]["package"] == "git"
     assert data["logs"][-1]["file"] == "9999-apply.log" and data["logs"][-1]["tail"][-1] == "E: last line"

@@ -55,6 +55,7 @@ New decision: copy the format of the latest file, use the next number, and add i
 | [0048](0048-packaging-pipx-and-a-desktop-launcher.md) | Packaging for 1.0: pipx, plus a desktop launcher for the GUI | Accepted (delegated) | 2026-12-19 |
 | [0049](0049-feature-freeze-and-1.0-scope.md) | Feature freeze for 1.0 and the supported scope | Accepted (delegated) | 2026-12-19 |
 | [0050](0050-1.0-sign-off.md) | 1.0 sign-off | Accepted (owner) | 2026-12-19 |
+| [0051](0051-1.1-archive-stacks-and-docker-access.md) | 1.1: archive stacks and Docker access | Accepted (delegated) | 2026-12-19 |
 
 Records 0001–0017 were migrated from the former single-table `docs/INITIAL_DECISIONS.md`.
 0002–0008 were implemented as proposed in 0.1.0; the owner has not reviewed them individually.

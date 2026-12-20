@@ -15,7 +15,10 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 | 0.7.0 | Beta hardening: security review, performance, packaging (pipx, desktop launcher), accessibility, usability, guides | RELEASED 2026-12-19 (pull request #17) |
 | 0.8.0 | Release candidate: feature freeze, install/upgrade/uninstall and migration tests from every released format | RELEASED 2026-12-19 (pull request #18) |
 | 1.0 quality gate | Every real-system check at once: VM end-to-end, two-VM round trip, online sources, Ubuntu and Ubuntu Studio 26.04 matrix; fix all findings ([checklist](verification/1.0-quality-gate.md), decision 0047) | PASSED 2026-12-19 (two runs on Ubuntu 26.04.1 VMs) |
-| 1.0.0 | Stable: all 16 acceptance criteria of the 1.0 brief | READY 2026-12-19: owner sign-off (0050); merge and tag pending |
+| 1.0.0 | Stable: all 16 acceptance criteria of the 1.0 brief | RELEASED 2026-12-19 (pull request #19; owner sign-off, 0050) |
+| 1.1.0 | Stacks for the most-used languages from the Ubuntu archive; Docker without sudo ([0051](../decisions/0051-1.1-archive-stacks-and-docker-access.md)) | READY 2026-12-19 |
+| 1.2.0 | Third-party APT repositories with pinned signing keys: Docker CE, mise, VS Code, kubectl, Helm, Terraform, Microsoft .NET | PLANNED |
+| 1.3.0 | Language versions with mise (Node LTS, Python, Java, Go, Rust, Ruby, .NET); per-user CLIs with pipx and npm; [1.x quality gate](verification/1.x-quality-gate.md) | PLANNED |
 
 Supported scope for 1.0: Ubuntu 26.04 LTS amd64 (Ubuntu Studio tested as a flavor), APT adapter. Flatpak is
 experimental until verified ([0022](../decisions/0022-flatpak-experimental.md)).

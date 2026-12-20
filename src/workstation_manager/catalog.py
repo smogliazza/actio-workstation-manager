@@ -84,7 +84,7 @@ class Parameter(Model):
 
 
 class Configuration(Model):
-    module: Literal["git-config", "login-shell", "default-editor"]
+    module: Literal["git-config", "login-shell", "default-editor", "docker-access"]
     parameters: Annotated[list[Parameter], Field(min_length=1, max_length=50)]
 
     @model_validator(mode="after")
@@ -134,6 +134,11 @@ class Component(Model):
         if self.configuration and self.configuration.module == "login-shell":
             if not any(i.method == "apt" and i.package in config.LOGIN_SHELLS for i in self.install):
                 raise ValueError(f"login-shell components must install one of {', '.join(sorted(config.LOGIN_SHELLS))}")
+        if self.configuration and self.configuration.module == "docker-access":
+            if not any(i.method == "apt" and i.package in config.DOCKER_PACKAGES for i in self.install):
+                raise ValueError(
+                    f"docker-access components must install one of {', '.join(sorted(config.DOCKER_PACKAGES))}"
+                )
         if self.configuration and self.configuration.module == "default-editor":
             if not any(i.method == "apt" and i.package in config.EDITORS for i in self.install):
                 raise ValueError(f"default-editor components must install one of {', '.join(sorted(config.EDITORS))}")
@@ -231,7 +236,7 @@ def catalog_schema() -> dict[str, Any]:
 
 
 # Configuration modules that change the system as root (the login shell, through sudo usermod).
-ROOT_MODULES = frozenset({"login-shell"})
+ROOT_MODULES = frozenset({"login-shell", "docker-access"})
 SOURCE_NAME = r"^[a-z][a-z0-9-]{0,30}$"
 
 
