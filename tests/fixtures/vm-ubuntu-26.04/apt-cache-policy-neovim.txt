@@ -1,0 +1,7 @@
+neovim:
+  Installed: (none)
+  Candidate: 0.11.6-1
+  Version table:
+     0.11.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+exit 0

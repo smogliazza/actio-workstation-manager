@@ -48,10 +48,14 @@ old_db=$(db_version "$WORKSTATION_HOME/state.db")
 
 step "upgrade: the first command migrates the database (version $old_db) and keeps a backup"
 "$new" history
-[ -f "$WORKSTATION_HOME/state.db.bak-v$old_db" ] || fail "no backup state.db.bak-v$old_db"
 version=$(db_version "$WORKSTATION_HOME/state.db")
-[ "$version" -gt "$old_db" ] || fail "database version is $version"
-echo "database version $old_db -> $version, backup present"
+if [ -f "$WORKSTATION_HOME/state.db.bak-v$old_db" ]; then
+  [ "$version" -gt "$old_db" ] || fail "database version is $version"
+  echo "database version $old_db -> $version, backup present"
+else
+  [ "$version" = "$old_db" ] || fail "database migrated from $old_db to $version without a backup"
+  echo "database version $old_db is already current: no migration, no backup"
+fi
 
 catalog=src/workstation_manager/data/catalog.yaml
 if git -C "$repo" diff --quiet "$old_ref" HEAD -- "$catalog"; then
@@ -87,7 +91,12 @@ fi
 step "diagnostic report"
 "$new" doctor --report "$work/report.json" || true
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("report version", d["version"], "database", d["state"]["database_version"])' "$work/report.json"
-if grep -q -e "$USER" -e "$(hostname)" "$work/report.json"; then fail "report contains the user or host name"; fi
+# The home folder and the host name must not appear. The bare user name is only checked when it is not a word the
+# report uses anyway (the default VM user is "ubuntu", which is also the distribution's id).
+for private in "$HOME" "$(hostname)" "$USER"; do
+  case "$private" in ubuntu|root|"") continue ;; esac
+  if grep -qwF -- "$private" "$work/report.json"; then fail "report contains $private"; fi
+done
 
 rm -rf "$work"
 printf '\nUPGRADE PASSED\n'

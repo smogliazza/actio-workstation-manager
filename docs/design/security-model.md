@@ -26,7 +26,7 @@ cause any root operation, and with it every package is still listed, with its so
 - APT runs non-interactively and keeps configuration files the administrator changed (`--force-confdef
   --force-confold`, decision 0029); the package's new version is left beside them as `*.dpkg-dist`.
 - Unattended `--yes` is out of the MVP.
-- A narrower polkit helper is reconsidered in 0.8.0, when applying from the GUI is decided (decision 0039).
+- The GUI never applies (decision 0039); a narrower polkit helper for applying from it is reconsidered after 1.0.
 
 ## Argument safety
 Package names come from the catalog, match the pattern in the [catalog spec](../specs/catalog.md), and are confirmed to exist exactly before use (APT otherwise may treat input as a glob or regex). `+`/`-` suffixes can change an install into a removal; `--no-remove` is the second barrier.

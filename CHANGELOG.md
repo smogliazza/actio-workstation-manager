@@ -1,6 +1,31 @@
 # Changelog
 
-## 0.8.0 - unreleased (release candidate; exit gate: CI on the pull request, decision 0047)
+## 1.0.0 - 2026-12-19
+First stable release, for Ubuntu 26.04 amd64. Supported scope: README "Supported scope" and decision 0049; Flatpak
+and mise stay experimental. Accepted known issues: docs/project/known-issues.md. Sign-off: decision 0050. Every
+real-system check of the 1.0 quality gate passed on Ubuntu 26.04.1 VMs (docs/project/verification/1.0-quality-gate.md),
+including the two-machine round trip; changes since 0.8.0, all found or needed by the gate:
+- test: `tests/e2e/quality-gate.sh` runs every real-system check of the 1.0 quality gate on two VMs and packs the
+  logs; `tests/e2e/sources-online.sh` checks a GitHub catalog source (root grant, provenance, tampered copy);
+  `upgrade.sh` accepts an older release with the current database version. Step-by-step guide:
+  docs/project/verification/1.0-quality-gate-run.md.
+- fix(gui): a page opened without its key, or with the key of an earlier run, explains what to open instead of
+  failing with `forbidden`; a browser closing a connection no longer prints a traceback in the terminal.
+- fix(gui): no Linux browser is started on WSL or without a graphical session (xdg-open printed a screen of errors
+  and reported success); the command says to open the link in the Windows browser or forward the port.
+- test: gate run 2 on a new Ubuntu 26.04.1 VM: all eleven checks pass (end-to-end, upgrades from 0.1.1, 0.3.0 and
+  0.6.0, pipx, online sources, fixtures, round-trip export); planning time is APT's simulation (known issue K12).
+- fix(doctor): `platform_untested` names the release and says what is supported.
+- fix(config): restoring the default editor removes `~/.selected_editor` when Workstation Manager created it
+  (only its header comment was left); fixtures recorded on the gate VM added with tests.
+- test: gate run 1 on two Ubuntu 26.04.1 VMs: unit tests, pipx lifecycle, online sources, fixtures and the
+  two-machine round trip (criterion 3) pass. Fixed two test bugs it found: `run.sh` counted another profile's
+  software as drift; `upgrade.sh` took the distribution id for the user name `ubuntu`. The gate can re-run selected
+  checks and profiles planning time.
+- ci: the pipx lifecycle step removes write permission from the runner's Python folders (pipx refused to trust
+  them).
+
+## 0.8.0 - 2026-12-19 (pull request #18; release candidate)
 - docs: decision 0049, feature freeze until 1.0 and the supported scope (Flatpak and mise stay experimental, outside
   the 1.0 promise); README "Supported scope"; known issues list; 1.0 acceptance map of the brief's 16 criteria;
   security review addendum (no new findings).
@@ -9,7 +34,7 @@
 - test: install, upgrade and uninstall through pipx (`tests/e2e/lifecycle.sh`), in CI from 0.1.1, 0.3.0, 0.5.0 and
   0.6.0.
 
-## 0.7.0 - unreleased (exit gate: CI on the pull request, decision 0047)
+## 0.7.0 - 2026-12-19 (pull request #17)
 - docs: decision 0047 (one branch and pull request per milestone; real-system checks gathered in one 1.0 quality
   gate, docs/project/verification/1.0-quality-gate.md), decision 0048 (pipx and a desktop launcher). The platform
   matrix moves into the 1.0 quality gate; 0.8.0 is the release candidate.

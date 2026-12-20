@@ -12,12 +12,12 @@ starts after the owner approves its plan. Details, acceptance criteria and risks
 | 0.4.0 | GUI foundation: web GUI kept (0037), versioned API, composer, editor, plan review, runs and logs | RELEASED 2026-12-19 (tag `v0.4.0`) |
 | 0.5.0 | Community catalogs: pinned Git sources, verification, trust and root grant, validation command | RELEASED 2026-12-19 (tag `v0.5.0`) |
 | 0.6.0 | Migration and drift: capture review, selective import, profile compare, remediation plans, default editor | RELEASED 2026-12-19 (pull request #16; VM checks moved to the 1.0 quality gate, decision 0047) |
-| 0.7.0 | Beta hardening: security review, performance, packaging (pipx, desktop launcher), accessibility, usability, guides | CODE COMPLETE 2026-12-19; exit gate: CI on the pull request |
-| 0.8.0 | Release candidate: feature freeze, install/upgrade/uninstall and migration tests from every released format | CODE COMPLETE 2026-12-19; exit gate: CI on the pull request |
-| 1.0 quality gate | Every real-system check at once: VM end-to-end, two-VM round trip, online sources, Ubuntu and Ubuntu Studio 26.04 matrix; fix all findings ([checklist](verification/1.0-quality-gate.md), decision 0047) | PLANNED |
-| 1.0.0 | Stable: all 16 acceptance criteria of the 1.0 brief | PLANNED |
+| 0.7.0 | Beta hardening: security review, performance, packaging (pipx, desktop launcher), accessibility, usability, guides | RELEASED 2026-12-19 (pull request #17) |
+| 0.8.0 | Release candidate: feature freeze, install/upgrade/uninstall and migration tests from every released format | RELEASED 2026-12-19 (pull request #18) |
+| 1.0 quality gate | Every real-system check at once: VM end-to-end, two-VM round trip, online sources, Ubuntu and Ubuntu Studio 26.04 matrix; fix all findings ([checklist](verification/1.0-quality-gate.md), decision 0047) | PASSED 2026-12-19 (two runs on Ubuntu 26.04.1 VMs) |
+| 1.0.0 | Stable: all 16 acceptance criteria of the 1.0 brief | READY 2026-12-19: owner sign-off (0050); merge and tag pending |
 
 Supported scope for 1.0: Ubuntu 26.04 LTS amd64 (Ubuntu Studio tested as a flavor), APT adapter. Flatpak is
 experimental until verified ([0022](../decisions/0022-flatpak-experimental.md)).
 Out of scope: Windows/macOS, fleet management, cloud sync, personal-data backup, a hosted marketplace.
-After 1.0: general dotfiles, editor settings files and extensions ([0046](../decisions/0046-default-editor-module-dotfiles-after-1.0.md)).
+After 1.0: general dotfiles, editor settings files and extensions ([0046](../decisions/0046-default-editor-module-dotfiles-after-1.0.md)); a manual accessibility pass; Ubuntu Studio; Flatpak or mise promoted only after their own VM runs ([0050](../decisions/0050-1.0-sign-off.md)).

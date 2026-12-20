@@ -134,3 +134,18 @@ def test_a_failed_write_leaves_no_temporary_file(editor, monkeypatch):
     code, message = module.write(FILE_KEY, "/usr/bin/nano")
     assert code == 1 and "No space left" in message
     assert sorted(p.name for p in path.parent.iterdir()) == []
+
+
+def test_restoring_unset_removes_a_file_it_created(editor):
+    module, _, path = editor
+    assert module.write(FILE_KEY, "/usr/bin/nano") == (0, "")
+    assert module.write(FILE_KEY, None) == (0, "") and not path.exists()
+
+
+def test_editor_paths_match_the_recorded_packages():
+    from pathlib import Path
+
+    from workstation_manager.configuration import EDITORS
+
+    files = (Path(__file__).parent / "fixtures" / "vm-ubuntu-26.04" / "dpkg-l-nano.txt").read_text().splitlines()
+    assert EDITORS["nano"] in files

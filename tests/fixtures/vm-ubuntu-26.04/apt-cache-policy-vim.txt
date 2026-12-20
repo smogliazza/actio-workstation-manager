@@ -1,0 +1,12 @@
+vim:
+  Installed: 2:9.1.2141-1ubuntu4.10
+  Candidate: 2:9.1.2141-1ubuntu4.12
+  Version table:
+     2:9.1.2141-1ubuntu4.12 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+ *** 2:9.1.2141-1ubuntu4.10 100
+        100 /var/lib/dpkg/status
+     2:9.1.2141-1ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+exit 0

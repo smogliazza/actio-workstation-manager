@@ -19,6 +19,18 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 snapshot() { dpkg-query -W -f='${Package} ${Version}\n' | sha256sum; }
 installed() { [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null)" = "ii " ]; }
 field() { python3 -c 'import json, sys; print(json.dumps(json.load(sys.stdin)[sys.argv[1]]))' "$1"; }
+# No drift for PROFILE. `diff` treats the named profile as the whole machine's intent, so what another profile of
+# this run installed is reported as no_longer_requested (a warning); only other findings count as drift here.
+no_drift() {
+    local out
+    out=$(ws --json diff "$1") && return 0
+    python3 - "$out" <<'PY' || fail "drift for $1: $out"
+import json, sys
+other = [f for f in json.loads(sys.argv[1]) if f["code"] != "no_longer_requested"]
+sys.exit(1 if other else 0)
+PY
+    echo "no drift for $1 (other profiles' software reported as no longer requested, as designed)"
+}
 
 # Optional cli-essentials members whose component id equals the APT package name.
 absent=()
@@ -55,7 +67,7 @@ plan=$(ws --json plan demo)
 [ "$(field operations <<<"$plan")" = "[]" ] || fail "second plan is not empty"
 [ "$(field adopt <<<"$plan")" = "[]" ] || fail "second plan still adopts components"
 ws plan demo
-ws diff demo
+no_drift demo
 
 step "export, import into an empty store, plan"
 ws profile export demo -o after.yaml
@@ -125,7 +137,7 @@ echo yes | ws apply "$id" | tail -n 20
 plan=$(ws --json plan config)
 [ "$(field settings <<<"$plan")" = "[]" ] || fail "second plan still changes settings"
 [ "$(field operations <<<"$plan")" = "[]" ] || fail "second plan still installs packages"
-ws diff config
+no_drift config
 git config --global init.defaultBranch changed-by-hand
 drift=$(ws --json diff config) && fail "diff reports no drift after a setting changed"
 grep -q setting_mismatch <<<"$drift" || fail "diff does not report setting_mismatch: $drift"
@@ -185,7 +197,7 @@ echo yes | ws apply "$id" | tail -n 12
 [ -x /usr/bin/nano ] || fail "/usr/bin/nano does not exist: the editor path in code is wrong"
 [ "$(git config --global --get core.editor)" = /usr/bin/nano ] || fail "core.editor was not set"
 [ "$(bash -c '. ~/.selected_editor; echo "$SELECTED_EDITOR"')" = /usr/bin/nano ] || fail "the .selected_editor file does not select nano"
-ws diff editor
+no_drift editor
 echo yes | ws remove nano | tail -n 8
 [ "$(git config --global --get core.editor || true)" = "$editor_before" ] || fail "core.editor was not restored"
 [ "$(cat ~/.selected_editor 2>/dev/null | grep SELECTED_EDITOR || true)" = "$(grep SELECTED_EDITOR <<<"$selected_before" || true)" ] \

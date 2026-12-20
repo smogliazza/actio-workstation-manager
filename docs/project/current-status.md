@@ -1,9 +1,9 @@
 # Current status
 
-**Version 0.6.0** released 2026-12-19: merged to `main` (pull request #16) without the VM checks, which moved to
-the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047). From 0.7.0 on, each milestone is one branch
-and one pull request. **0.7.0** (beta hardening) and **0.8.0** (release candidate) are code complete on `feat/0.7.0-beta-hardening` and `feat/0.8.0-release-candidate` (built on 0.7.0), waiting for their pull requests:
-[plan](implementation-plan.md). Updated 2026-12-19.
+**Version 1.0.0** is ready on `feat/1.0-quality-gate`: the [1.0 quality gate](verification/1.0-quality-gate.md)
+passed on Ubuntu 26.04.1 VMs (run 2: every automatic check; run 1: the two-machine round trip), all 16 criteria of the
+brief are met ([acceptance map](verification/1.0-acceptance.md)), and the owner accepted the
+[known issues](known-issues.md) and signed off (decision 0050). 0.8.0 was merged in pull request #18. Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -44,8 +44,10 @@ and one pull request. **0.7.0** (beta hardening) and **0.8.0** (release candidat
 | 0.6.0-e | `default-editor` module (Git `core.editor`, `~/.selected_editor`), nano entry, parameters on vim, neovim, nano; tests run with a private HOME | Merged (pull request #16) |
 | 0.6.0-f | `roundtrip.sh` (criterion 3 on two VMs), e2e steps for capture, prune and default editor, fixture recordings, docs, CHANGELOG, version 0.6.0 | Merged (pull request #16) |
 | 0.6.0 exit gate | CI; VM end-to-end; criterion 3 on two VMs | Merged on CI; VM checks moved to the [1.0 quality gate](verification/1.0-quality-gate.md) (decision 0047) |
-| 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Pushed: `feat/0.7.0-beta-hardening`; pull request to open |
-| 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Pushed: `feat/0.8.0-release-candidate` (built on 0.7.0) |
+| 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Merged (pull request #17) |
+| 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Merged (pull request #18); CI fix for pipx on the runner |
+| 1.0 quality gate | `quality-gate.sh` (every automatic real-system check, two VMs), `sources-online.sh`, step-by-step guide | Runs 1 and 2 on Ubuntu 26.04.1 VMs: every automatic check passes, round trip included; GUI loads, report clean; fixes for the WSL browser, missing key, dropped connections (`feat/1.0-quality-gate`) |
+| 1.0.0 | Sign-off (0050), version 1.0.0, acceptance map closed, known issues accepted | Pushed: `feat/1.0-quality-gate`; owner merges and tags `v1.0.0` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -181,5 +183,7 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: merge 0.7.0, then 0.8.0 (its pull request then shows only its own commits); tag `v0.6.0` on `ae992d5` if wanted.
-- Then the [1.0 quality gate](verification/1.0-quality-gate.md), run once; Claude fixes what it finds; the owner accepts the [known issues](known-issues.md) and signs off 1.0.
+- Owner: open the pull request from `feat/1.0-quality-gate`, merge it when CI is green, tag `v1.0.0` on the merge
+  commit (and, if wanted, `v0.6.0` on `ae992d5`, `v0.7.0` and `v0.8.0` on their merge commits).
+- After 1.0: a new plan (roadmap "After 1.0": general dotfiles, editor configuration files, a manual accessibility
+  pass, Ubuntu Studio, and promoting Flatpak or mise only after their own VM runs).
