@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Santiago Efrain Mogliazza Pereira" }]
 keywords = ["linux", "ubuntu", "provisioning", "workstation", "apt", "declarative"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",

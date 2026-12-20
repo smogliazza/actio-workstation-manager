@@ -2,13 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Declarative Linux workstation provisioning with portable profiles. Version 0.8.0 (release candidate), for **Ubuntu 26.04** (amd64).
+Declarative Linux workstation provisioning with portable profiles. Version 1.0.0, for **Ubuntu 26.04** (amd64).
 See [docs/project/current-status.md](docs/project/current-status.md) for what is verified and what is not.
 
 ## Supported scope (1.0)
 | | Supported | Experimental (usable, outside the 1.0 promise) | Not supported |
 |---|---|---|---|
-| Systems | Ubuntu 26.04 amd64 (Ubuntu Studio 26.04 once verified) | | Other releases, Debian, other distributions, Windows, macOS |
+| Systems | Ubuntu 26.04 amd64 | | Ubuntu Studio 26.04 (not verified for 1.0), other releases, Debian, other distributions, Windows, macOS |
 | Software sources | APT (Ubuntu archive) | Flatpak (Flathub, user scope), mise runtimes | Snap, PPAs, arbitrary scripts |
 | Settings | Git (identity, default branch, aliases), login shell, default editor | | Dotfiles in general (after 1.0) |
 | Interfaces | CLI, local web GUI, desktop launcher | | Remote or multi-user access |

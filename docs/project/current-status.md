@@ -1,10 +1,9 @@
 # Current status
 
-**Version 0.8.0** (release candidate) merged 2026-12-19 (pull request #18; 0.7.0 in #17, 0.6.0 in #16), CI green
-on the pull requests, with the pipx install/upgrade/uninstall test from four releases. Features are frozen
-(decision 0049). Nothing since 0.5.0 has run on a real Ubuntu 26.04 system: that is the
-[1.0 quality gate](verification/1.0-quality-gate.md), now ready to run ([step by step](verification/1.0-quality-gate-run.md)).
-Updated 2026-12-19.
+**Version 1.0.0** is ready on `feat/1.0-quality-gate`: the [1.0 quality gate](verification/1.0-quality-gate.md)
+passed on Ubuntu 26.04.1 VMs (run 2: every automatic check; run 1: the two-machine round trip), all 16 criteria of the
+brief are met ([acceptance map](verification/1.0-acceptance.md)), and the owner accepted the
+[known issues](known-issues.md) and signed off (decision 0050). 0.8.0 was merged in pull request #18. Updated 2026-12-19.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -48,6 +47,7 @@ Updated 2026-12-19.
 | 0.7.0 | Beta hardening: security review (no high or critical findings), APT query batching, desktop launcher, pipx docs, accessibility, guides, version 0.7.0 | Merged (pull request #17) |
 | 0.8.0 | Release candidate: feature freeze (0049), migration tests from every release, pipx lifecycle in CI, known issues, acceptance map, version 0.8.0 | Merged (pull request #18); CI fix for pipx on the runner |
 | 1.0 quality gate | `quality-gate.sh` (every automatic real-system check, two VMs), `sources-online.sh`, step-by-step guide | Runs 1 and 2 on Ubuntu 26.04.1 VMs: every automatic check passes, round trip included; GUI loads, report clean; fixes for the WSL browser, missing key, dropped connections (`feat/1.0-quality-gate`) |
+| 1.0.0 | Sign-off (0050), version 1.0.0, acceptance map closed, known issues accepted | Pushed: `feat/1.0-quality-gate`; owner merges and tags `v1.0.0` |
 
 ## Implemented
 Profile format v2 (YAML, JSON; v1 still imports) with typed component parameters, strict import, export
@@ -183,7 +183,7 @@ Ubuntu 26.04 ships Python 3.14, APT 3.1 and sudo-rs by default. Observed on 26.0
 dpkg 1.23.7, sudo-rs 0.2.13, Python 3.14.4, Flatpak 1.16.6.
 
 ## Next
-- Owner: run the [1.0 quality gate](verification/1.0-quality-gate-run.md) on two new VMs (the branch
-  `feat/1.0-quality-gate` until it is merged) and put the archives in `C:\wm-gate`.
-- Claude: record the results, fix every failure, ask for a re-run of the failed checks only.
-- Owner: accept the [known issues](known-issues.md), sign off, tag `v1.0.0`.
+- Owner: open the pull request from `feat/1.0-quality-gate`, merge it when CI is green, tag `v1.0.0` on the merge
+  commit (and, if wanted, `v0.6.0` on `ae992d5`, `v0.7.0` and `v0.8.0` on their merge commits).
+- After 1.0: a new plan (roadmap "After 1.0": general dotfiles, editor configuration files, a manual accessibility
+  pass, Ubuntu Studio, and promoting Flatpak or mise only after their own VM runs).

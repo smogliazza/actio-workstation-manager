@@ -14,7 +14,13 @@ Status (2026-12-18):
   `main`. Plan accepted under decision 0036.
 - **0.6.0**: plan below, accepted by Claude under decision 0036, 2026-12-19.
 
-## Next milestone: 0.8.0 — Release candidate (ACCEPTED, delegated; code complete)
+## 1.0.0 — Stable (signed off 2026-12-19)
+
+The [1.0 quality gate](verification/1.0-quality-gate.md) passed in two runs; fixes from it are in the CHANGELOG under
+1.0.0. All 16 criteria met ([acceptance map](verification/1.0-acceptance.md)); known issues accepted (decision 0050).
+The next plan starts after 1.0 from the roadmap's "After 1.0" list.
+
+## Completed: 0.8.0 — Release candidate
 
 One branch, `feat/0.8.0-release-candidate`, one pull request (decision 0047); exit gate CI green.
 

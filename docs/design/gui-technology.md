@@ -12,8 +12,8 @@ front-end assets bundled, a Python back end run as a "sidecar" process).
 | Attack surface | Loopback socket, per-run token, Host check, CSP, `textContent` only | WebView IPC allow-list, sidecar process, plus whatever HTTP/stdio bridge it uses |
 | Third-party dependencies | None added (pydantic already used) | Tauri crates, npm packages for Vue and tooling: supply-chain review per release |
 | Packaging | Part of the wheel; `pipx install` gives CLI and GUI; headless install is the same package | A .deb/AppImage per architecture, signed; the Python package still needed for the sidecar and the CLI |
-| Elevation (sudo, polkit) | Not solved by either: terminal today, polkit helper evaluated in 0.8.0 | Same problem; Tauri has no built-in privilege model |
-| Desktop integration | A `.desktop` launcher opening the browser (0.8.0); no tray | Native window, tray, notifications |
+| Elevation (sudo, polkit) | Not solved by either: terminal; a polkit helper is reconsidered after 1.0 | Same problem; Tauri has no built-in privilege model |
+| Desktop integration | A `.desktop` launcher that runs the GUI in a terminal (0.7.0, decision 0048); no tray | Native window, tray, notifications |
 | Accessibility | Browser's accessibility tree, standard controls | WebKitGTK's accessibility, standard controls |
 | Testing | pytest for the API; Playwright drives the real page in Chromium | Playwright/WebDriver for the WebView (tauri-driver), Rust and Python tests |
 | Works over SSH / on a server | Yes, with a port forward | No (needs a desktop session) |

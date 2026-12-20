@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (1.0 quality gate)
+## 1.0.0 - 2026-12-19
+First stable release, for Ubuntu 26.04 amd64. Supported scope: README "Supported scope" and decision 0049; Flatpak
+and mise stay experimental. Accepted known issues: docs/project/known-issues.md. Sign-off: decision 0050. Every
+real-system check of the 1.0 quality gate passed on Ubuntu 26.04.1 VMs (docs/project/verification/1.0-quality-gate.md),
+including the two-machine round trip; changes since 0.8.0, all found or needed by the gate:
 - test: `tests/e2e/quality-gate.sh` runs every real-system check of the 1.0 quality gate on two VMs and packs the
   logs; `tests/e2e/sources-online.sh` checks a GitHub catalog source (root grant, provenance, tampered copy);
   `upgrade.sh` accepts an older release with the current database version. Step-by-step guide:
